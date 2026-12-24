@@ -15,6 +15,8 @@ The interface is available in French and English. The screenshots show the Frenc
 - [Data](#data)
 - [AI and agents](#ai-and-agents)
 - [Users, versions and environments](#users-versions-and-environments)
+- [Teamwork and record tracking](#teamwork-and-record-tracking)
+- [Running on a server](#running-on-a-server)
 - [Importing an existing process](#importing-an-existing-process)
 - [How it works](#how-it-works)
 - [Limits](#limits)
@@ -58,7 +60,9 @@ The catalogue holds 22 applications in English and French, sorted by industry (S
 
 ### Screens
 
-Eight blocks: title, text, form, record list, figure, chart, pending decisions and button. The preview is usable, and nothing is written to n8n while you try it.
+Eight blocks: title, text, form, record list, figure, chart, pending decisions and button. The preview is usable, and nothing is written to n8n while you try it. Lists can also be shown as columns by status or as a calendar. Forms accept calculated fields such as `{{quantity}} * {{price}}`, repeating rows with a total, and a drawn or typed signature.
+
+When you ask the AI for a change, it shows each screen before and after. Nothing changes until you accept.
 
 ![A selected form and its settings](docs/images/formulaire.webp)
 
@@ -67,6 +71,8 @@ Eight blocks: title, text, form, record list, figure, chart, pending decisions a
 Human task, condition, wait, status, field update, history note, email, web service and AI agent. Write `{{field}}` in a text to insert a value from the record.
 
 ![A process with an AI agent, two approvals and an email](docs/images/processus.webp)
+
+A process starts when a form is submitted, or at a fixed time: daily, on chosen weekdays or once a month. A human task can ask several roles at once, and have a deadline, reminders, a stand-in role and an email notice.
 
 ### Rules
 
@@ -120,6 +126,37 @@ Each application has its own git repository. A branch is a full environment with
 | Integration | Application account | Same as test |
 | Production | Application account | Sent |
 
+## Teamwork and record tracking
+
+A new application is visible only to its creator and to n8n owners and admins, who always manage everything. Share it from the "Team" page of its settings, with one person or with the whole team. Applications created before these levels existed stay managed by the whole team until you change that.
+
+| Level | What it allows |
+| --- | --- |
+| View | See screens, processes and versions, try the application in test mode, duplicate it |
+| Edit | Also change everything, see data and tracking, ask the AI, publish a branch in test mode |
+| Manage | Also publish in integration and production, manage users, team and repository, archive and delete |
+
+![The team page](docs/images/equipe.webp)
+
+The tracking page shows which records are waiting, late or stopped by an error, with a link to the n8n execution.
+
+![The record tracking page](docs/images/suivi.webp)
+
+## Running on a server
+
+By default the studio is reachable only from the computer it runs on. To open it to a team, you need a server with Docker, a domain name pointing to it, and an n8n reachable over https. Create a `.env` file next to `compose.serveur.yml`:
+
+```
+DOMAINE=studio.example.com
+N8N_URL=https://n8n.example.com
+```
+
+```bash
+docker compose -f compose.serveur.yml up -d --build
+```
+
+Caddy obtains and renews the https certificate. Sign in first with an n8n owner or admin account, before sharing the address, then choose Anthropic, OpenAI or a local AI in the AI settings: Claude Code is not in the image. Without Docker, set `ADRESSE_PUBLIQUE` (the public https address) and `N8N_URL`, and put your own https proxy in front. Back up the `donnees` volume.
+
 ## Importing an existing process
 
 | System | Files |
@@ -143,9 +180,9 @@ Your data lives in n8n. The `donnees/` folder holds the designs, versions, user 
 
 ## Limits
 
-- Local use only: the server listens on `127.0.0.1` and is not meant to be exposed to the internet.
+- Run a single copy of the studio per data folder.
+- The studio acts in n8n through one shared authorization. Per-person access is enforced by the studio, not by n8n.
 - Signing in to n8n through SSO is not supported.
-- Every n8n account with access to the studio sees all applications.
 - Developed and tested on macOS. The audio clip tool uses the Mac's voices.
 - Nothing is deleted in n8n: a removed process is unpublished, and tables stay.
 

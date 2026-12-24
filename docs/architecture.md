@@ -36,21 +36,22 @@ Publier de nouveau met à jour les mêmes workflows et remplace leurs nœuds. Un
 
 ## Sécurité
 
-- Le serveur n'écoute que sur `127.0.0.1` et refuse les demandes venues d'une autre adresse ou d'un autre site.
+- Sans réglage, le serveur n'écoute que sur `127.0.0.1`. [Sur un serveur](serveur.md), il exige une adresse https. Dans les deux cas, il refuse les demandes venues d'une autre adresse ou d'un autre site.
 - L'accès à n8n est autorisé une fois sur la page de n8n (OAuth avec PKCE), puis gardé dans `donnees/`, exclu de git.
 - Les mots de passe n8n sont transmis à n8n et ne sont pas gardés.
 - Les clés des fournisseurs d'IA restent dans n8n.
 - Les webhooks n'acceptent que les appels qui portent la clé du studio.
 - En intégration et en production, les droits sont contrôlés par le serveur : une personne ne reçoit que les écrans et les dossiers de ses profils, et ne traite que ses tâches.
+- Les droits de chaque application dans le studio sont contrôlés par le serveur à chaque demande.
 - Les essais de mot de passe répétés sont freinés.
 
 Pour signaler une faille, ouvrez un ticket qui demande un contact, sans donner les détails publiquement.
 
 ## Limites
 
-- Usage local seulement. Le serveur n'est pas prévu pour être exposé sur Internet.
+- Un seul exemplaire du studio par dossier de données.
+- Le studio agit dans n8n avec une seule autorisation, commune à toutes les personnes.
 - La connexion au studio par SSO n'est pas prise en charge.
-- Les comptes n8n ayant accès au studio voient toutes les applications.
 - Un compte retiré dans n8n garde sa session du studio jusqu'à sa fin, 12 heures au plus sans activité.
 - Les documents envoyés restent dans `donnees/fichiers/`, et n8n en garde une copie dans l'historique d'exécution quand un agent les lit.
 - La dictée est faite par le navigateur, qui peut envoyer le son à son éditeur.
@@ -75,6 +76,8 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `serveur/modele.js` | Forme d'une application et contrôles avant publication |
 | `serveur/compilateur.js`, `serveur/publier.js`, `serveur/mcp.js` | Traduction et envoi à n8n |
 | `serveur/acces.js`, `serveur/comptes.js`, `serveur/visible.js` | Connexion au studio, utilisateurs des applications, ce que chacun reçoit |
+| `serveur/droits.js` | Qui consulte, modifie ou gère chaque application |
+| `serveur/suivi.js`, `serveur/rangement.js` | Suivi des dossiers ; dupliquer, archiver, supprimer |
 | `serveur/versions.js`, `serveur/depot.js`, `serveur/fusion.js` | Branches, commandes git, comparaison et fusion |
 | `serveur/ia.js`, `serveur/fournisseurs.js`, `serveur/ia-reglages.js`, `serveur/agent.js`, `serveur/claude-code.js` | Demandes à l'IA, fournisseurs, réglages, code des agents |
 | `serveur/travaux.js` | Demandes à l'IA en arrière-plan |
@@ -82,11 +85,13 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `serveur/importer/` | Lecture des exports, un fichier par système |
 | `public/studio.js`, `public/studio.css` | Éditeur |
 | `public/rendu.js`, `public/riche.js`, `public/app.js` | Dessin des applications, dans l'aperçu et une fois publiées |
+| `public/calculs.js`, `public/vues.js` | Formules et lignes multiples, colonnes par statut et calendrier |
 | `public/regles.js`, `public/regles-editeur.js` | Moteur des règles, partagé avec le serveur, et son éditeur |
 | `public/catalogue.js`, `public/catalogue-apps.js` | Catalogue et applications prêtes à l'emploi |
 | `public/grille.js`, `public/tableau.js` | Grille, import et export |
 | `public/toile.js`, `public/disposition.js`, `public/simulateur.js` | Schéma, remise en forme, essai |
 | `public/en.js`, `public/langue.js` | Textes anglais et traduction |
+| `Dockerfile`, `compose.serveur.yml` | Installation sur un serveur |
 | `exemples/` | Dessins d'applications d'exemple |
 | `marque/` | Logo |
 | `donnees/` | Créé au démarrage, jamais dans git : applications, dépôts, comptes, documents, accès à n8n |

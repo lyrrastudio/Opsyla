@@ -48,4 +48,5 @@ Une ligne dont une valeur ne convient pas est signalée et n'est pas importée. 
 
 - Chaque branche a ses propres lignes. Le nom de la branche et son mode sont affichés à côté du titre.
 - En production, la grille est en lecture seule tant qu'on n'a pas choisi « Autoriser les modifications ».
+- Il faut le droit « Modifier » sur l'application.
 - Hors du mode test, seuls un propriétaire ou un administrateur de n8n voient ces lignes.

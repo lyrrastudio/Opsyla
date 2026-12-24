@@ -28,7 +28,9 @@ L'IA continue si vous changez de page ou fermez l'onglet. Une notification en ba
 
 ![La notification quand l'application est prête](images/ia-terminee.webp)
 
-Vos applications sont rangées sous la demande, chacune montrée telle qu'elle est, avec son mode et ses liens.
+Vos applications sont rangées sous la demande, chacune montrée telle qu'elle est, avec son mode et ses liens. Le menu « … » permet de dupliquer, [partager](equipe.md) ou archiver. Une application archivée se retrouve dans « Archivées ». La suppression est définitive dans le studio ; une copie reste dans `donnees/corbeille`, et les tables restent dans n8n.
+
+Le mode sombre se choisit dans le menu de votre compte.
 
 ![Les applications sur l'accueil](images/applications.webp)
 
@@ -41,13 +43,17 @@ Vos applications sont rangées sous la demande, chacune montrée telle qu'elle e
 - **À droite** : les réglages de l'élément choisi.
 - **En haut** : la branche en cours, les versions, annuler et rétablir (⌘Z et ⇧⌘Z, ou Ctrl), « Ouvrir » et « Publier ».
 
-L'aperçu s'utilise comme l'application : remplissez un formulaire, le schéma s'allume étape par étape. Rien n'est écrit dans n8n pendant cet essai. « Vider l'essai » repart de zéro.
+L'aperçu s'utilise comme l'application : remplissez un formulaire, le schéma s'allume étape par étape. Rien n'est écrit dans n8n pendant cet essai. « Recommencer l'essai » repart de zéro. Sous l'aperçu, choisissez ordinateur, tablette ou téléphone, et « Données d'exemple » pour voir l'écran rempli.
+
+Glissez les écrans et les blocs pour changer leur ordre, dans la liste de gauche ou dans l'aperçu. Au clavier : Alt et les flèches.
 
 Le brouillon s'enregistre tout seul.
 
 ### Demander une modification à l'IA
 
 Écrivez dans « Demander une modification », par exemple : « si le montant dépasse 10 000 euros, affiche une justification ». Si vous modifiez l'application pendant que l'IA travaille, vos changements sont gardés.
+
+L'IA propose, vous décidez : la proposition montre chaque écran avant et après, avec la liste des changements. Rien n'est modifié tant que vous n'avez pas choisi « Accepter les changements ».
 
 ## Les écrans et leurs blocs
 
@@ -57,7 +63,7 @@ Le brouillon s'enregistre tout seul.
 | --- | --- |
 | Titre, Texte | Présenter l'écran |
 | Formulaire | Saisir un dossier, puis lancer un processus ou enregistrer seulement |
-| Liste de dossiers | Montrer les dossiers en cartes ou en tableau, tous ou seulement ceux du profil connecté |
+| Liste de dossiers | Montrer les dossiers en cartes, en tableau, en colonnes par statut ou en calendrier, tous ou seulement ceux du profil connecté |
 | Chiffre | Nombre, somme ou moyenne |
 | Graphique | Barres, parts d'un total ou évolution dans le temps |
 | Décisions à prendre | Les tâches qui attendent la personne connectée |
@@ -65,13 +71,23 @@ Le brouillon s'enregistre tout seul.
 
 « Visible par » limite un écran à certains profils. Rien de coché : tout le monde le voit.
 
-Les champs d'une table ont un type : texte, texte long, nombre, date, choix, oui ou non, document, ou une ligne prise dans une autre table.
+Les champs d'une table ont un type : texte, texte long, nombre, date, choix, oui ou non, document, ligne prise dans une autre table, calcul, lignes multiples ou signature.
+
+- **Calcul** : une formule comme `{{quantite}} * {{prix}} * 1,2`, avec `+ - * / %` et des parenthèses. Elle se met à jour pendant la saisie et le serveur la refait à l'envoi. Un champ vide compte pour zéro.
+- **Lignes multiples** : un petit tableau dans le dossier, par exemple les articles d'un devis. 10 colonnes et 200 lignes au plus, avec un total réutilisable dans un calcul.
+- **Signature** : tracée au doigt ou à la souris, ou écrite au clavier. C'est une image jointe au dossier, pas une signature électronique qualifiée.
+
+![Un formulaire avec des lignes et un total](images/formulaire-lignes.webp)
+
+| Colonnes par statut | Calendrier |
+| --- | --- |
+| ![Des devis rangés par statut](images/colonnes.webp) | ![Les poses prévues dans le mois](images/calendrier.webp) |
 
 L'évolution d'un graphique compte par jour sur deux semaines, par semaine sur quatre mois, par mois au-delà. Chaque personne n'y voit que les dossiers auxquels elle a droit.
 
 ## Les processus
 
-Un processus décrit ce qui se passe après l'envoi d'un formulaire.
+Un processus décrit ce qui se passe après l'envoi d'un formulaire, ou à heure fixe : chaque jour, certains jours de la semaine ou une fois par mois. À heure fixe, il travaille sur les dossiers déjà enregistrés, avec un statut donné si vous le voulez, ou crée un nouveau dossier.
 
 ![Le processus « Valider une formation »](images/processus.webp)
 
@@ -90,6 +106,7 @@ Un processus décrit ce qui se passe après l'envoi d'un formulaire.
 - « Ajouter une étape » la pose sur le schéma. Tirez un lien depuis une prise pour la relier.
 - Écrivez `{{champ}}` dans un texte pour y mettre une valeur du dossier, par exemple `Valider : {{intitule}} ({{cout}} €)`.
 - En haut à droite du schéma : zoomer, dézoomer, recentrer, remettre en forme. ⌘ ou Ctrl avec la molette zoome aussi.
+- Échéances, relances et décisions à plusieurs : voir [Travailler en équipe](equipe.md#fixer-une-échéance-à-une-tâche).
 - Une étape mal réglée est signalée, et la publication attend qu'elle soit corrigée.
 
 Un processus ne peut pas tourner en boucle. Un formulaire sans processus enregistre simplement sa réponse.
@@ -172,6 +189,10 @@ Un profil décide des écrans visibles et des demandes à valider. Chaque ligne 
 ### Utilisateurs
 
 Voir [Versions et environnements](versions.md#les-utilisateurs).
+
+### Équipe
+
+Qui voit, modifie ou gère l'application dans le studio. Voir [Travailler en équipe](equipe.md).
 
 ### IA des agents et Gain
 

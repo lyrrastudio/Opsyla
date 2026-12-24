@@ -9,7 +9,7 @@ Opsyla est un studio de création d'applications internes. Vous décrivez l'appl
 - **Décrire** : une IA propose les écrans, les données et les processus à partir de quelques phrases.
 - **Ajuster** : l'aperçu est utilisable, et le schéma du processus s'allume pendant l'essai.
 - **Publier** : la traduction en workflows n8n est fixe et sans IA. Le même dessin donne toujours les mêmes workflows.
-- **Garder la main** : le studio tourne sur votre ordinateur, les données restent dans votre n8n, le code est ouvert.
+- **Garder la main** : le studio tourne sur votre ordinateur ou votre serveur, les données restent dans votre n8n, le code est ouvert.
 
 ## Sommaire
 
@@ -49,7 +49,7 @@ Le catalogue contient 22 applications, rangées par secteur (SaaS, immobilier, c
 
 ### Dessiner les écrans
 
-Huit blocs : titre, texte, formulaire, liste de dossiers, chiffre, graphique, décisions à prendre et bouton. Cliquez sur un élément de l'aperçu, ses réglages s'ouvrent à droite.
+Huit blocs : titre, texte, formulaire, liste de dossiers, chiffre, graphique, décisions à prendre et bouton. Cliquez sur un élément de l'aperçu, ses réglages s'ouvrent à droite. Les listes s'affichent aussi en colonnes par statut ou en calendrier ; les formulaires acceptent des calculs, des lignes multiples et une signature.
 
 ![Un formulaire sélectionné et ses réglages](docs/images/formulaire.webp)
 
@@ -89,6 +89,18 @@ L'agent lit le dossier, les documents joints et des tables, puis remplit des cha
 
 ![Les réglages d'un agent IA dans un processus](docs/images/agent.webp)
 
+### Suivre chaque dossier
+
+Échéances, relances, remplaçant et décisions à plusieurs se règlent sur la tâche. La page de suivi montre ce qui attend, ce qui est en retard et ce qui s'est arrêté.
+
+![Le suivi des dossiers](docs/images/suivi.webp)
+
+### Travailler à plusieurs
+
+Consulter, modifier ou gérer : le droit se donne par application, à une personne ou à toute l'équipe.
+
+![La page Équipe](docs/images/equipe.webp)
+
 ### Tester sans risque
 
 Chaque application a son dépôt git. Une branche est un environnement complet : ses tables, ses workflows et son adresse. Trois modes : test, intégration et production.
@@ -123,6 +135,8 @@ Le rapport compare le temps passé avec et sans l'application, d'après les doss
 | --- | --- |
 | [Installation](docs/installation.md) | Préparer n8n, démarrer, se connecter, choisir l'IA, mettre à jour, sauvegarder |
 | [Créer une application](docs/guide.md) | Écrans, blocs, processus, règles, apparence, profils et publication |
+| [Travailler en équipe](docs/equipe.md) | Droits par application, échéances, relances et suivi des dossiers |
+| [Installer sur un serveur](docs/serveur.md) | Docker, adresse https, protection, sauvegarde |
 | [Catalogue](docs/catalogue.md) | Les 22 applications prêtes à l'emploi, par secteur et par domaine |
 | [Données](docs/donnees.md) | Grille, raccourcis clavier, import et export |
 | [IA et agents](docs/ia.md) | Fournisseurs, clés, budget, agents, gain et outils |
@@ -133,9 +147,8 @@ Le rapport compare le temps passé avec et sans l'application, d'après les doss
 
 ## Ce qu'il faut savoir avant de l'utiliser
 
-- Le serveur n'écoute que sur l'ordinateur où il tourne. Il n'est pas prévu pour être exposé sur Internet.
+- Sans réglage, le studio n'est joignable que depuis l'ordinateur où il tourne. Pour une équipe, suivez l'[installation sur un serveur](docs/serveur.md).
 - La connexion à n8n par SSO n'est pas prise en charge.
-- Les comptes n8n qui ont accès au studio voient toutes les applications.
 - Rien n'est effacé dans n8n : un processus retiré est dépublié, une table reste.
 
 La liste complète est dans [Fonctionnement et code](docs/architecture.md#limites).

@@ -10,7 +10,9 @@
 | « n8n ne répond pas. Vérifiez qu'il est démarré. » | Ouvrez l'adresse de n8n dans le navigateur. Vérifiez que son conteneur ou son service tourne. |
 | « n8n n'a pas accepté le studio » | Activez l'accès MCP dans les réglages de n8n, puis recommencez. |
 | « Le premier rattachement doit être fait par le propriétaire ou un administrateur de ce n8n. » | Demandez à cette personne de faire le premier rattachement. Les autres entrent ensuite avec leur compte. |
-| « Adresse refusée. » | Ouvrez le studio par `http://localhost:8090`, pas par le nom de l'ordinateur ni son adresse réseau. |
+| « Adresse refusée. » | Ouvrez le studio par `http://localhost:8090`, pas par le nom de l'ordinateur ni son adresse réseau. Sur un serveur, ouvrez exactement l'adresse de `ADRESSE_PUBLIQUE`. |
+| Une application a disparu de votre liste, ou « Application introuvable » | Elle n'est pas partagée avec vous. Demandez un droit à la personne qui la gère. |
+| « Ce geste est réservé aux personnes qui gèrent cette application. » | Voir [les droits](equipe.md). |
 | « Votre session est terminée. » | Rechargez la page et reconnectez-vous. |
 
 ## Publier

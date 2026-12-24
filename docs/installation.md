@@ -64,8 +64,11 @@ Ces variables d'environnement sont toutes facultatives.
 | `PORT` | Port du studio | 8090 |
 | `N8N_URL` | Adresse de n8n proposée au premier démarrage | |
 | `STUDIO_MODELE` | Modèle demandé à Claude Code pour concevoir | |
+| `DOSSIER_DONNEES` | Emplacement des données | `donnees/` |
 | `HOTE_VU_DE_N8N` | Nom de cet ordinateur vu depuis n8n, utile pour une IA locale quand n8n tourne dans Docker | `host.docker.internal` |
 | `CLAUDE_BIN` | Chemin de Claude Code | |
+
+Pour ouvrir le studio à une équipe, voir [Installer sur un serveur](serveur.md).
 
 ## Mettre à jour
 
