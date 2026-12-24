@@ -42,7 +42,7 @@ const signature = (a) => JSON.stringify(ia.resoudre(a));
 const vue = (f) => ({ app: f.brouillon, version: f.version, problemes: verifier(f.brouillon), publieLe: f.publieLe || null, aJour: !!f.publie && comparable(f.publie) === comparable(f.brouillon) && (!avecIA(f.brouillon) || f.iaPubliee === signature(f.brouillon)) && (!f.racine || reelDe(f) === !!f.publieReel) && !ailleurs(f), mode: modeDe(f), utilisateurs: comptes.liste(f.racine || f.brouillon.id).length, workflows: f.n8n?.workflows || {}, ...git.resume(f) });
 function creer(brut) {
   const base = ident(brut?.nom, 'application').slice(0, 24).replace(/_$/, ''); let id = base, n = 2;
-  while (fs.existsSync(fichier(id))) id = `${base}_${n++}`;
+  while (fs.existsSync(fichier(id)) || rangement.pris(id)) id = `${base}_${n++}`;
   const f = { version: 1, cle: crypto.randomBytes(24).toString('base64url'), brouillon: normaliser(brut, id), n8n: null, publie: null };
   ecrire(f); return f;
 }
@@ -70,7 +70,7 @@ async function webhook(f, chemin, corps) {
   if (!r.ok || !j?.ok) throw new Erreur(502, T`Le processus n8n n’a pas abouti. Consultez l’onglet Exécutions de n8n.`, { statut: r.status });
   return j;
 }
-const publiee = (id) => { const f = lire(id); if (!f.publie) throw new Erreur(404, T`Cette application n’est pas encore publiée.`); return f; };
+const publiee = (id) => { const f = lire(id); if (!f.publie) throw new Erreur(404, T`Cette application n’est pas encore publiée.`); if (f.archivee) throw new Erreur(403, T`Cette application est archivée. Adressez-vous à la personne qui la gère.`); return f; };
 const roleDe = (f, r, permis = f.publie.roles) => { if (!permis.includes(r)) throw new Erreur(400, T`Profil inconnu.`); return r; };
 // Qui ouvre cette application ? En test, une personne connectée au studio. Sinon, un compte de l'application.
 const vitrine = ({ nom, description, couleur, modele, langue: l, format }) => ({ nom, description, couleur, modele, langue: l, format });
@@ -124,12 +124,13 @@ async function mesurer(f) {
   return { publiee: true, dossiers: Object.values(parMois).reduce((a, b) => a + b, 0), mois: Object.entries(parMois).sort(), appels: d.usages.length, cout: d.usages.reduce((s, u) => s + (Number(u.cout) || 0), 0), coutDuMois: d.usages.filter((u) => u.mois === ce).reduce((s, u) => s + (Number(u.cout) || 0), 0) };
 }
 const enTraitement = new Set();
+const rangement = require('./rangement')({ donnees: DONNEES, Erreur, lire, ecrire, creer, fiches, ailleurs, enTraitement, lisible, appeler: (...a) => mcp.appeler(...a) });
 const suivi = require('./suivi')({ Erreur, lire, modeDe, ailleurs, donneesDe, noms: (r) => comptes.noms(r), adresse: N8N });
 const grille = require('./grille')({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, noms: (r) => comptes.noms(r), document, ranger, enTraitement, appeler: (...a) => mcp.appeler(...a) });
 
 function resumeListe(f, _, toutes) {
   const b = f.brouillon, { ia: _ia, gain: _gain, processus: _p, ...apercu } = b;
-  return { id: b.id, nom: b.nom, description: b.description, couleur: b.couleur, publiee: !!f.publie, mode: modeDe(f), apercu, ecrans: b.ecrans.length, processus: b.processus.length, branches: toutes.filter((x) => x.racine === b.id).length, maj: fs.statSync(fichier(b.id)).mtimeMs };
+  return { id: b.id, nom: b.nom, description: b.description, couleur: b.couleur, publiee: !!f.publie, archivee: f.archivee || null, mode: modeDe(f), apercu, ecrans: b.ecrans.length, processus: b.processus.length, branches: toutes.filter((x) => x.racine === b.id).length, maj: fs.statSync(fichier(b.id)).mtimeMs };
 }
 // Une étape ajoutée par l'IA : tout le schéma est rangé. Sinon, chacune garde sa place.
 function garderPlaces(neuve, ancienne) {
@@ -176,6 +177,10 @@ const routes = {
   },
   'GET /api/etat': () => ({ ia: ia.lire(), n8n: mcp.connecte(), n8nUrl: adresse, apps: fiches().map((f, i, l) => (f.racine ? null : resumeListe(f, i, l))).filter(Boolean).sort((a, b) => b.maj - a.maj) }),
   'POST /api/apps': (_, c) => vue(creer(c.app)),
+  'POST /api/apps/:id/dupliquer': (p) => rangement.dupliquer(p.id),
+  'POST /api/apps/:id/archiver': (p) => rangement.archiver(p.id),
+  'POST /api/apps/:id/remettre': (p) => rangement.remettre(p.id),
+  'POST /api/apps/:id/supprimer': (p, c) => rangement.supprimer(p.id, c.nom),
   // Lit les fichiers d'un autre système et rend une proposition. Rien n'est enregistré : l'application naît avec POST /api/apps.
   'POST /api/importer': (_, c) => { try { const r = importer(c), app = normaliser(r.app); return { ...r, app, points: verifier(app) }; } catch (e) { throw e instanceof Illisible ? new Erreur(400, e.message) : e; } },
   'GET /api/apps/:id': (p) => vue(lire(p.id)),
@@ -236,6 +241,7 @@ const routes = {
   'POST /api/voix': (_, c) => voix.clip(c).catch(lisible(400)),
   'POST /api/apps/:id/publier': async (p) => {
     const f = lire(p.id); if (enTraitement.has(p.id)) throw new Erreur(409, T`Une publication est déjà en cours.`);
+    if (f.archivee || (f.racine && lire(f.racine).archivee)) throw new Erreur(409, T`Cette application est archivée. Remettez-la en service depuis l’accueil, puis publiez.`);
     enTraitement.add(p.id);
     const app = f.brouillon, n8n = f.n8n && !ailleurs(f) ? f.n8n : { workflows: {} }; n8n.adresse = adresse;
     const memoriser = (x) => { const g = lire(p.id); g.n8n = n8n; Object.assign(g, x); ecrire(g); return g; };

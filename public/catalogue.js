@@ -5,6 +5,7 @@ import { LANGUES } from './langue.js';
 import { T, LANGUE, $, api, dire, racine } from './commun.js';
 import { entete } from './pages.js';
 import { ic } from './icones.js';
+import { sansAccent } from './accueil.js';
 import { outils, poserPlan, oublierVues } from './toile.js';
 import { SECTEURS, DOMAINES, APPLICATIONS, construire, lire, avecAgent, mailDe } from './catalogue-apps.js';
 
@@ -25,7 +26,11 @@ function donnees(m, app) {
 }
 const vue = (m, app, ecran, modele) => { const e = app.ecrans.find((x) => x.id === ecran); return `<div class="vue ${app.format === 'mobile' ? 'mobile' : 'web'}" inert aria-hidden="true"><div class="mini"><div>${dessiner({ ...app, ...(modele ? { modele } : {}) }, { role: e.roles[0] || app.roles[0], ecran, donnees: donnees(m, app) })}</div></div></div>`; };
 
+// Le texte cherché : nom, description, rayons et champs, dans la langue du studio.
+let cherche = '', dernier; const index = new Map();
+const texteDe = (a) => { if (!index.has(a.id)) { const app = construire(a, { langue: LANGUE }); index.set(a.id, sansAccent([app.nom, app.description, ...a.dans.map((d) => L(TOUS.find(([id]) => id === d)[1])), ...app.tables.flatMap((t) => [t.nom, ...t.champs.map((c) => c.nom)]), ...app.roles].join(' '))); } return index.get(a.id); };
 export function pageCatalogue(suite, x, { schemaLu, galerie }) {
+  if (suite !== dernier) { if (suite !== 'app' && dernier !== 'app') cherche = ''; dernier = suite; }
   const m = suite === 'app' && APPLICATIONS.find((a) => a.id === x); if (m) { fiche(m, { schemaLu, galerie }); return; }
   const choisi = TOUS.find(([id]) => id === suite), liste = choisi ? APPLICATIONS.filter((a) => a.dans.includes(choisi[0])).sort((a, b) => a.dans.indexOf(choisi[0]) - b.dans.indexOf(choisi[0])) : APPLICATIONS;
   document.title = T`Catalogue`;
@@ -35,9 +40,16 @@ export function pageCatalogue(suite, x, { schemaLu, galerie }) {
   racine.innerHTML = `<main class="accueil import catalogue">${entete('/catalogue')}<h1>${T`Des applications prêtes à l’emploi`}</h1>
     <p class="chapo">${T`Choisissez votre secteur ou votre domaine. Chaque application arrive avec ses écrans, ses données, ses règles et son processus : vous l’adaptez, puis vous la publiez.`}</p>
     <div class="rayonnage"><label class="choix-rayon"><select aria-label="${T`Secteurs et domaines`}"><option value="">${T`Toutes les applications`}</option>${GROUPES.map(([t, l]) => `<optgroup label="${t}">${l.map(([id, nom]) => `<option value="${id}"${id === suite ? ' selected' : ''}>${esc(L(nom))}</option>`).join('')}</optgroup>`).join('')}</select></label><nav aria-label="${T`Secteurs et domaines`}"><a class="tout" href="#/catalogue"${choisi ? '' : ' aria-current="page"'}>${T`Toutes les applications`} <span>${APPLICATIONS.length}</span></a>${GROUPES.map(([t, l]) => `<div><h2>${t}</h2><ul>${l.map(lien).join('')}</ul></div>`).join('')}</nav>
-      <section aria-label="${T`Applications`}"><h2 tabindex="-1">${choisi ? esc(L(choisi[1])) : T`Toutes les applications`}</h2><ul class="tuiles">${liste.map(tuile).join('')}</ul>
+      <section aria-label="${T`Applications`}"><div class="tete-rayon"><h2 tabindex="-1"></h2><label class="cherche-app">${ic('loupe')}<input type="search" aria-label="${T`Rechercher dans le catalogue`}" placeholder="${T`Rechercher dans le catalogue`}" value="${esc(cherche)}"></label></div><p class="aucune" role="status"></p><ul class="tuiles"></ul>
         <p class="autre">${choisi ? T`Il vous faut autre chose pour « ${esc(L(choisi[1]))} » ?` : T`Il vous faut autre chose ?`} <button type="button" class="b" data-decrire>${T`Décrire mon application à l’IA`}</button></p></section></div></main>`;
-  $('[data-decrire]').onclick = () => { if (choisi) sessionStorage.setItem('demande', T`Une application pour ${L(choisi[1])} : `); location.hash = ''; };
+  // Une recherche porte sur tout le catalogue, quel que soit le rayon ouvert.
+  const garnir = () => {
+    const mots = sansAccent(cherche).split(/\s+/).filter(Boolean), l = mots.length ? APPLICATIONS.filter((a) => mots.every((k) => texteDe(a).includes(k))) : liste;
+    $('.rayonnage section h2').textContent = mots.length ? T`Résultats pour « ${cherche} »` : choisi ? L(choisi[1]) : T`Toutes les applications`;
+    $('.catalogue .tuiles').innerHTML = l.map(tuile).join(''); $('.catalogue .aucune').textContent = !mots.length ? '' : !l.length ? T`Rien dans le catalogue. Décrivez votre application à l’IA, juste en dessous.` : l.length === 1 ? T`1 application, dans tout le catalogue` : T`${l.length} applications, dans tout le catalogue`;
+  };
+  garnir(); let attente; $('.cherche-app input').oninput = (ev) => { cherche = ev.target.value.trim(); clearTimeout(attente); attente = setTimeout(() => { if ($('.catalogue .tuiles')) garnir(); }, 160); };
+  $('[data-decrire]').onclick = () => { if (cherche) sessionStorage.setItem('demande', cherche); else if (choisi) sessionStorage.setItem('demande', T`Une application pour ${L(choisi[1])} : `); location.hash = ''; };
   $('.choix-rayon select').onchange = (ev) => { location.hash = `/catalogue${ev.target.value ? `/${ev.target.value}` : ''}`; };
   if (choisi) $('.rayonnage section h2').focus({ preventScroll: true });
   // En changeant de rayon, la page garde sa place, sans jamais cacher le début de la liste ; le panneau garde son défilement.

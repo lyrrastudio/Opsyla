@@ -14,8 +14,10 @@ function menuCompte() {
     <div class="lot"><a class="ligne" href="${esc(session.n8n)}" target="_blank" rel="noopener">${ic('ouvrir')}<span><b>${T`Ouvrir n8n`}</b><small>${esc(String(session.n8n || '').replace(/^https?:\/\//, ''))}</small></span></a>
       ${c.gestion ? `<button type="button" class="ligne" data-moi="detacher">${ic('branche')}<span>${T`Rattacher un autre n8n`}</span></button>` : ''}</div>
     <fieldset class="lot langues"><legend>${T`Langue du studio`}</legend><div>${Object.entries(LANGUES).map(([k, n]) => `<label><input type="radio" name="langue-studio" data-langue value="${k}"${k === LANGUE ? ' checked' : ''}><span lang="${k}">${n}</span></label>`).join('')}</div></fieldset>
+    <fieldset class="lot langues"><legend>${T`Apparence`}</legend><div>${[['clair', T`Clair`], ['sombre', T`Sombre`], ['auto', T`Automatique`]].map(([k, n]) => `<label title="${k === 'auto' ? T`Suit le réglage de votre ordinateur` : ''}"><input type="radio" name="apparence" value="${k}"${k === document.documentElement.dataset.theme ? ' checked' : ''}><span>${n}</span></label>`).join('')}</div></fieldset>
     <div class="lot"><button type="button" class="ligne" data-moi="sortir">${ic('sortir')}<span>${T`Se déconnecter`}</span></button></div></div></details>`;
 }
+document.addEventListener('change', (ev) => { if (ev.target.name === 'apparence') { document.documentElement.dataset.theme = ev.target.value; localStorage.setItem('apparence', ev.target.value); } });
 addEventListener('scroll', () => document.documentElement.classList.toggle('descendu', scrollY > 8), { passive: true });
 // Le menu se ferme au clic ailleurs, avec Échap et quand on le quitte au clavier.
 document.addEventListener('pointerdown', (ev) => { const m = $('.moi[open]'); if (m && !m.contains(ev.target)) m.open = false; });

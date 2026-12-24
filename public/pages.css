@@ -5,7 +5,7 @@
 .pages [aria-current] { font-weight: 600; border-color: var(--encre); }
 .pages select { margin-left: auto; }
 .haut [data-langue] { min-height: 2.25rem; }
-.accueil :is(input:not([type=checkbox]), select, textarea):where(:not(.demande *)) { padding: .4rem .55rem; border: 1px solid var(--bord); border-radius: 10px; background: #fff; font: inherit; color: inherit; min-width: 0; }
+.accueil :is(input:not([type=checkbox]), select, textarea):where(:not(.demande *)) { padding: .4rem .55rem; border: 1px solid var(--bord); border-radius: 10px; background: var(--feuille); font: inherit; color: inherit; min-width: 0; }
 .accueil a.b, .droite a.b { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
 .accueil :is(fieldset, legend) { margin: 0; padding: 0; border: 0; min-width: 0; }
 .accueil legend { font-weight: 600; }
@@ -44,15 +44,15 @@
 @media print { body { background: #fff; } .pages, .retour, .gestes, #avis { display: none !important; } .accueil { padding: 0; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 
 /* Agent dans le schéma et les réglages */
-.agent { --f: #ffdabd; }
+.agent { --f: light-dark(#ffdabd, #573a22); }
 .cordon.echec { stroke: var(--non); }
 .prise.echec { background: var(--non); }
 .assistant .b[aria-pressed="true"], .demande .b[aria-pressed="true"] { background: var(--alerte); color: #fff; }
 .droite details { margin-top: .5rem; }
 .droite summary { cursor: pointer; }
 dialog h3 { margin: 1rem 0 .35rem; font-size: 1rem; }
-dialog .texte { white-space: pre-line; max-height: 26vh; overflow: auto; padding: .7rem .85rem; border-radius: 6px; background: #f3f1fb; }
-dialog .r :is(input:not([type=checkbox]), select, textarea) { box-sizing: border-box; padding: .4rem .55rem; border: 1px solid var(--bord); border-radius: 10px; background: #fff; font: inherit; }
+dialog .texte { white-space: pre-line; max-height: 26vh; overflow: auto; padding: .7rem .85rem; border-radius: 6px; background: light-dark(#f3f1fb, #2b2746); }
+dialog .r :is(input:not([type=checkbox]), select, textarea) { box-sizing: border-box; padding: .4rem .55rem; border: 1px solid var(--bord); border-radius: 10px; background: var(--feuille); font: inherit; }
 dialog .r input[type=checkbox] { justify-self: start; }
 dialog:has(form) { max-height: calc(100dvh - 3rem); overflow: auto; box-sizing: border-box; }
 dialog .resultat { margin: 1rem 0; }
@@ -75,7 +75,7 @@ dialog dd { margin: 0; white-space: pre-line; }
 .versions .branches li[aria-current] + li { border-top-color: transparent; }
 .versions :is(li p, .aide) { color: var(--second); }
 .accueil.versions .gestes { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; }
-.versions .marque { margin-left: .4rem; padding: .1rem .5rem; border-radius: 99px; background: var(--doux); color: #3f2aa8; font-size: .85rem; }
+.versions .marque { margin-left: .4rem; padding: .1rem .5rem; border-radius: 99px; background: var(--doux); color: light-dark(#3f2aa8, #cdc3ff); font-size: .85rem; }
 .accueil.versions .coche { display: flex; align-items: center; gap: .6rem; }
 .choix-depot { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .75rem; }
 .accueil.versions .choix-depot label, .conflit label { display: flex; align-items: start; gap: .6rem; padding: .75rem .9rem; border: 1px solid var(--champ); border-radius: 16px; font-weight: 400; cursor: pointer; }
