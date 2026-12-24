@@ -1,0 +1,80 @@
+# Installation
+
+[Retour à la présentation](../README.md)
+
+## Ce qu'il faut
+
+| Élément | Détail |
+| --- | --- |
+| Node.js | 22.12 ou plus récent. Aucune dépendance n'est à installer. |
+| git | Utilisé pour les versions et les branches de chaque application. |
+| n8n | En marche et joignable depuis cet ordinateur, avec l'accès MCP activé. La création de workflows par MCP demande n8n 2.13 ou plus récent. Opsyla est essayé avec n8n 3.6. |
+| Une IA | Facultative. Sans IA, vous partez d'une page vide ou d'un import. |
+
+Opsyla est développé et essayé sur macOS. Les clips audio de la page « Outils » utilisent les voix du Mac.
+
+## 1. Préparer n8n
+
+Dans n8n, un propriétaire ou un administrateur ouvre les réglages, puis « Instance-level MCP », et active l'accès MCP. La [documentation de n8n](https://docs.n8n.io/connect/connect-to-n8n-mcp-server) décrit cette page, dont la présentation change selon la version.
+
+## 2. Démarrer Opsyla
+
+```bash
+git clone https://github.com/lyrrastudio/Opsyla.git
+cd Opsyla
+node serveur/server.js
+```
+
+Ouvrez http://localhost:8090. Pour arrêter le studio, faites Ctrl+C dans le terminal.
+
+Pour utiliser un autre port :
+
+```bash
+PORT=8100 node serveur/server.js
+```
+
+## 3. Rattacher votre n8n
+
+Un studio est toujours rattaché à un n8n. Au premier démarrage, il demande :
+
+1. l'adresse de n8n, par exemple `localhost:5678` ;
+2. le compte n8n du propriétaire ou d'un administrateur ;
+3. l'autorisation de créer des workflows et des tables, donnée sur la page de n8n.
+
+Ensuite, chaque personne entre dans le studio avec son compte n8n habituel, code de double authentification compris. Le mot de passe est transmis à n8n et n'est pas gardé.
+
+![La page de connexion du studio](images/connexion.webp)
+
+La session se ferme après 12 heures sans activité. Seuls un propriétaire ou un administrateur peuvent rattacher un autre n8n et changer les réglages de l'IA. Rattacher un autre n8n ne supprime rien dans l'ancien : les applications sont à publier de nouveau dans le nouveau.
+
+## 4. Choisir l'IA
+
+Par défaut, le studio conçoit les applications avec Claude Code, s'il est installé et connecté sur cet ordinateur. Vous pouvez choisir Anthropic, OpenAI ou une IA locale dans « Réglages de l'IA ». Voir [IA et agents](ia.md).
+
+## 5. Prévoir les e-mails
+
+Une étape « E-mail » demande un accès SMTP dans n8n, menu Credentials. Sans lui, la publication s'arrête et le dit.
+
+## Réglages au démarrage
+
+Ces variables d'environnement sont toutes facultatives.
+
+| Nom | Rôle | Valeur par défaut |
+| --- | --- | --- |
+| `PORT` | Port du studio | 8090 |
+| `N8N_URL` | Adresse de n8n proposée au premier démarrage | |
+| `STUDIO_MODELE` | Modèle demandé à Claude Code pour concevoir | |
+| `HOTE_VU_DE_N8N` | Nom de cet ordinateur vu depuis n8n, utile pour une IA locale quand n8n tourne dans Docker | `host.docker.internal` |
+| `CLAUDE_BIN` | Chemin de Claude Code | |
+
+## Mettre à jour
+
+```bash
+git pull
+```
+
+Redémarrez ensuite le studio. Vos applications sont dans `donnees/`, que la mise à jour ne touche pas.
+
+## Sauvegarder
+
+Copiez le dossier `donnees/`. Il contient les applications, leurs versions, les comptes des utilisateurs, les documents envoyés et l'accès à n8n : gardez cette copie dans un endroit protégé et ne la publiez jamais. Les dossiers saisis sont dans n8n et se sauvegardent avec lui.

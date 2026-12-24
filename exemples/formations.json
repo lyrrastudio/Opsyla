@@ -1,0 +1,59 @@
+{
+  "nom": "Demandes de formation", "description": "Demander une formation, la faire valider selon son coût et suivre le budget de chaque service.",
+  "langue": "fr", "format": "web", "couleur": "#1f5f8b", "modele": "cockpit", "roles": ["Salarié", "Responsable", "Ressources humaines"],
+  "gain": { "avant": 35, "apres": 8, "cout": 42, "volume": 60 },
+  "ia": { "comportement": "Reste factuel. Signale tout coût qui paraît inhabituel pour la durée demandée.", "budget": 20 },
+  "tables": [
+    { "id": "formations", "nom": "Formations", "champs": [
+      { "id": "intitule", "nom": "Intitulé", "type": "texte", "requis": true },
+      { "id": "service", "nom": "Service", "type": "fiche", "source": "services", "requis": true },
+      { "id": "domaine", "nom": "Domaine", "type": "choix", "options": ["Langues", "Informatique", "Sécurité", "Management"] },
+      { "id": "debut", "nom": "Date de début", "type": "date" },
+      { "id": "cout", "nom": "Coût (€)", "type": "nombre", "requis": true },
+      { "id": "a_distance", "nom": "À distance", "type": "ouinon" },
+      { "id": "motif", "nom": "Pourquoi cette formation", "type": "long" },
+      { "id": "programme", "nom": "Programme", "type": "fichier" },
+      { "id": "avis", "nom": "Avis de l’assistant", "type": "long" }] },
+    { "id": "services", "nom": "Services", "champs": [
+      { "id": "nom", "nom": "Nom", "type": "texte", "requis": true },
+      { "id": "budget", "nom": "Budget annuel (€)", "type": "nombre" },
+      { "id": "referent", "nom": "Référent", "type": "texte" }] }
+  ],
+  "ecrans": [
+    { "id": "accueil", "nom": "Accueil", "blocs": [
+      { "id": "t1", "type": "titre", "texte": "Se former cette année" },
+      { "id": "x1", "type": "texte", "texte": "Déposez votre demande en deux minutes, puis suivez-la jusqu’à la réponse." },
+      { "id": "c1", "type": "chiffre", "texte": "Demandes déposées", "table": "formations", "calcul": "nombre" },
+      { "id": "c2", "type": "chiffre", "texte": "Coût total", "table": "formations", "calcul": "somme", "champ": "cout", "unite": "€" },
+      { "id": "c3", "type": "chiffre", "texte": "Coût moyen", "table": "formations", "calcul": "moyenne", "champ": "cout", "unite": "€" },
+      { "id": "g1", "type": "graphique", "texte": "Coût par domaine", "table": "formations", "vue": "barres", "groupe": "domaine", "calcul": "somme", "champ": "cout", "unite": "€" },
+      { "id": "g2", "type": "graphique", "texte": "Où en sont les demandes", "table": "formations", "vue": "parts", "groupe": "statut", "calcul": "nombre" },
+      { "id": "b1", "type": "bouton", "texte": "Demander une formation", "vers": "demander" }] },
+    { "id": "demander", "nom": "Demander", "blocs": [
+      { "id": "f1", "type": "formulaire", "texte": "Votre demande", "table": "formations", "processus": "valider", "champs": ["intitule", "service", "domaine", "debut", "cout", "a_distance", "motif", "programme"], "action": "Envoyer la demande" }],
+      "regles": [
+        { "id": "r1", "nom": "Justifier au-delà de 2 000 €", "quand": { "type": "change", "element": "f1.cout" }, "si": [{ "sujet": "f1.cout", "operateur": "superieur", "valeur": "2000" }], "alors": [{ "type": "afficher", "cible": "f1.motif" }, { "type": "obligatoire", "cible": "f1.motif" }] },
+        { "id": "r2", "nom": "Prévenir du passage aux RH", "quand": { "type": "change", "element": "f1.cout" }, "si": [{ "sujet": "f1.cout", "operateur": "superieur", "valeur": "5000" }], "alors": [{ "type": "message", "texte": "Au-delà de 5 000 €, les ressources humaines donnent aussi leur accord." }] },
+        { "id": "r3", "nom": "Revenir au suivi après l’envoi", "quand": { "type": "enregistre", "element": "f1" }, "si": [], "alors": [{ "type": "naviguer", "ecran": "suivi" }] }] },
+    { "id": "suivi", "nom": "Suivi", "blocs": [
+      { "id": "l1", "type": "liste", "texte": "Toutes les demandes", "table": "formations", "champs": ["intitule", "service", "domaine", "debut", "cout"], "vue": "tableau" }] },
+    { "id": "a_valider", "nom": "À valider", "roles": ["Responsable", "Ressources humaines"], "blocs": [
+      { "id": "h1", "type": "taches", "texte": "Vos décisions" }] }
+  ],
+  "processus": [
+    { "id": "valider", "nom": "Valider une formation", "table": "formations", "noeuds": [
+      { "id": "depart", "type": "depart" },
+      { "id": "avis", "type": "ia", "consigne": "Lis la demande et le programme joint. Résume en trois phrases l’intérêt de la formation et compare son coût au budget du service.", "champs": ["avis"], "documents": true, "tables": ["services"] },
+      { "id": "resp", "type": "tache", "titre": "Valider : {{intitule}} ({{cout}} €)", "role": "Responsable" },
+      { "id": "cher", "type": "condition", "champ": "cout", "operateur": "superieur", "valeur": "5000" },
+      { "id": "rh", "type": "tache", "titre": "Accorder {{cout}} € pour {{intitule}}", "role": "Ressources humaines" },
+      { "id": "ok", "type": "statut", "valeur": "Acceptée" },
+      { "id": "mail", "type": "email", "expediteur": "formation@example.com", "a": "equipe@example.com", "objet": "Formation acceptée : {{intitule}}", "message": "Votre demande est acceptée. Début prévu : {{debut}}." },
+      { "id": "ko", "type": "statut", "valeur": "Refusée" }],
+      "liens": [
+        { "de": "depart", "sortie": "suite", "vers": "avis" }, { "de": "avis", "sortie": "suite", "vers": "resp" }, { "de": "avis", "sortie": "echec", "vers": "resp" },
+        { "de": "resp", "sortie": "approuvee", "vers": "cher" }, { "de": "resp", "sortie": "refusee", "vers": "ko" },
+        { "de": "cher", "sortie": "oui", "vers": "rh" }, { "de": "cher", "sortie": "non", "vers": "ok" },
+        { "de": "rh", "sortie": "approuvee", "vers": "ok" }, { "de": "rh", "sortie": "refusee", "vers": "ko" }, { "de": "ok", "sortie": "suite", "vers": "mail" }] }
+  ]
+}

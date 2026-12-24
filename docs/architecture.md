@@ -1,0 +1,101 @@
+# Fonctionnement et code
+
+[Retour à la présentation](../README.md)
+
+## Du dessin à n8n
+
+```mermaid
+flowchart LR
+  A[Description ou import] --> B[Dessin de l'application]
+  B --> C[Aperçu et essai dans le navigateur]
+  B --> D[Vérification]
+  D --> E[Traduction sans IA]
+  E --> F[MCP de n8n]
+  F --> G[Tables et workflows]
+  G <--> H[Application publiée]
+```
+
+Une application est un seul dessin : tables, écrans, règles et processus. `serveur/modele.js` le normalise et le vérifie, `serveur/compilateur.js` le traduit, `serveur/publier.js` l'envoie à n8n par son serveur MCP.
+
+## Ce qui est créé dans n8n
+
+Tout est rangé dans un dossier « Studio ».
+
+| Élément | Nom ou rôle |
+| --- | --- |
+| Une table par table de l'application | `studio_<application>__<table>` |
+| Table des tâches | `studio_<application>__taches__` |
+| Table du suivi | `studio_<application>__journal__` |
+| Table des appels à l'IA, si l'application a un agent | `studio_<application>__ia__` |
+| Un workflow par processus | Les étapes dessinées, en nœuds n8n ordinaires |
+| Des workflows de service | Lire les données, enregistrer un formulaire sans processus, modifier les données depuis la grille |
+
+Les workflows utilisent des nœuds standard : Webhook, Data Table, If, Wait, Send Email, HTTP Request, Code et Respond to Webhook. Une tâche humaine met le workflow en attente ; la décision prise dans l'application le fait repartir.
+
+Publier de nouveau met à jour les mêmes workflows et remplace leurs nœuds. Une modification faite à la main dans n8n sur ces workflows est donc perdue à la publication suivante.
+
+## Sécurité
+
+- Le serveur n'écoute que sur `127.0.0.1` et refuse les demandes venues d'une autre adresse ou d'un autre site.
+- L'accès à n8n est autorisé une fois sur la page de n8n (OAuth avec PKCE), puis gardé dans `donnees/`, exclu de git.
+- Les mots de passe n8n sont transmis à n8n et ne sont pas gardés.
+- Les clés des fournisseurs d'IA restent dans n8n.
+- Les webhooks n'acceptent que les appels qui portent la clé du studio.
+- En intégration et en production, les droits sont contrôlés par le serveur : une personne ne reçoit que les écrans et les dossiers de ses profils, et ne traite que ses tâches.
+- Les essais de mot de passe répétés sont freinés.
+
+Pour signaler une faille, ouvrez un ticket qui demande un contact, sans donner les détails publiquement.
+
+## Limites
+
+- Usage local seulement. Le serveur n'est pas prévu pour être exposé sur Internet.
+- La connexion au studio par SSO n'est pas prise en charge.
+- Les comptes n8n ayant accès au studio voient toutes les applications.
+- Un compte retiré dans n8n garde sa session du studio jusqu'à sa fin, 12 heures au plus sans activité.
+- Les documents envoyés restent dans `donnees/fichiers/`, et n8n en garde une copie dans l'historique d'exécution quand un agent les lit.
+- La dictée est faite par le navigateur, qui peut envoyer le son à son éditeur.
+- n8n limite le nombre de demandes : plusieurs publications de suite peuvent demander quelques minutes d'attente.
+- Retirer un processus le dépublie dans n8n, sans l'effacer. Les tables ne sont jamais effacées.
+- Une application n'a qu'une langue à la fois.
+
+| Élément | Maximum par application |
+| --- | --- |
+| Tables | 12, de 40 champs chacune |
+| Écrans | 20, de 30 blocs et 40 règles chacun |
+| Processus | 20, de 150 étapes chacun |
+| Profils | 12 |
+
+## Fichiers
+
+Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en modules JavaScript natifs, sans étape de construction.
+
+| Emplacement | Contenu |
+| --- | --- |
+| `serveur/server.js` | Adresses de l'API et fichiers servis |
+| `serveur/modele.js` | Forme d'une application et contrôles avant publication |
+| `serveur/compilateur.js`, `serveur/publier.js`, `serveur/mcp.js` | Traduction et envoi à n8n |
+| `serveur/acces.js`, `serveur/comptes.js`, `serveur/visible.js` | Connexion au studio, utilisateurs des applications, ce que chacun reçoit |
+| `serveur/versions.js`, `serveur/depot.js`, `serveur/fusion.js` | Branches, commandes git, comparaison et fusion |
+| `serveur/ia.js`, `serveur/fournisseurs.js`, `serveur/ia-reglages.js`, `serveur/agent.js`, `serveur/claude-code.js` | Demandes à l'IA, fournisseurs, réglages, code des agents |
+| `serveur/travaux.js` | Demandes à l'IA en arrière-plan |
+| `serveur/grille.js`, `serveur/classeur.js` | Lignes des tables, lecture Excel et CSV |
+| `serveur/importer/` | Lecture des exports, un fichier par système |
+| `public/studio.js`, `public/studio.css` | Éditeur |
+| `public/rendu.js`, `public/riche.js`, `public/app.js` | Dessin des applications, dans l'aperçu et une fois publiées |
+| `public/regles.js`, `public/regles-editeur.js` | Moteur des règles, partagé avec le serveur, et son éditeur |
+| `public/grille.js`, `public/tableau.js` | Grille, import et export |
+| `public/toile.js`, `public/disposition.js`, `public/simulateur.js` | Schéma, remise en forme, essai |
+| `public/en.js`, `public/langue.js` | Textes anglais et traduction |
+| `exemples/` | Dessins d'applications d'exemple |
+| `marque/` | Logo |
+| `donnees/` | Créé au démarrage, jamais dans git : applications, dépôts, comptes, documents, accès à n8n |
+
+## Contribuer
+
+1. Créez une branche à partir de `main`.
+2. Gardez le projet sans dépendance.
+3. Écrivez les textes de l'interface en français dans le code, entre `` T`…` ``, et leur version anglaise dans `public/en.js`. Contrôlez avec `node serveur/traductions.js`.
+4. Essayez votre changement sur une application en mode test. `node serveur/essais.js` déroule un essai de bout en bout sur l'application « Signalement d'incidents » publiée ; il demande un compte n8n et ajoute des dossiers d'essai.
+5. Ouvrez une pull request qui dit ce qui change pour la personne qui utilise Opsyla.
+
+Ne joignez jamais de clé, de mot de passe, d'export de client ni le contenu de `donnees/`.

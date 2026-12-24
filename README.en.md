@@ -1,0 +1,152 @@
+<p><img src="marque/opsyla-logo.svg" alt="Opsyla" height="64"></p>
+
+[Français](README.md) | **English**
+
+Opsyla is a studio for building internal applications. You describe the application, adjust it on screen, then publish it: its tables and processes are created in your own n8n.
+
+![The editor: the application on top, its process below](docs/images/editeur.webp)
+
+The interface is available in French and English. The screenshots show the French interface with made-up applications and people. The [detailed guides](README.md#documentation-détaillée) are in French; this page covers every feature in English.
+
+## Contents
+
+- [Getting started](#getting-started)
+- [Building an application](#building-an-application)
+- [Data](#data)
+- [AI and agents](#ai-and-agents)
+- [Users, versions and environments](#users-versions-and-environments)
+- [Importing an existing process](#importing-an-existing-process)
+- [How it works](#how-it-works)
+- [Limits](#limits)
+- [License](#license)
+
+## Getting started
+
+You need [Node.js](https://nodejs.org) 22.12 or later, git, and a running n8n with MCP access enabled (n8n 2.13 or later; Opsyla is tested with n8n 3.6). There are no dependencies to install.
+
+```bash
+git clone https://github.com/lyrrastudio/Opsyla.git
+cd Opsyla
+node serveur/server.js
+```
+
+1. In n8n, an owner or admin opens the settings, then "Instance-level MCP", and enables MCP access. See the [n8n documentation](https://docs.n8n.io/connect/connect-to-n8n-mcp-server).
+2. Open http://localhost:8090 and enter the address of your n8n.
+3. Sign in with an n8n owner or admin account, then allow Opsyla to create workflows and tables.
+
+After that, everyone signs in with their usual n8n account, including two-factor codes. The password is passed to n8n and is not kept.
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `PORT` | Port used by the studio | 8090 |
+| `N8N_URL` | n8n address suggested on first start | |
+| `STUDIO_MODELE` | Model Claude Code should use for design | |
+| `HOTE_VU_DE_N8N` | Name of this computer as seen from n8n | `host.docker.internal` |
+| `CLAUDE_BIN` | Path to Claude Code | |
+
+## Building an application
+
+Say who uses it, what they enter and who decides. The AI works in the background, and a notification tells you when it is done. You can also start from a blank page.
+
+![The home page while an application is being created](docs/images/ia-en-cours.webp)
+
+### Screens
+
+Eight blocks: title, text, form, record list, figure, chart, pending decisions and button. The preview is usable, and nothing is written to n8n while you try it.
+
+![A selected form and its settings](docs/images/formulaire.webp)
+
+### Processes
+
+Human task, condition, wait, status, field update, history note, email, web service and AI agent. Write `{{field}}` in a text to insert a value from the record.
+
+![A process with an AI agent, two approvals and an email](docs/images/processus.webp)
+
+### Rules
+
+A rule reacts while someone fills in a screen: when something happens, if conditions are met, then show, hide, require or lock a field, open a dialog, change screen, fill in a value or stop the submission. The server checks the rules again on submission.
+
+![The rule editor below the screen preview](docs/images/regles.webp)
+
+### Look
+
+Twelve visual templates, six of which have their own layout on desktop and mobile. One color drives every shade.
+
+![The look page and its templates](docs/images/reglages-apparence.webp)
+
+### Publishing
+
+Publishing checks the application, creates or updates its tables and workflows in a "Studio" folder in n8n, and records a version. This translation is fixed and uses no AI. The application then opens at `http://localhost:8090/app/<name>`.
+
+| Home | Pending decision |
+| --- | --- |
+| ![Home of the published application](docs/images/app-accueil.webp) | ![A request to accept or refuse](docs/images/app-valider.webp) |
+
+## Data
+
+Each table opens as a grid with sorting, filters, search and direct editing. Rows are read from and written to n8n straight away. You can export to Excel or CSV, and import a file of up to 5,000 rows and 10 MB after matching its columns to your fields.
+
+![The data grid](docs/images/donnees.webp)
+
+## AI and agents
+
+Two separate settings: who designs in the studio (Claude Code by default, Anthropic, OpenAI or a local AI), and who answers in your applications' agents (Anthropic, OpenAI or a local AI with an OpenAI-compatible API, such as Ollama or LM Studio). API keys are entered in n8n and never reach the studio.
+
+An agent reads the record, its attached documents (PDF or image, 8 MB) and up to four tables, then fills in fields. Each application can have a monthly budget: if the longest possible answer could exceed it, the AI is not called and the fallback step takes over. An agent can be wrong, so put a human task behind it when the decision matters.
+
+![The settings of an AI agent in a process](docs/images/agent.webp)
+
+The savings page compares the time spent with and without the application, from the records actually processed and your own assumptions.
+
+## Users, versions and environments
+
+Roles decide which screens people see and what they approve. Users are created per role in the application settings, with a temporary password shown once.
+
+![The users page, grouped by role](docs/images/reglages-utilisateurs.webp)
+
+Each application has its own git repository. A branch is a full environment with its own tables, workflows and address, and merging works element by element. A remote repository (GitHub, GitLab or another git server) is optional, and nothing is sent until you synchronize.
+
+![The versions page with branches and their mode](docs/images/versions.webp)
+
+| Mode | Signing in | Emails and web calls |
+| --- | --- | --- |
+| Test | Studio account, any role | Sent on `main`; on other branches only noted in the history unless you tick the option |
+| Integration | Application account | Same as test |
+| Production | Application account | Sent |
+
+## Importing an existing process
+
+| System | Files |
+| --- | --- |
+| Nintex for SharePoint | `.nwf` |
+| Nintex K2 | `.kspx`, `.kprx` |
+| Power Automate | `.zip` (flow or solution), `.json` |
+| BPMN 2.0 | `.bpmn`, `.xml` |
+| SharePoint Designer 2010 and 2013 | `.xoml` with its `.rules`, `.xaml` |
+| InfoPath | `.xsn`, or a ZIP of its source files |
+
+Files are read on your computer, without AI, and are not kept. You see the resulting application, what was approximated and what is left to complete before anything is created. Code, keys, credentials and Nintex Forms are never imported.
+
+![The result of a BPMN import](docs/images/importer-resultat.webp)
+
+## How it works
+
+An application is a single design: tables, screens, rules and processes. The server normalizes and checks it, translates it into standard n8n nodes and sends it through n8n's MCP server. A human task puts the workflow on hold, and the decision made in the application resumes it. Publishing again replaces the nodes of the same workflows, so manual changes made to them in n8n are lost.
+
+Your data lives in n8n. The `donnees/` folder holds the designs, versions, user accounts, uploaded documents and the n8n connection. It is excluded from git: back it up, and never publish it.
+
+## Limits
+
+- Local use only: the server listens on `127.0.0.1` and is not meant to be exposed to the internet.
+- Signing in to n8n through SSO is not supported.
+- Every n8n account with access to the studio sees all applications.
+- Developed and tested on macOS. The audio clip tool uses the Mac's voices.
+- Nothing is deleted in n8n: a removed process is unpublished, and tables stay.
+
+## License
+
+Opsyla is released under the [Apache License 2.0](LICENSE). You may use, modify and sell it, including in a commercial product. If you redistribute it, modified or not, keep the license and the attribution in the [NOTICE](NOTICE) file:
+
+> Opsyla, développé par Lyrra Studio, https://github.com/lyrrastudio/Opsyla
+
+The idea of layers, live preview and patch cords comes from Origami Studio (Meta, Apache License 2.0). No code was taken from it. Nintex, Power Automate, SharePoint, InfoPath, n8n, Anthropic and OpenAI are names of their respective owners; Opsyla is not affiliated with any of them.
