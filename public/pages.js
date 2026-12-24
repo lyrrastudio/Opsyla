@@ -46,7 +46,7 @@ export async function pageIA() {
       <table><thead><tr><th>${T`Modèle`}</th><th>${T`Entrée, $ par million de tokens`}</th><th>${T`Sortie, $ par million de tokens`}</th><td></td></tr></thead><tbody>${x.modeles.map((m, i) => `<tr data-i="${i}"><td><input data-m="id" aria-label="${T`Identifiant du modèle`}" value="${esc(m.id)}"></td><td><input data-m="entree" aria-label="${T`Prix en entrée`}" type="number" min="0" step="any" value="${m.entree}"></td><td><input data-m="sortie" aria-label="${T`Prix en sortie`}" type="number" min="0" step="any" value="${m.sortie}"></td><td><button class="b" data-g="tester">${T`Tester`}</button> <button class="b danger" data-g="oter">${T`Supprimer`}</button></td></tr>`).join('')}</tbody></table>
       <button class="b" data-g="plus">${T`Ajouter un modèle`}</button><p role="status" class="resultat"></p></section>`;
   };
-  const dessiner = () => {
+  let dessiner = () => {
     racine.innerHTML = `<main class="accueil reglages-ia">${entete('/ia')}<h1>${T`Réglages de l’IA`}</h1><p class="chapo">${T`Choisissez qui répond : dans le studio, et dans les agents de vos applications. Les clés restent dans n8n, le studio ne les voit jamais.`}</p>
       <div class="qui">${choix('studio', T`Pour concevoir dans le studio`, T`Création, modifications, estimations. Claude Code utilise la connexion de ce Mac.`, ['claude-code', 'anthropic', 'openai', 'local'])}
       ${choix('agents', T`Pour les agents des applications`, T`Valable partout, sauf si une application a son propre réglage.`, ['anthropic', 'openai', 'local'])}</div>
@@ -54,6 +54,7 @@ export async function pageIA() {
       <section class="fournisseur"><h2>${T`Conversion`}</h2><label>${T`Un dollar en euros`}<input data-taux type="number" min="0.1" max="10" step="any" value="${r.taux}"></label><p>${T`Taux et tarifs relevés le 23 et le 24 décembre 2026. Corrigez-les s’ils changent, puis republiez les applications qui ont un agent.`}</p></section></main>`;
   };
   const garder = async () => { try { r = (await api('ia/reglages', { reglages: r }, 'PUT')).reglages; dessiner(); dire(T`Réglages enregistrés.`); } catch (e) { dire(e.message, true); } };
+  if (!session.compte?.gestion) { const faire = dessiner; dessiner = () => { faire(); $('.chapo').insertAdjacentHTML('afterend', `<p class="souci">${T`Ces réglages valent pour tout le studio. Seul un propriétaire ou un administrateur de n8n peut les changer.`}</p>`); for (const x of racine.querySelectorAll('main :is(.qui, .fournisseur) :is(input, select, button)')) x.disabled = true; }; }
   dessiner(); const zone = $('main'); // la page est redessinée dans la même racine : les écouteurs restent sur elle
   const changer = async (ev) => {
     const el = ev.target, d = el.dataset, f = el.closest('[data-f]')?.dataset.f, x = r.fournisseurs[f];

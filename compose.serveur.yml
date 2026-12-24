@@ -1,0 +1,33 @@
+# Opsyla derrière une adresse https. Seul Caddy est joignable de l'extérieur ; il obtient et renouvelle le certificat.
+#   DOMAINE=studio.exemple.fr N8N_URL=https://n8n.exemple.fr docker compose -f compose.serveur.yml up -d --build
+services:
+  opsyla:
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      ADRESSE_PUBLIQUE: https://${DOMAINE:?Indiquez DOMAINE, par exemple studio.exemple.fr}
+      N8N_URL: ${N8N_URL:?Indiquez N8N_URL, par exemple https://n8n.exemple.fr}
+    volumes:
+      - donnees:/donnees
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - opsyla
+    command: caddy reverse-proxy --from ${DOMAINE} --to opsyla:8090
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certificats:/data
+volumes:
+  donnees:
+  certificats:

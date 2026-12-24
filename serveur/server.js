@@ -1,13 +1,14 @@
-// Opsyla : éditeur sur /, applications publiées sur /app/<id>. N'écoute que sur cet ordinateur.
+// Opsyla : éditeur sur /, applications publiées sur /app/<id>. N'écoute que sur cet ordinateur, sauf derrière une adresse https.
 const { T, langue, avecLangue } = require('./langue');
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { normaliser, verifier, ident, cleDirecte } = require('./modele'), { publier } = require('./publier'), { concevoir, alleger, estimer } = require('./ia'), { avecIA } = require('./compilateur'), { preparerAgent, conclureAgent, configurer } = require('./agent'), voix = require('./voix'), { NOMS } = require('./fournisseurs'), { traduire } = require('../public/langue.js'), clientN8n = require('./mcp'), { choixFiche } = require('../public/rendu.js');
 const { importer, Illisible } = require('./importer');
 const { lireClasseur } = require('./classeur');
 const { etatRegles, envoiInterdit, remplacer } = require('../public/regles.js');
-const { sessions, frein, reconnaitre, compteN8n } = require('./acces'), { modeleVisible, donneesVisibles, contientFichier } = require('./visible');
+const { sessions, frein, reconnaitre, compteN8n, situer } = require('./acces'), { modeleVisible, donneesVisibles, contientFichier } = require('./visible');
 
-const PORT = Number(process.env.PORT || 8090), PUBLIQUE = String(process.env.ADRESSE_PUBLIQUE || `http://localhost:${PORT}`).replace(/\/+$/, ''), N8N_PROPOSE = process.env.N8N_URL || 'http://localhost:5678';
+const PORT = Number(process.env.PORT || 8090), N8N_PROPOSE = process.env.N8N_URL || 'http://localhost:5678';
+const { publique: PUBLIQUE, serveur: SERVEUR, ecoute: ECOUTE } = situer(process.env, PORT);
 const DONNEES = process.env.DOSSIER_DONNEES || path.join(__dirname, '..', 'donnees'), APPS = path.join(DONNEES, 'apps'), PUBLIC = path.join(__dirname, '..', 'public');
 const FICHIERS = path.join(DONNEES, 'fichiers');
 fs.mkdirSync(APPS, { recursive: true });
@@ -20,11 +21,11 @@ try { adresse = JSON.parse(fs.readFileSync(FICHE_N8N, 'utf8')).adresse || ''; }
 catch { try { if (JSON.parse(fs.readFileSync(path.join(DONNEES, 'n8n.json'), 'utf8')).acces) adresse = N8N_PROPOSE; } catch { /* première utilisation */ } }
 const N8N = () => adresse;
 const garderAdresse = (a) => { fs.writeFileSync(FICHE_N8N, JSON.stringify({ adresse: a }), { mode: 0o600 }); adresse = a; };
-const mcp = clientN8n({ adresse: N8N, retour: `http://localhost:${PORT}/n8n/retour`, fichier: path.join(DONNEES, 'n8n.json') });
+const mcp = clientN8n({ adresse: N8N, retour: `${PUBLIQUE}/n8n/retour`, fichier: path.join(DONNEES, 'n8n.json') });
 const ia = require('./ia-reglages')({ fichier: path.join(DONNEES, 'ia.json'), mcp, adresseN8n: N8N });
 // Le port est dans le nom : les cookies de localhost sont communs à tous les ports.
 const SESSION = `studio_${PORT}`;
-const sess = sessions(path.join(DONNEES, 'sessions.json')), essais = frein(), comptes = require('./comptes')({ dossier: path.join(DONNEES, 'comptes'), Erreur });
+const sess = sessions(path.join(DONNEES, 'sessions.json'), (req) => SERVEUR && req.headers.host === new URL(PUBLIQUE).host), essais = frein(), essaisAdresse = frein(30), comptes = require('./comptes')({ dossier: path.join(DONNEES, 'comptes'), Erreur });
 const lisible = (code) => (e) => { throw e instanceof Erreur ? e : new Erreur(e.code === 401 ? 428 : code, e.message === 'fetch failed' ? T`n8n ne répond pas. Vérifiez qu’il est démarré.` : e.message); };
 
 /* ---------- fiches des applications ---------- */
@@ -40,10 +41,10 @@ const reelDe = (f) => !f.racine || modeDe(f) === 'production' || !!f.reel;
 const ailleurs = (f) => !!f.n8n?.adresse && f.n8n.adresse !== adresse;
 const signature = (a) => JSON.stringify(ia.resoudre(a));
 const vue = (f) => ({ app: f.brouillon, version: f.version, problemes: verifier(f.brouillon), publieLe: f.publieLe || null, aJour: !!f.publie && comparable(f.publie) === comparable(f.brouillon) && (!avecIA(f.brouillon) || f.iaPubliee === signature(f.brouillon)) && (!f.racine || reelDe(f) === !!f.publieReel) && !ailleurs(f), mode: modeDe(f), utilisateurs: comptes.liste(f.racine || f.brouillon.id).length, workflows: f.n8n?.workflows || {}, ...git.resume(f) });
-function creer(brut) {
+function creer(brut, email) {
   const base = ident(brut?.nom, 'application').slice(0, 24).replace(/_$/, ''); let id = base, n = 2;
   while (fs.existsSync(fichier(id)) || rangement.pris(id)) id = `${base}_${n++}`;
-  const f = { version: 1, cle: crypto.randomBytes(24).toString('base64url'), brouillon: normaliser(brut, id), n8n: null, publie: null };
+  const f = { version: 1, cle: crypto.randomBytes(24).toString('base64url'), brouillon: normaliser(brut, id), n8n: null, publie: null, acces: droits.neuf(email) };
   ecrire(f); return f;
 }
 
@@ -76,7 +77,7 @@ const roleDe = (f, r, permis = f.publie.roles) => { if (!permis.includes(r)) thr
 const vitrine = ({ nom, description, couleur, modele, langue: l, format }) => ({ nom, description, couleur, modele, langue: l, format });
 function entrer(p, q, provisoirePermis) {
   const f = publiee(p.id), racine = f.racine || p.id;
-  if (modeDe(f) === 'test') { if (!q.studio) throw new Erreur(401, T`Cette application est en test. Connectez-vous au studio pour l’essayer.`, { studio: true }); return { f, racine }; }
+  if (modeDe(f) === 'test') { if (!q.studio) throw new Erreur(401, T`Cette application est en test. Connectez-vous au studio pour l’essayer.`, { studio: true }); droits.exiger(p.id, q.studio, 'consulter'); return { f, racine }; }
   const u = comptes.actuel(racine, sess.lire(q.req, `app_${p.id}`)); if (!u) throw new Erreur(401, T`Connectez-vous pour continuer.`, { connexion: vitrine(f.publie) });
   if (u.provisoire && !provisoirePermis) throw new Erreur(401, T`Choisissez votre mot de passe pour continuer.`, { connexion: vitrine(f.publie), provisoire: true });
   const roles = f.publie.roles.filter((r) => u.roles.includes(r));
@@ -127,13 +128,14 @@ async function mesurer(f) {
   return { publiee: true, dossiers: Object.values(parMois).reduce((a, b) => a + b, 0), mois: Object.entries(parMois).sort(), appels: d.usages.length, cout: d.usages.reduce((s, u) => s + (Number(u.cout) || 0), 0), coutDuMois: d.usages.filter((u) => u.mois === ce).reduce((s, u) => s + (Number(u.cout) || 0), 0) };
 }
 const enTraitement = new Set();
+const droits = require('./droits')({ fichier: path.join(DONNEES, 'equipe.json'), Erreur, lire, ecrire });
 const rangement = require('./rangement')({ donnees: DONNEES, Erreur, lire, ecrire, creer, fiches, ailleurs, enTraitement, lisible, appeler: (...a) => mcp.appeler(...a) });
 const suivi = require('./suivi')({ Erreur, lire, modeDe, ailleurs, donneesDe, noms: (r) => comptes.noms(r), adresse: N8N });
 const grille = require('./grille')({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, noms: (r) => comptes.noms(r), document, ranger, enTraitement, appeler: (...a) => mcp.appeler(...a) });
 
-function resumeListe(f, _, toutes) {
+function resumeListe(f, toutes, compte) {
   const b = f.brouillon, { ia: _ia, gain: _gain, processus: _p, ...apercu } = b;
-  return { id: b.id, nom: b.nom, description: b.description, couleur: b.couleur, publiee: !!f.publie, archivee: f.archivee || null, mode: modeDe(f), apercu, ecrans: b.ecrans.length, processus: b.processus.length, branches: toutes.filter((x) => x.racine === b.id).length, maj: fs.statSync(fichier(b.id)).mtimeMs };
+  return { id: b.id, nom: b.nom, description: b.description, couleur: b.couleur, publiee: !!f.publie, archivee: f.archivee || null, droit: droits.droitDe(f, compte), mode: modeDe(f), apercu, ecrans: b.ecrans.length, processus: b.processus.length, branches: toutes.filter((x) => x.racine === b.id).length, maj: fs.statSync(fichier(b.id)).mtimeMs };
 }
 // Une étape ajoutée par l'IA : tout le schéma est rangé. Sinon, chacune garde sa place.
 function garderPlaces(neuve, ancienne) {
@@ -149,21 +151,29 @@ const travaux = require('./travaux')({
   fichier: path.join(DONNEES, 'travaux.json'), Erreur, lire, ecrire, creer, vue, concevoir: (demande, app) => concevoir(ia, demande, app),
   normaliser: (app, base, id) => (base ? garderPlaces(normaliser({ ...app, ia: base.ia, gain: base.gain, voix: base.voix, langue: app.langue || base.langue }, base.id), base) : normaliser(app, id)),
 });
+// Une adresse qui se trompe trop souvent attend, quel que soit le compte essayé. Derrière le relais https, il donne la vraie adresse.
+const adresseDe = (req) => (SERVEUR && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress || '';
+const freiner = (q, cle) => { try { essais.verifier(cle); essaisAdresse.verifier(adresseDe(q.req)); } catch (e) { throw new Erreur(429, e.message); } };
+const rate = (q, cle) => { essais.echec(cle); essaisAdresse.echec(adresseDe(q.req)); };
+// Sur un serveur, le premier venu ne choisit pas le n8n : c'est celui du démarrage.
+const n8nVoulu = (c) => (SERVEUR ? N8N_PROPOSE : String(c.adresse || '').trim());
+// Une demande à l'IA suit les droits du moment, même s'ils ont changé depuis.
+const surTravail = (p, q) => { const a = travaux.cible(q.studio.email, p.id); if (a) droits.exiger(a, q.studio, 'modifier'); return q.studio.email; };
 const personnes = (id) => { const f = lire(id); return { f, racine: f.racine || id }; };
 // Ouvertes sans connexion : tout le reste de /api demande une session du studio.
 const LIBRES = new Set(['GET /api/session', 'POST /api/n8n/reconnaitre', 'POST /api/connexion', 'POST /api/deconnexion']);
 const routes = {
   'GET /api/session': (_, __, q) => ({ n8n: adresse, propose: adresse ? '' : N8N_PROPOSE, relie: !!adresse && mcp.connecte(), compte: q.studio && { prenom: q.studio.prenom, email: q.studio.email, gestion: q.studio.gestion } }),
-  'POST /api/n8n/reconnaitre': async (_, c) => { if (adresse) throw new Erreur(409, T`Ce studio est déjà rattaché à un n8n.`); return { adresse: await reconnaitre(String(c.adresse || '').trim()).catch(lisible(400)) }; },
+  'POST /api/n8n/reconnaitre': async (_, c) => { if (adresse) throw new Erreur(409, T`Ce studio est déjà rattaché à un n8n.`); return { adresse: await reconnaitre(n8nVoulu(c)).catch(lisible(400)) }; },
   'POST /api/connexion': async (_, c, q) => {
     const email = String(c.email || '').trim().slice(0, 255), cle = `studio/${email.toLowerCase()}`; if (!email || !c.motDePasse) throw new Erreur(400, T`Indiquez votre adresse e-mail et votre mot de passe.`);
-    try { essais.verifier(cle); } catch (e) { throw new Erreur(429, e.message); }
-    const cible = adresse || await reconnaitre(String(c.adresse || '').trim()).catch(lisible(400));
-    const u = await compteN8n(cible, { email, motDePasse: String(c.motDePasse).slice(0, 500), code: String(c.code || '').trim().slice(0, 60) }).catch((e) => { if (e.code === 401 && (!e.double || c.code)) essais.echec(cle); throw new Erreur(e.code || 502, e.message, e.double ? { double: true } : undefined); });
+    freiner(q, cle);
+    const cible = adresse || await reconnaitre(n8nVoulu(c)).catch(lisible(400));
+    const u = await compteN8n(cible, { email, motDePasse: String(c.motDePasse).slice(0, 500), code: String(c.code || '').trim().slice(0, 60) }).catch((e) => { if (e.code === 401 && (!e.double || c.code)) rate(q, cle); throw new Erreur(e.code || 502, e.message, e.double ? { double: true } : undefined); });
     essais.reussite(cle);
     if (!adresse) { if (!u.gestion) throw new Erreur(403, T`Le premier rattachement doit être fait par le propriétaire ou un administrateur de ce n8n.`); garderAdresse(cible); }
     else if (adresse !== cible) throw new Erreur(409, T`Ce studio est déjà rattaché à un n8n.`);
-    sess.ouvrir(q.res, SESSION, '/', { ...u, adresse: cible }); return { relie: mcp.connecte() };
+    droits.noter(u); sess.ouvrir(q.res, SESSION, '/', { ...u, adresse: cible }); return { relie: mcp.connecte() };
   },
   'POST /api/deconnexion': (_, __, q) => { sess.fermer(q.req, q.res, SESSION, '/'); return {}; },
   // Détacher ne supprime rien dans n8n : rattacher le même n8n retrouve les applications publiées.
@@ -178,9 +188,11 @@ const routes = {
     if (c.mode !== 'test' && !comptes.liste(racine).some((u) => u.actif)) throw new Erreur(400, T`Ajoutez d’abord un utilisateur : dans ce mode, il faut un compte pour ouvrir l’application.`, { utilisateurs: true });
     f.mode = c.mode; ecrire(f); return { mode: f.mode, aJour: vue(f).aJour };
   },
-  'GET /api/etat': () => ({ ia: ia.lire(), n8n: mcp.connecte(), n8nUrl: adresse, apps: fiches().map((f, i, l) => (f.racine ? null : resumeListe(f, i, l))).filter(Boolean).sort((a, b) => b.maj - a.maj) }),
-  'POST /api/apps': (_, c) => vue(creer(c.app)),
-  'POST /api/apps/:id/dupliquer': (p) => rangement.dupliquer(p.id),
+  'GET /api/apps/:id/droits': (p) => droits.montrer(p.id),
+  'POST /api/apps/:id/droits': (p, c, q) => droits.regler(p.id, c, q.studio),
+  'GET /api/etat': (_, __, q) => ({ ia: ia.lire(), n8n: mcp.connecte(), n8nUrl: adresse, apps: fiches().map((f, _i, l) => (f.racine || !droits.droitDe(f, q.studio) ? null : resumeListe(f, l, q.studio))).filter(Boolean).sort((a, b) => b.maj - a.maj) }),
+  'POST /api/apps': (_, c, q) => ({ ...vue(creer(c.app, q.studio.email)), droit: 'gerer' }),
+  'POST /api/apps/:id/dupliquer': (p, _, q) => rangement.dupliquer(p.id, q.studio.email),
   'POST /api/apps/:id/archiver': (p) => rangement.archiver(p.id),
   'POST /api/apps/:id/remettre': (p) => rangement.remettre(p.id),
   'POST /api/apps/:id/supprimer': (p, c) => rangement.supprimer(p.id, c.nom),
@@ -204,12 +216,12 @@ const routes = {
   },
   // Les demandes à l'IA continuent sans la page qui les a envoyées.
   'GET /api/ia/travaux': (_, __, q) => ({ travaux: travaux.lister(q.studio.email) }),
-  'POST /api/ia/travaux': (_, c, q) => travaux.commencer(q.studio.email, c),
-  'POST /api/ia/travaux/:id/appliquer': (p, _, q) => travaux.appliquer(q.studio.email, p.id),
-  'GET /api/ia/travaux/:id/proposition': (p, _, q) => travaux.proposition(q.studio.email, p.id),
+  'POST /api/ia/travaux': (_, c, q) => { if (c.app) droits.exiger(String(c.app), q.studio, 'modifier'); return travaux.commencer(q.studio.email, c); },
+  'POST /api/ia/travaux/:id/appliquer': (p, _, q) => ({ ...travaux.appliquer(surTravail(p, q), p.id), droit: droits.droitDe(lire(travaux.cible(q.studio.email, p.id)), q.studio) }),
+  'GET /api/ia/travaux/:id/proposition': (p, _, q) => travaux.proposition(surTravail(p, q), p.id),
   'POST /api/ia/travaux/:id/refuser': (p, _, q) => travaux.refuser(q.studio.email, p.id),
-  'POST /api/ia/travaux/:id/annuler': (p, _, q) => travaux.annuler(q.studio.email, p.id),
-  'POST /api/ia/travaux/:id/relancer': (p, _, q) => travaux.relancer(q.studio.email, p.id),
+  'POST /api/ia/travaux/:id/annuler': (p, _, q) => travaux.annuler(surTravail(p, q), p.id),
+  'POST /api/ia/travaux/:id/relancer': (p, _, q) => travaux.relancer(surTravail(p, q), p.id),
   'POST /api/ia/travaux/:id/fermer': (p, _, q) => travaux.fermer(q.studio.email, p.id),
   'GET /api/ia/reglages': async () => ({ reglages: ia.lire(), acces: await ia.acces().catch(() => null), noms: NOMS, n8n: mcp.connecte(), n8nUrl: adresse }),
   'PUT /api/ia/reglages': (_, c, q) => (rattachable(q), { reglages: ia.enregistrer(c.reglages) }),
@@ -218,7 +230,7 @@ const routes = {
     const t = Date.now(), r = await ia.demander({ fournisseur: c.fournisseur, modele: String(c.modele || ''), systeme: `Réponds en ${langue() === 'en' ? 'anglais' : 'français'}.`, texte: 'Dis bonjour en cinq mots au plus.', schema: { type: 'object', properties: { bonjour: { type: 'string' } }, required: ['bonjour'], additionalProperties: false }, max: 2000 }).catch(lisible(502));
     return { texte: String(r.valeur.bonjour).slice(0, 200), secondes: Math.round((Date.now() - t) / 100) / 10 };
   },
-  'POST /api/ia/modeles-locaux': async (_, c) => ({ modeles: await ia.modelesLocaux(c.adresse).catch(lisible(502)) }),
+  'POST /api/ia/modeles-locaux': async (_, c, q) => (rattachable(q), { modeles: await ia.modelesLocaux(c.adresse).catch(lisible(502)) }),
   'POST /api/ia/alleger': async (_, c) => { const t = String(c.texte || '').trim().slice(0, 20000); if (!t) throw new Erreur(400, T`Écrivez d’abord un texte.`); return alleger(ia, t).catch(lisible(502)); },
   // Essai d'un agent sur un dossier inventé : même demande que dans n8n, rien n'est enregistré.
   'POST /api/ia/essai': async (_, c) => {
@@ -242,8 +254,9 @@ const routes = {
   'GET /api/apps/:id/mesures': (p) => mesurer(lire(p.id)),
   'GET /api/voix': async () => ({ voix: await voix.voix().catch(() => []) }),
   'POST /api/voix': (_, c) => voix.clip(c).catch(lisible(400)),
-  'POST /api/apps/:id/publier': async (p) => {
-    const f = lire(p.id); if (enTraitement.has(p.id)) throw new Erreur(409, T`Une publication est déjà en cours.`);
+  'POST /api/apps/:id/publier': async (p, _, q) => {
+    const f = lire(p.id); if (modeDe(f) !== 'test') droits.exiger(p.id, q.studio, 'gerer'); // en test, « modifier » suffit
+    if (enTraitement.has(p.id)) throw new Erreur(409, T`Une publication est déjà en cours.`);
     if (f.archivee || (f.racine && lire(f.racine).archivee)) throw new Erreur(409, T`Cette application est archivée. Remettez-la en service depuis l’accueil, puis publiez.`);
     enTraitement.add(p.id);
     const app = f.brouillon, n8n = f.n8n && !ailleurs(f) ? f.n8n : { workflows: {} }; n8n.adresse = adresse;
@@ -260,8 +273,8 @@ const routes = {
   },
   'POST /app/:id/api/connexion': async (p, c, q) => {
     const f = publiee(p.id), racine = f.racine || p.id, cle = `${racine}/${String(c.identifiant || '').trim().toLowerCase().slice(0, 100)}`; if (modeDe(f) === 'test') throw new Erreur(409, T`Rechargez la page.`);
-    try { essais.verifier(cle); } catch (e) { throw new Erreur(429, e.message); }
-    const u = await comptes.verifier(racine, c.identifiant, c.motDePasse); if (!u) { essais.echec(cle); throw new Erreur(401, T`Identifiant ou mot de passe incorrect.`); }
+    freiner(q, cle);
+    const u = await comptes.verifier(racine, c.identifiant, c.motDePasse); if (!u) { rate(q, cle); throw new Erreur(401, T`Identifiant ou mot de passe incorrect.`); }
     essais.reussite(cle); sess.ouvrir(q.res, `app_${p.id}`, `/app/${p.id}`, { compte: u.id, marque: u.marque }); return { provisoire: u.provisoire };
   },
   'POST /app/:id/api/motdepasse': async (p, c, q) => {
@@ -313,21 +326,23 @@ const table = Object.entries(routes).map(([k, fn]) => { const [m, c] = k.split('
 
 /* ---------- HTTP ---------- */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
-const HOTES = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
+const LOCALES = [`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`], ORIGINES = new Set([...LOCALES, PUBLIQUE]), HOTES = new Set([...ORIGINES].map((o) => new URL(o).host));
 const corps = (req, max) => new Promise((ok, non) => {
   let t = ''; req.setEncoding('utf8');
   req.on('data', (d) => { t += d; if (t.length > max) { non(new Erreur(413, T`Envoi trop volumineux.`)); req.destroy(); } });
   req.on('end', () => { try { ok(t ? JSON.parse(t) : {}); } catch { non(new Erreur(400, T`Envoi illisible.`)); } });
 });
 const langueDe = (req) => { const m = /^\/app\/([a-z][a-z0-9_]{0,29})(\/|$)/.exec(req.url); try { if (m) return lire(m[1]).publie.langue || 'fr'; } catch { /* langue du studio */ } return /(?:^|;\s*)langue=en\b/.exec(req.headers.cookie || '') ? 'en' : 'fr'; };
-http.createServer((req, res) => avecLangue(langueDe(req), async () => {
+const service = http.createServer((req, res) => avecLangue(langueDe(req), async () => {
   const json = (code, o) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
-  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('referrer-policy', 'same-origin');
+  if (SERVEUR) res.setHeader('strict-transport-security', 'max-age=31536000');
   res.setHeader('content-security-policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'");
   try {
+    if (req.method === 'GET' && req.url === '/sante') return json(200, { ok: true }); // pour la surveillance du serveur, ne dit rien d'autre
     // Un autre site ouvert dans le navigateur ne doit pas pouvoir piloter le studio.
     if (!HOTES.has(req.headers.host)) throw new Erreur(403, T`Adresse refusée.`);
-    if (req.method !== 'GET' && ((req.headers.origin && !HOTES.has(req.headers.origin.replace(/^http:\/\//, ''))) || !/^application\/json/.test(req.headers['content-type'] || ''))) throw new Erreur(403, T`Demande refusée.`);
+    if (req.method !== 'GET' && ((req.headers.origin && !ORIGINES.has(req.headers.origin)) || !/^application\/json/.test(req.headers['content-type'] || ''))) throw new Erreur(403, T`Demande refusée.`);
     // Une seule adresse, celle où n8n renvoie après l'autorisation : la connexion n'est pas perdue en route.
     if (req.method === 'GET' && req.headers.host === `127.0.0.1:${PORT}` && !req.url.includes('/api/')) { res.writeHead(302, { location: `http://localhost:${PORT}${req.url.replace(/^\/+/, '/')}` }); return res.end(); }
     const u = new URL(req.url, 'http://localhost'), s = sess.lire(req, SESSION), q = { req, res, studio: s && adresse && s.adresse === adresse ? s : null };
@@ -338,7 +353,10 @@ http.createServer((req, res) => avecLangue(langueDe(req), async () => {
     }
     for (const r of table) { const m = r.m === req.method && r.re.exec(u.pathname); if (!m) continue;
       if (u.pathname.startsWith('/api/') && !q.studio && !LIBRES.has(`${req.method} ${u.pathname}`)) throw new Erreur(401, T`Votre session est terminée. Rechargez la page pour vous reconnecter.`);
-      return json(200, await r.fn(m.groups || {}, req.method === 'GET' ? {} : await corps(req, /\/(envoyer|essai|importer|lire-tableau)$|\/donnees\//.test(u.pathname) ? 24e6 : 2e6), q));
+      // Les droits sont vérifiés ici, une seule fois, pour toutes les adresses d'une application.
+      const app = /^\/api\/apps\/([^/]+)(.*)$/.exec(u.pathname), droit = app && droits.exiger(app[1], q.studio, droits.demande(req.method, app[2]));
+      const x = await r.fn(m.groups || {}, req.method === 'GET' ? {} : await corps(req, /\/(envoyer|essai|importer|lire-tableau)$|\/donnees\//.test(u.pathname) ? 24e6 : 2e6), q);
+      return json(200, droit ? { ...x, droit } : x);
     }
     if (req.method !== 'GET') throw new Erreur(404, T`Page introuvable.`);
     const doc = /^\/app\/([a-z][a-z0-9_]{0,29})\/fichier\/([0-9a-f]{36}\.(pdf|png|jpg|webp))$/.exec(u.pathname);
@@ -351,4 +369,7 @@ http.createServer((req, res) => avecLangue(langueDe(req), async () => {
     const c = path.join(PUBLIC, f); if (!MIME[path.extname(c)] || !fs.existsSync(c)) throw new Erreur(404, T`Page introuvable.`);
     res.writeHead(200, { 'content-type': MIME[path.extname(c)], 'cache-control': 'no-cache' }); res.end(fs.readFileSync(c));
   } catch (e) { if (!(e instanceof Erreur)) console.error(e); if (!res.headersSent) json(e instanceof Erreur ? e.code : 500, { erreur: e instanceof Erreur ? e.message : T`Erreur interne du studio.`, ...(e instanceof Erreur ? e.plus : {}) }); }
-})).listen(PORT, '127.0.0.1', () => console.log(`Opsyla : http://localhost:${PORT}`));
+}));
+service.listen(PORT, ECOUTE, () => console.log(`Opsyla : ${PUBLIQUE}`));
+// Un arrêt demandé laisse finir les réponses en cours.
+process.once('SIGTERM', () => { service.close(() => process.exit(0)); service.closeIdleConnections(); setTimeout(() => process.exit(0), 8000).unref(); });

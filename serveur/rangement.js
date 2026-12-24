@@ -19,10 +19,10 @@ module.exports = function rangement({ donnees, Erreur, lire, ecrire, creer, fich
   return {
     // Un identifiant déjà porté par une application supprimée n'est pas repris : ses tables existent encore dans n8n.
     pris: (id) => fs.existsSync(path.join(CORBEILLE, id)),
-    dupliquer(id) {
+    dupliquer(id, email) {
       const { brouillon: b } = lire(id), noms = new Set(fiches().map((f) => f.brouillon.nom)); let nom = T`${b.nom.slice(0, 48)} (copie)`, n = 2;
       while (noms.has(nom)) nom = T`${b.nom.slice(0, 48)} (copie ${n++})`;
-      return { id: creer({ ...b, nom }).brouillon.id, nom };
+      return { id: creer({ ...b, nom }, email).brouillon.id, nom };
     },
     // Archivée : l'application se ferme et ses processus s'arrêtent, tout peut être remis.
     async archiver(id) { const l = famille(id); await chacun(l, async () => { for (const f of l) await arreter(f); const quand = new Date().toISOString(); for (const f of l) ecrire({ ...lire(f.brouillon.id), archivee: quand }); }); return {}; },

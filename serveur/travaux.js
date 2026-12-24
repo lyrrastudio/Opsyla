@@ -20,7 +20,7 @@ module.exports = function travaux({ fichier, Erreur, lire, ecrire, creer, vue, c
       const r = await concevoir(t.demande, base); if (!liste.includes(t)) return;
       t.resume = String(r.resume || '').slice(0, 1000);
       if (base) { t.resultat = normaliser(r.app, base); t.etat = 'pret'; }
-      else { const f = creer({ ...r.app, modele: t.modele || r.app.modele }); Object.assign(t, { app: f.brouillon.id, nom: f.brouillon.nom, etat: 'fini' }); }
+      else { const f = creer({ ...r.app, modele: t.modele || r.app.modele }, t.qui); Object.assign(t, { app: f.brouillon.id, nom: f.brouillon.nom, etat: 'fini' }); }
     } catch (e) { if (!(e instanceof Erreur)) console.error('ia', e.message); Object.assign(t, { etat: 'erreur', erreur: e.message }); }
     t.fin = Date.now(); garder();
   }
@@ -31,6 +31,7 @@ module.exports = function travaux({ fichier, Erreur, lire, ecrire, creer, vue, c
     if (actifs.filter((t) => t.qui === qui).length >= ENSEMBLE) throw new Erreur(429, T`L’IA travaille déjà sur ${ENSEMBLE} demandes. Attendez que l’une soit terminée.`);
   }
   return {
+    cible: (qui, id) => { const t = trouver(id, qui); return t.genre === 'modifier' ? t.app : null; },
     lister: (qui) => liste.filter((t) => t.qui === qui && !t.vu).map(montrer),
     commencer(qui, { demande, app, modele }) {
       const d = String(demande || '').trim().slice(0, 6000); if (!d) throw new Erreur(400, T`Décrivez ce que vous voulez.`);
