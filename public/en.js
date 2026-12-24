@@ -1399,4 +1399,7 @@ export const EN = {
   "Choisir une application prête à l’emploi": "Choose a ready-made application",
   "Ventes, marketing, RH, immobilier, santé, construction et {0} autres rayons": "Sales, marketing, HR, real estate, healthcare, construction and {0} more sections",
   "Après la publication, commencez par remplir « {0} » : le formulaire y prend ses choix.": "After publishing, start by filling in “{0}”: the form takes its options from there.",
+  "Compte de {0}": "{0}’s account",
+  "Administre le studio": "Manages the studio",
+  "Membre": "Member",
 };

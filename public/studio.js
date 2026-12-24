@@ -148,6 +148,7 @@ racine.addEventListener('click', async (ev) => {
   const q = ev.target.closest('[data-moi]')?.dataset.moi; if (!q) return;
   if (q === 'sortir') { await api('deconnexion', {}).catch(() => {}); location.href = '/'; }
   if (q === 'detacher') {
+    const m = $('.moi'); if (m) m.open = false;
     const d = dialogue(`<h2>${T`Rattacher un autre n8n`}</h2><p>${T`Le studio oublie ${esc(session.n8n)} et tout le monde est déconnecté. Rien n’est supprimé dans ce n8n.`}</p><p>${T`Les applications publiées s’arrêtent jusqu’à ce que vous les publiiez dans le nouveau n8n. Leurs dossiers restent dans l’ancien.`}</p><div class="fin"><button class="b" data-fin>${T`Garder ce n8n`}</button><button class="b fort" data-ok>${T`Détacher ce n8n`}</button></div>`);
     $('[data-ok]', d).onclick = async () => { try { await api('n8n/detacher', {}); location.href = '/'; } catch (e) { d.close(); dire(e.message, true); } };
   }

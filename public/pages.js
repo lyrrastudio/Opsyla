@@ -1,10 +1,27 @@
 // Pages du studio hors éditeur : réglages de l'IA, gain d'une application, outils (textes plus courts, clips audio).
 import { esc } from './rendu.js';
 import { LOGO } from './marque.js';
-import { T, LANGUE, $, api, dire, racine, menuLangue, session, nombre, euros, tokens, prix, NOMS_IA } from './commun.js';
+import { ic } from './icones.js';
+import { initiales } from './riche.js';
+import { LANGUES } from './langue.js';
+import { T, LANGUE, $, api, dire, racine, session, nombre, euros, tokens, prix, NOMS_IA } from './commun.js';
 
+// Le compte : qui est connecté, à quel n8n, dans quelle langue.
+function menuCompte() {
+  const c = session.compte || {}, nom = c.prenom || c.email || '', rond = `<span class="pastille" aria-hidden="true">${esc(initiales(nom))}</span>`;
+  return `<details class="moi"><summary aria-label="${T`Compte de ${esc(nom)}`}">${rond}<span class="mon-nom">${esc(nom)}</span>${ic('chevron')}</summary><div class="carte-moi">
+    <div class="identite">${rond}<div><b>${esc(nom)}</b>${c.email && c.email !== nom ? `<span>${esc(c.email)}</span>` : ''}<span>${c.gestion ? T`Administre le studio` : T`Membre`}</span></div></div>
+    <div class="lot"><a class="ligne" href="${esc(session.n8n)}" target="_blank" rel="noopener">${ic('ouvrir')}<span><b>${T`Ouvrir n8n`}</b><small>${esc(String(session.n8n || '').replace(/^https?:\/\//, ''))}</small></span></a>
+      ${c.gestion ? `<button type="button" class="ligne" data-moi="detacher">${ic('branche')}<span>${T`Rattacher un autre n8n`}</span></button>` : ''}</div>
+    <fieldset class="lot langues"><legend>${T`Langue du studio`}</legend><div>${Object.entries(LANGUES).map(([k, n]) => `<label><input type="radio" name="langue-studio" data-langue value="${k}"${k === LANGUE ? ' checked' : ''}><span lang="${k}">${n}</span></label>`).join('')}</div></fieldset>
+    <div class="lot"><button type="button" class="ligne" data-moi="sortir">${ic('sortir')}<span>${T`Se déconnecter`}</span></button></div></div></details>`;
+}
+// Le menu se ferme au clic ailleurs, avec Échap et quand on le quitte au clavier.
+document.addEventListener('pointerdown', (ev) => { const m = $('.moi[open]'); if (m && !m.contains(ev.target)) m.open = false; });
+document.addEventListener('keydown', (ev) => { const m = ev.key === 'Escape' && $('.moi[open]'); if (m) { m.open = false; $('summary', m).focus(); } });
+document.addEventListener('focusin', (ev) => { const m = $('.moi[open]'); if (m && !m.contains(ev.target)) m.open = false; });
 export const entete = (ici) => `<header class="tete"><a class="enseigne" href="#">${LOGO}</a><nav aria-label="${T`Pages d’Opsyla`}">${[['', T`Applications`], ['/catalogue', T`Catalogue`], ['/ia', T`Réglages de l’IA`], ['/outils', T`Outils`]].map(([h, n]) => `<a href="#${h}"${h === ici ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
-  <details class="moi"><summary>${esc(session.compte?.prenom || '')}</summary><div><p>${esc(session.compte?.email || '')}<br><a href="${esc(session.n8n)}" target="_blank" rel="noopener">${T`Ouvrir n8n`}</a></p>${menuLangue()}${session.compte?.gestion ? `<button class="b" data-moi="detacher">${T`Rattacher un autre n8n`}</button>` : ''}<button class="b" data-moi="sortir">${T`Se déconnecter`}</button></div></details></header>`;
+  ${menuCompte()}</header>`;
 const options = (l, v) => l.map(([k, n]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
 export async function occuper(bouton, texte, fn) { const avant = bouton.textContent; bouton.disabled = true; bouton.textContent = texte; try { return await fn(); } catch (e) { dire(e.message, true); } finally { bouton.disabled = false; bouton.textContent = avant; } }
 
