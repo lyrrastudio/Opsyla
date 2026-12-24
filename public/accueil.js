@@ -22,7 +22,7 @@ function tuile(a) {
 export const rayon = (g) => `<section class="rayon"><h2>${T`Vos applications`}</h2>${g.apps.length ? `<ul class="tuiles">${g.apps.map(tuile).join('')}</ul>` : `<p>${T`Aucune pour le moment. Décrivez la première ci-dessus, ou prenez un exemple.`}</p>`}</section>`;
 export function pageAccueil(g, { galerie }) {
   document.title = 'Opsyla';
-  racine.innerHTML = `<main class="maison"><section class="etabli">${entete('')}
+  racine.innerHTML = `<main class="maison">${entete('')}<section class="etabli">
     <h1>${T`Décrivez l’application, Opsyla la construit`}</h1>
     <div class="montage"><form id="creer"><label for="demande">${T`Votre demande`}</label>
       <textarea id="demande" placeholder="${T`Quelle application voulez-vous ? Dites qui s’en sert, ce qu’on y saisit et qui décide.`}"></textarea>

@@ -16,6 +16,7 @@ function menuCompte() {
     <fieldset class="lot langues"><legend>${T`Langue du studio`}</legend><div>${Object.entries(LANGUES).map(([k, n]) => `<label><input type="radio" name="langue-studio" data-langue value="${k}"${k === LANGUE ? ' checked' : ''}><span lang="${k}">${n}</span></label>`).join('')}</div></fieldset>
     <div class="lot"><button type="button" class="ligne" data-moi="sortir">${ic('sortir')}<span>${T`Se déconnecter`}</span></button></div></div></details>`;
 }
+addEventListener('scroll', () => document.documentElement.classList.toggle('descendu', scrollY > 8), { passive: true });
 // Le menu se ferme au clic ailleurs, avec Échap et quand on le quitte au clavier.
 document.addEventListener('pointerdown', (ev) => { const m = $('.moi[open]'); if (m && !m.contains(ev.target)) m.open = false; });
 document.addEventListener('keydown', (ev) => { const m = ev.key === 'Escape' && $('.moi[open]'); if (m) { m.open = false; $('summary', m).focus(); } });

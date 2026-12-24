@@ -31,13 +31,19 @@ export function pageCatalogue(suite, x, { schemaLu, galerie }) {
   document.title = T`Catalogue`;
   const lien = ([id, nom, icone]) => `<li><a href="#/catalogue/${id}"${id === suite ? ' aria-current="page"' : ''}>${ic(icone)}<span>${esc(L(nom))}</span></a></li>`;
   const tuile = (a) => { const app = construire(a, { langue: LANGUE }); return `<li class="tuile" style="--teinte:${a.couleur}">${vue(a, app, 'accueil')}<h3><a href="#/catalogue/app/${a.id}">${esc(app.nom)}</a></h3><p>${esc(app.description)}</p>${avecAgent(a) ? `<div class="pied"><span class="avec-agent">${T`Avec un agent IA`}</span></div>` : ''}</li>`; };
+  const avant = $('.rayonnage > nav'), haut = avant ? scrollY : 0, defile = avant?.scrollTop || 0;
   racine.innerHTML = `<main class="accueil import catalogue">${entete('/catalogue')}<h1>${T`Des applications prêtes à l’emploi`}</h1>
     <p class="chapo">${T`Choisissez votre secteur ou votre domaine. Chaque application arrive avec ses écrans, ses données, ses règles et son processus : vous l’adaptez, puis vous la publiez.`}</p>
-    <div class="rayonnage"><nav aria-label="${T`Secteurs et domaines`}"><a class="tout" href="#/catalogue"${choisi ? '' : ' aria-current="page"'}>${T`Toutes les applications`} <span>${APPLICATIONS.length}</span></a>${GROUPES.map(([t, l]) => `<div><h2>${t}</h2><ul>${l.map(lien).join('')}</ul></div>`).join('')}</nav>
+    <div class="rayonnage"><label class="choix-rayon"><select aria-label="${T`Secteurs et domaines`}"><option value="">${T`Toutes les applications`}</option>${GROUPES.map(([t, l]) => `<optgroup label="${t}">${l.map(([id, nom]) => `<option value="${id}"${id === suite ? ' selected' : ''}>${esc(L(nom))}</option>`).join('')}</optgroup>`).join('')}</select></label><nav aria-label="${T`Secteurs et domaines`}"><a class="tout" href="#/catalogue"${choisi ? '' : ' aria-current="page"'}>${T`Toutes les applications`} <span>${APPLICATIONS.length}</span></a>${GROUPES.map(([t, l]) => `<div><h2>${t}</h2><ul>${l.map(lien).join('')}</ul></div>`).join('')}</nav>
       <section aria-label="${T`Applications`}"><h2 tabindex="-1">${choisi ? esc(L(choisi[1])) : T`Toutes les applications`}</h2><ul class="tuiles">${liste.map(tuile).join('')}</ul>
         <p class="autre">${choisi ? T`Il vous faut autre chose pour « ${esc(L(choisi[1]))} » ?` : T`Il vous faut autre chose ?`} <button type="button" class="b" data-decrire>${T`Décrire mon application à l’IA`}</button></p></section></div></main>`;
   $('[data-decrire]').onclick = () => { if (choisi) sessionStorage.setItem('demande', T`Une application pour ${L(choisi[1])} : `); location.hash = ''; };
-  if (choisi) { $('.rayonnage section h2').focus({ preventScroll: true }); if (matchMedia('(max-width: 64rem)').matches) $('.rayonnage section').scrollIntoView(); }
+  $('.choix-rayon select').onchange = (ev) => { location.hash = `/catalogue${ev.target.value ? `/${ev.target.value}` : ''}`; };
+  if (choisi) $('.rayonnage section h2').focus({ preventScroll: true });
+  // En changeant de rayon, la page garde sa place, sans jamais cacher le début de la liste ; le panneau garde son défilement.
+  window.scrollTo(0, Math.min(haut, $('.rayonnage').getBoundingClientRect().top + scrollY - 80));
+  const nav = $('.rayonnage > nav'), ici = $('[aria-current]', nav); nav.scrollTop = defile;
+  const h = ici.getBoundingClientRect(), n = nav.getBoundingClientRect(); if (h.top < n.top || h.bottom > n.bottom) nav.scrollTop += h.top - n.top - n.height / 2;
 }
 
 function fiche(m, { schemaLu, galerie }) {
