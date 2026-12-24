@@ -47,7 +47,7 @@ const groupe = (nom, l) => (l ? `<optgroup label="${esc(nom)}">${l}</optgroup>` 
 function elements(quoi, choisi, garde = () => true) {
   const e = C.ecran(), s = Object.entries(saisiesDe(C.app(), e)); let h = '';
   if (quoi.includes('champs')) for (const b of e.blocs.filter((x) => x.type === 'formulaire')) h += groupe(T`Champs de « ${C.nomBloc(b)} »`, s.filter(([k, x]) => x.bloc === b && garde(x.champ, k)).map(([k, x]) => opt(k, x.champ.nom, choisi)).join(''));
-  if (quoi.includes('blocs')) h += groupe(T`Blocs de l’écran`, e.blocs.map((b) => opt(b.id, C.nomBloc(b), choisi)).join(''));
+  if (quoi.includes('blocs')) h += groupe(T`Blocs de l’écran`, e.blocs.filter((b) => b.type !== 'vide').map((b) => opt(b.id, C.nomBloc(b), choisi)).join(''));
   if (quoi.includes('boutons')) h += e.blocs.filter((b) => b.type === 'bouton').map((b) => opt(b.id, C.nomBloc(b), choisi)).join('');
   if (quoi.includes('formulaires')) h += e.blocs.filter((b) => b.type === 'formulaire').map((b) => opt(b.id, C.nomBloc(b), choisi)).join('');
   return h;
@@ -151,7 +151,7 @@ export function eclair(id, ok) {
 /* ---------- montrer un élément dans l'aperçu ---------- */
 function viser(chemin, quoi) {
   finViser(); const cadre = $('.cadre');
-  const accepte = (el) => { const ref = el?.dataset.el; if (!ref) return false; const b = C.ecran().blocs.find((x) => x.id === ref); return ref.includes('.') ? quoi.includes('champs') : quoi.includes('blocs') || (quoi.includes('boutons') && b?.type === 'bouton'); };
+  const accepte = (el) => { const ref = el?.dataset.el; if (!ref) return false; const b = C.ecran().blocs.find((x) => x.id === ref); return ref.includes('.') ? quoi.includes('champs') : (quoi.includes('blocs') && b?.type !== 'vide') || (quoi.includes('boutons') && b?.type === 'bouton'); };
   vise = { accepte, poser: (ref) => { finViser(); poser(chemin, ref); } }; $('.scene').classList.add('viser'); $(`[data-mire="${chemin}"]`)?.classList.add('active');
   cadre.querySelectorAll('[data-el]').forEach((el) => { if (accepte(el)) el.setAttribute('data-visable', ''); });
 }

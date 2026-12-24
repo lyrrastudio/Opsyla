@@ -71,3 +71,27 @@
   .a-jours > .ici .a-court { border-radius: 50%; background: var(--plein); color: var(--plein-t); }
   .a-rdv { min-height: 1.6rem; padding: .1rem .4rem; font-size: .8125rem; }
 }
+
+/* ---------- lignes et colonnes ---------- */
+/* Une ligne compte douze parts. Sous 30rem, tout s'empile. */
+.a-rangee { display: grid; gap: 1rem; align-items: start; min-width: 0; }
+.a .a-rangee > * { min-width: 0; margin: 0; }
+.a:not(.riche) > main > :is(.a-bloc, .a-rangee) + .a-rangee, .a:not(.riche) > main > .a-rangee + .a-bloc { margin-top: 1.5rem; }
+.riche .a-grille > .a-rangee { gap: var(--ecart); }
+.a-rangee:not(:has(> :is(.t-formulaire, .t-liste, .t-taches))) > :is(.t-chiffre, .t-graphique) { align-self: stretch; }
+/* Dans un formulaire, c'est la largeur du formulaire qui compte, pas celle de l'écran. */
+.a form.a-dispose:has(.a-rangee) { container-type: inline-size; }
+form .a-rangee > .a-champ { grid-template-columns: minmax(0, 1fr); } form .a-rangee :is(input, select, textarea) { min-width: 0; }
+form .a-rangee:not(:has(> :is([data-type=fichier], [data-type=long], [data-type=lignes], [data-type=signature]))) { align-items: end; }
+.a-rangee > .a-coche { align-self: end; min-height: 2.75rem; }
+.a-rangee:not(:has(> :not([hidden], .t-vide:not([data-bloc])))), .t-vide:not([data-bloc]) { display: none; }
+.a form.a-dispose:has(.a-rangee) { max-width: 52rem; } .riche .t-formulaire form.a-dispose { grid-template-columns: minmax(0, 1fr); }
+.a .a-libre { display: grid; place-items: center; min-height: 4.5rem; padding: .5rem; border: 1px dashed currentColor; border-radius: var(--r, 8px); opacity: .7; text-align: center; font-size: .875rem; }
+.m-signal .a-grille > .a-rangee { gap: 1.5rem; }
+.m-signal .a-rangee > :is(.t-liste, .t-formulaire, .t-graphique, .t-chiffre, .t-taches) { padding: 0; background: none; }
+@container (min-width: 30rem) {
+  .a-rangee { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .a .a-rangee > * { grid-column: span var(--l, 12); }
+  .a-rangee > .t-vide:not([data-bloc]) { display: block; visibility: hidden; }
+}
+@container (min-width: 24rem) { form .a-rangee { grid-template-columns: repeat(12, minmax(0, 1fr)); } .a form .a-rangee > * { grid-column: span var(--l, 12); } }

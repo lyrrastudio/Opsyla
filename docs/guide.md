@@ -43,9 +43,27 @@ Le mode sombre se choisit dans le menu de votre compte.
 - **À droite** : les réglages de l'élément choisi.
 - **En haut** : la branche en cours, les versions, annuler et rétablir (⌘Z et ⇧⌘Z, ou Ctrl), « Ouvrir » et « Publier ».
 
-L'aperçu s'utilise comme l'application : remplissez un formulaire, le schéma s'allume étape par étape. Rien n'est écrit dans n8n pendant cet essai. « Recommencer l'essai » repart de zéro. Sous l'aperçu, choisissez ordinateur, tablette ou téléphone, et « Données d'exemple » pour voir l'écran rempli.
+Sous l'aperçu, deux boutons disent à quoi il sert :
 
-Glissez les écrans et les blocs pour changer leur ordre, dans la liste de gauche ou dans l'aperçu. Au clavier : Alt et les flèches.
+- **Modifier** : un clic choisit un élément et ouvre ses réglages à droite. Rien d'autre ne se passe : un champ document ne demande pas de fichier, une liste ne s'ouvre pas, un bouton ne change pas d'écran.
+- **Essayer** : l'aperçu se comporte comme l'application.
+
+Un champ choisi dans un formulaire montre son nom, s'il est obligatoire, ses choix, sa place et ses règles. Pour un champ document, vous pouvez y joindre un document d'essai.
+
+En mode « Essayer », remplissez un formulaire, le schéma s'allume étape par étape. Rien n'est écrit dans n8n pendant cet essai. « Recommencer l'essai » repart de zéro. Sous l'aperçu, choisissez ordinateur, tablette ou téléphone, et « Données d'exemple » pour voir l'écran rempli.
+
+Glissez les écrans et les blocs pour changer leur ordre, dans la liste de gauche ou dans l'aperçu. Au clavier : Alt et les flèches haut et bas.
+
+### Lignes et colonnes
+
+![Un formulaire en colonnes](images/lignes-colonnes.webp)
+
+- **Côte à côte** : dans l'aperçu, glissez un bloc et déposez-le au bord gauche ou droit d'un autre. Au-dessus ou au-dessous, il prend une ligne entière. Au clavier, dans la liste de gauche : Alt et la flèche droite met le bloc à côté du précédent, Alt et la flèche gauche le remet seul.
+- **Ajouter une ligne** : choisissez l'écran, puis 2, 3 ou 4 colonnes. Des emplacements libres apparaissent. Glissez-y un bloc, ou choisissez un emplacement pour y mettre un nouveau bloc. Un emplacement laissé libre garde sa place vide dans l'application.
+- **Largeur** : dans les réglages d'un bloc ou d'un champ, d'un sixième à toute la ligne. Sans choix, la place se partage. Une ligne contient six éléments au plus.
+- **Dans un formulaire** : choisissez 1, 2 ou 3 colonnes d'un coup, ou glissez les champs un par un. « Comme le modèle » rend la mise en page d'origine.
+
+Sur un téléphone, tout s'empile. Une application déjà publiée garde son ancienne disposition jusqu'à la prochaine publication.
 
 Le brouillon s'enregistre tout seul.
 

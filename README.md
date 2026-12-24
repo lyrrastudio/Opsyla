@@ -7,7 +7,7 @@ Opsyla est un studio de création d'applications internes. Vous décrivez l'appl
 ![L'éditeur : l'application en haut, son processus en bas](docs/images/editeur.webp)
 
 - **Décrire** : une IA propose les écrans, les données et les processus à partir de quelques phrases.
-- **Ajuster** : l'aperçu est utilisable, et le schéma du processus s'allume pendant l'essai.
+- **Ajuster** : en mode « Modifier », un clic dans l'aperçu ouvre les réglages de l'élément. En mode « Essayer », l'application se manipule, et le schéma du processus s'allume.
 - **Publier** : la traduction en workflows n8n est fixe et sans IA. Le même dessin donne toujours les mêmes workflows.
 - **Garder la main** : le studio tourne sur votre ordinateur ou votre serveur, les données restent dans votre n8n, le code est ouvert.
 
@@ -49,7 +49,7 @@ Le catalogue contient 22 applications, rangées par secteur (SaaS, immobilier, c
 
 ### Dessiner les écrans
 
-Huit blocs : titre, texte, formulaire, liste de dossiers, chiffre, graphique, décisions à prendre et bouton. Cliquez sur un élément de l'aperçu, ses réglages s'ouvrent à droite. Les listes s'affichent aussi en colonnes par statut ou en calendrier ; les formulaires acceptent des calculs, des lignes multiples et une signature.
+Huit blocs : titre, texte, formulaire, liste de dossiers, chiffre, graphique, décisions à prendre et bouton. Cliquez sur un élément de l'aperçu, ses réglages s'ouvrent à droite. Glissez un bloc ou un champ au bord d'un autre pour les mettre côte à côte, ou ajoutez une ligne de 2, 3 ou 4 colonnes ; sur un téléphone, tout s'empile. Les listes s'affichent aussi en colonnes par statut ou en calendrier ; les formulaires acceptent des calculs, des lignes multiples et une signature.
 
 ![Un formulaire sélectionné et ses réglages](docs/images/formulaire.webp)
 

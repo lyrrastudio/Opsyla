@@ -5,6 +5,7 @@ import { graphique } from './graphique.js';
 import { RICHES, composer, enDuo, filtrer, iconeEcran, initiales, motif, rang, ton } from './riche.js';
 import { lignesDeValeur, pleines, resultat, totalLignes, verifierLignes } from './calculs.js';
 import { calendrier, gesteLignes, installerSignature, recompter, remettreSignatures, saisieLignes, signer, tableLignes } from './vues.js';
+import { dessinerRangees, placesDe } from './rangees.js';
 import { champsDe, etatRegles, derouler, memoriser, remplacer, aDesRegles, estOui } from './regles.js';
 const langueDe = (app) => (app.langue === 'en' ? 'en' : 'fr'), tr = (app) => traduire(langueDe(app));
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -63,8 +64,8 @@ export const limite = (app, k) => { const d = k.echeance && new Date(k.echeance)
 export const ecransVisibles = (app, role) => app.ecrans.filter((x) => !x.roles.length || x.roles.includes(role));
 
 /* ---------- blocs ---------- */
-export function saisie(b, c, v, app, e, regles) {
-  const T = tr(app), id = `${b.id}-${c.id}`, ref = `${b.id}.${c.id}`, requis = regles.requis.has(ref), el = ` data-el="${esc(ref)}"${regles.caches.has(ref) ? ' hidden' : ''}`;
+export function saisie(b, c, v, app, e, regles, place = '') {
+  const T = tr(app), id = `${b.id}-${c.id}`, ref = `${b.id}.${c.id}`, requis = regles.requis.has(ref), el = ` data-el="${esc(ref)}"${place}${regles.caches.has(ref) ? ' hidden' : ''}`;
   const a = `id="${esc(id)}" name="${esc(c.id)}"${requis ? ' required' : ''}${regles.bloques.has(ref) ? ' disabled' : ''}`;
   if (c.type === 'ouinon') return `<label class="a-coche"${el}><input type="checkbox" ${a}${v ? ' checked' : ''}><span>${esc(c.nom)}</span></label>`;
   const facultatif = `<span${requis ? ' hidden' : ''}>(${T`facultatif`})</span>`, clos = regles.bloques.has(ref) ? ' disabled' : '';
@@ -78,14 +79,20 @@ export function saisie(b, c, v, app, e, regles) {
       : `<input ${a} type="${c.type === 'nombre' ? 'number' : c.type === 'date' ? 'date' : 'text'}"${c.type === 'nombre' ? ' step="any"' : ''} value="${esc(v)}">`;
   return `<div class="a-champ" data-type="${c.type}"${el}><label for="${esc(id)}">${esc(c.nom)} <span${requis ? ' hidden' : ''}>(${T`facultatif`})</span></label>${champ}${app.voix && dictee() && ['texte', 'long'].includes(c.type) ? `<button type="button" class="a-lien" data-dicter="${esc(id)}" aria-pressed="false">${T`Dicter`}</button>` : ''}</div>`;
 }
+// Les champs d'un formulaire, en lignes et colonnes quand la personne les a disposés.
+export function champsPoses(b, t, app, e, regles) {
+  const s = e.saisies?.[b.id] || {}, cs = champsDe(b, t), un = (c, place) => saisie(b, c, s[c.id], app, e, regles, place);
+  return b.dispo?.length ? dessinerRangees(placesDe(b, cs), (p, place) => un(cs.find((c) => c.id === p.id), place)) : cs.map((c) => un(c)).join('');
+}
 export const statut = (s) => `<span class="a-statut${['Nouveau', 'New'].includes(s) ? ' neuf' : ''} ton-${ton(s)}">${esc(s)}</span>`;
 
 // Dernière proposition de l'agent IA pour un dossier, montrée à la personne qui décide.
 export const proposition = (e, dossier, source) => e.donnees.journal.filter((j) => j.dossier_id === dossier && j.source === source && ['IA', 'AI'].includes(j.acteur)).at(-1);
 export const avis = (app, j) => (j ? `<div class="a-ia"><p><strong>${esc(j.action)}</strong> ${esc(j.detail)}</p>${app.voix && ecoute() ? `<button type="button" class="a-lien" data-lire="${esc(j.detail)}">${tr(app)`Écouter`}</button>` : ''}</div>` : '');
 
+export const libre = (T) => `<p class="a-libre">${T`Emplacement libre`}</p>`;
 function bloc(b, app, e, regles) {
-  const T = tr(app);
+  const T = tr(app); if (b.type === 'vide') return libre(T);
   const t = app.tables.find((x) => x.id === b.table);
   const titre = b.texte ? `<h2>${esc(b.texte)}</h2>` : '';
   if ('table' in b && !t) return `${titre}<p class="a-vide">${T`Choisissez une table pour ce bloc.`}</p>`;
@@ -100,8 +107,7 @@ function bloc(b, app, e, regles) {
     }
     case 'graphique': return `${titre}${graphique(b, t, lignesDe(b, t, e), app)}`;
     case 'formulaire': {
-      const s = e.saisies?.[b.id] || {};
-      return `${titre}<form data-formulaire="${esc(b.id)}" novalidate>${champsDe(b, t).map((c) => saisie(b, c, s[c.id], app, e, regles)).join('')}<p class="a-erreur" role="alert"></p><button class="a-bouton">${esc(b.action)}</button></form>`;
+      return `${titre}<form data-formulaire="${esc(b.id)}"${b.dispo?.length ? ' class="a-dispose"' : ''} novalidate>${champsPoses(b, t, app, e, regles)}<p class="a-erreur" role="alert"></p><button class="a-bouton">${esc(b.action)}</button></form>`;
     }
     case 'liste': {
       const cs = champsDe(b, t), ls = lignesDe(b, t, e);
@@ -143,7 +149,7 @@ export function dessiner(app, e, edition) {
   const ecran = visibles.find((x) => x.id === e.ecran) || visibles[0];
   const regles = etatRegles(app, ecran, e), v = e.fenetre, n = mesTaches(e).length, aTaches = (x) => x.blocs.some((b) => b.type === 'taches');
   const riche = RICHES[app.modele], corps = riche && ecran ? composer(app, e, ecran, regles, edition).replaceAll('\u202f', '\u00a0') : e.dossier ? `<section class="a-bloc t-dossier">${dossier(app, e)}</section>` : !ecran ? `<p class="a-vide">${T`Aucun écran n’est ouvert à ce profil.`}</p>`
-    : ecran.blocs.map((b) => `<section class="a-bloc t-${b.type}"${edition ? ` data-bloc="${esc(b.id)}"${edition.bloc === b.id ? ' data-choisi' : ''}` : ''} data-el="${esc(b.id)}"${regles.caches.has(b.id) ? ' hidden' : ''}>${bloc(b, app, e, regles)}</section>`).join('') || `<p class="a-vide">${T`Cet écran est vide.`}</p>`;
+    : dessinerRangees(ecran.blocs, (b, place = '') => `<section class="a-bloc t-${b.type}"${place}${edition ? ` data-bloc="${esc(b.id)}"${edition.bloc === b.id ? ' data-choisi' : ''}` : ''} data-el="${esc(b.id)}"${regles.caches.has(b.id) ? ' hidden' : ''}>${bloc(b, app, e, regles)}</section>`) || `<p class="a-vide">${T`Cet écran est vide.`}</p>`;
   return `<div class="a${riche ? ' riche' : ''} m-${MODELES[app.modele] ? app.modele : 'classique'}" style="${variables(app.couleur)}"><header${v ? ' inert' : ''}><span class="a-nom">${riche ? `<i class="a-marque" aria-hidden="true">${esc(initiales(app.nom))}</i><b>${esc(app.nom)}</b>` : esc(app.nom)}</span>${e.compte && app.roles.length < 2 ? '' : `<label class="a-role"><span>${T`Profil`}</span><select data-role>${app.roles.map((r) => `<option${r === e.role ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>`}${e.compte ? `<details class="a-compte"><summary>${esc(e.compte.nom)}</summary><div><button data-compte="motdepasse">${T`Changer mon mot de passe`}</button><button data-compte="sortir">${T`Se déconnecter`}</button></div></details>` : ''}</header>
     <main tabindex="-1"${v ? ' inert' : ''}>${e.message ? `<p class="a-message" role="status">${esc(e.message)}</p>` : ''}${corps}</main>
     <nav aria-label="${T`Écrans`}"${v ? ' inert' : ''}>${visibles.map((x, i) => `<button data-vers="${esc(x.id)}"${x === ecran && (riche || !e.dossier) ? ' aria-current="page"' : ''}>${riche ? `${iconeEcran(x, i)}<span>${esc(x.nom)}</span>` : esc(x.nom)}${aTaches(x) && n ? `<span class="a-pastille">${n}</span>` : ''}</button>`).join('')}</nav>${v ? `<div class="a-voile"><div class="a-fenetre" role="alertdialog" aria-modal="true" aria-labelledby="a-fenetre-texte"><p id="a-fenetre-texte">${esc(v.texte)}</p><div class="a-choix"><button class="a-bouton" data-fenetre="oui">${v.confirmer ? T`Continuer` : T`J’ai compris`}</button>${v.confirmer ? `<button class="a-bouton second" data-fenetre="non">${T`Annuler`}</button>` : ''}</div></div></div>` : ''}</div>`;

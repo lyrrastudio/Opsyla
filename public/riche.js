@@ -1,6 +1,7 @@
 // Modèles élaborés : même application, même gestes que rendu.js, mais une mise en page composée (en-tête, tuiles, listes filtrables, fiche, états vides).
-import { esc, valeur, jourCourt, moment, nombreCourt, paysCourant, lignesDe, qui, mesTaches, statut, avis, proposition, saisie, limite, imageSignee } from './rendu.js';
+import { esc, valeur, jourCourt, moment, nombreCourt, paysCourant, lignesDe, qui, mesTaches, statut, avis, proposition, champsPoses, libre, limite, imageSignee } from './rendu.js';
 import { champsDe } from './regles.js';
+import { dessinerRangees } from './rangees.js';
 import { traduire } from './langue.js';
 import { graphique, trace } from './graphique.js';
 import { calendrier, tableLignes } from './vues.js';
@@ -106,7 +107,8 @@ function bloc(b, app, e, regles, genre) {
     case 'bouton': return `<button class="a-bouton" data-bouton="${esc(b.id)}" data-vers="${esc(b.vers)}">${app.ecrans.find((x) => x.id === b.vers)?.blocs.some((x) => x.type === 'formulaire') ? icone('plus') : ''}${esc(b.texte)}</button>`;
     case 'chiffre': return chiffre(b, t, app, e);
     case 'graphique': return `${titre}${graphique(b, t, lignesDe(b, t, e), app)}`;
-    case 'formulaire': { const s = e.saisies?.[b.id] || {}; return `${titre}<form data-formulaire="${esc(b.id)}" novalidate>${champsDe(b, t).map((c) => saisie(b, c, s[c.id], app, e, regles)).join('')}<p class="a-erreur" role="alert"></p><div class="a-envoi"><button class="a-bouton">${esc(b.action)}</button></div></form>`; }
+    case 'vide': return libre(T);
+    case 'formulaire': { return `${titre}<form data-formulaire="${esc(b.id)}"${b.dispo?.length ? ' class="a-dispose"' : ''} novalidate>${champsPoses(b, t, app, e, regles)}<p class="a-erreur" role="alert"></p><div class="a-envoi"><button class="a-bouton">${esc(b.action)}</button></div></form>`; }
     case 'liste': return liste(b, t, app, e, genre);
     case 'taches': return taches(b, app, e);
     default: return '';
@@ -140,10 +142,11 @@ export function composer(app, e, ecran, regles, edition) {
   const R = RICHES[app.modele], T = traduire(app.langue), duo = enDuo(app, e, ecran); if (e.dossier && !duo) return `<section class="a-bloc t-dossier">${dossier(app, e)}</section>`;
   if (!ecran.blocs.length) return vide(T`Cet écran est vide.`);
   const genre = R.cartes, bs = ecran.blocs, tete = [], actions = []; let reste = bs;
-  if (bs[0].type === 'titre') { let i = 1; while (bs[i]?.type === 'texte') i++; tete.push(...bs.slice(0, i)); actions.push(...bs.slice(i).filter((b) => b.type === 'bouton').slice(0, 3)); reste = bs.slice(i).filter((b) => !actions.includes(b)); }
-  const w = largeurs(reste.filter((b) => !regles.caches.has(b.id)));
-  const section = (b) => `<section class="a-bloc t-${b.type}${b.vue ? ` v-${b.vue}` : ''} l${w[b.id] || 12}"${edition ? ` data-bloc="${esc(b.id)}"${edition.bloc === b.id ? ' data-choisi' : ''}` : ''} data-el="${esc(b.id)}"${regles.caches.has(b.id) ? ' hidden' : ''}>${bloc(b, app, e, regles, genre)}</section>`;
-  const corps = `${tete.length ? `<div class="a-tete">${motif(R.motif, app.nom, 9, 4)}<div class="a-dire">${tete.map(section).join('')}</div>${actions.length ? `<div class="a-actions">${actions.map(section).join('')}</div>` : ''}</div>` : ''}<div class="a-grille">${reste.map(section).join('')}</div>`;
+  if (bs[0].type === 'titre' && !bs[0].rang) { let i = 1; while (bs[i]?.type === 'texte' && !bs[i].rang) i++; tete.push(...bs.slice(0, i)); actions.push(...bs.slice(i).filter((b) => b.type === 'bouton' && !b.rang).slice(0, 3)); reste = bs.slice(i).filter((b) => !actions.includes(b)); }
+  // Une ligne posée à la main coupe les largeurs automatiques en deux.
+  const w = {}; let suite = []; for (const b of [...reste, { rang: 'fin' }]) { if (b.rang) { Object.assign(w, largeurs(suite)); suite = []; } else if (!regles.caches.has(b.id)) suite.push(b); }
+  const section = (b, place = '') => `<section class="a-bloc t-${b.type}${b.vue ? ` v-${b.vue}` : ''} l${w[b.id] || 12}"${place}${edition ? ` data-bloc="${esc(b.id)}"${edition.bloc === b.id ? ' data-choisi' : ''}` : ''} data-el="${esc(b.id)}"${regles.caches.has(b.id) ? ' hidden' : ''}>${bloc(b, app, e, regles, genre)}</section>`;
+  const corps = `${tete.length ? `<div class="a-tete">${motif(R.motif, app.nom, 9, 4)}<div class="a-dire">${tete.map((b) => section(b)).join('')}</div>${actions.length ? `<div class="a-actions">${actions.map((b) => section(b)).join('')}</div>` : ''}</div>` : ''}<div class="a-grille">${dessinerRangees(reste, section)}</div>`;
   return duo ? `<div class="a-duo"><div class="a-gauche">${corps}</div><aside class="a-volet t-dossier">${dossier(app, e)}</aside></div>` : corps;
 }
 // Recherche : on masque les lignes sans redessiner, pour que la personne garde la main sur sa saisie.

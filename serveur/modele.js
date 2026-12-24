@@ -2,10 +2,11 @@
 const { disposer } = require('../public/disposition.js');
 const { ETATS, COMPARAISONS, PERMIS, saisiesDe, nombre } = require('../public/regles.js');
 const { lireFormule, champsFormule, dependants } = require('../public/calculs.js');
+const { arrondir, ranger } = require('../public/rangees.js');
 const { MODELES } = require('../public/rendu.js'), { T, langue } = require('./langue'), { traduire } = require('../public/langue.js');
 const TYPES_CHAMP = ['texte', 'long', 'nombre', 'date', 'choix', 'fiche', 'ouinon', 'fichier', 'lignes'];
 const REMPLIS_PAR_IA = ['texte', 'long', 'nombre', 'date', 'choix', 'ouinon'];
-const TYPES_BLOC = ['titre', 'texte', 'formulaire', 'liste', 'chiffre', 'graphique', 'taches', 'bouton'];
+const TYPES_BLOC = ['titre', 'texte', 'formulaire', 'liste', 'chiffre', 'graphique', 'taches', 'bouton', 'vide'];
 const OPERATEURS = ['egal', 'different', 'superieur', 'inferieur', 'contient', 'vide', 'rempli'];
 const SORTIES = { tache: ['approuvee', 'refusee'], condition: ['oui', 'non'], ia: ['suite', 'echec'] };
 const TYPES_NOEUD = ['depart', 'tache', 'condition', 'statut', 'modifier', 'journal', 'email', 'http', 'attente', 'ia'];
@@ -55,7 +56,7 @@ function normaliser(brut, id) {
     const noms = {}, uRegle = uniques();
     return {
       id: uEcran(ident(e.id || e.nom, 'ecran')), nom: texte(e.nom, 40).trim() || T`Écran`, roles: (Array.isArray(e.roles) ? e.roles : []).filter((r) => app.roles.includes(r)),
-      blocs: liste(e.blocs, 30).filter((b) => TYPES_BLOC.includes(b.type)).map((b) => { const x = bloc(b, uBloc); noms[ident(b.id, b.type)] = x.id; return x; }),
+      blocs: ranger(liste(e.blocs, 30).filter((b) => TYPES_BLOC.includes(b.type)).map((b) => { const x = bloc(b, uBloc); noms[ident(b.id, b.type)] = x.id; return x; })),
       regles: liste(e.regles, 40).map((r) => regle(r, uRegle, noms)),
     };
   });
@@ -99,6 +100,8 @@ function processus(p, uProc) {
   return proc;
 }
 
+// La place dans une ligne. Rien n'est écrit quand rien n'est choisi : une application d'avant garde exactement le même dessin.
+const place = (x) => { const rang = ident(x.rang, ''), largeur = arrondir(x.largeur); return { ...(rang && { rang }), ...(rang && largeur && { largeur }) }; };
 function bloc(b, u) {
   const r = { id: u(ident(b.id, b.type)), type: b.type, texte: texte(b.texte, b.type === 'texte' ? 1000 : 120) };
   if (['formulaire', 'liste', 'chiffre', 'graphique'].includes(b.type)) r.table = ident(b.table, '');
@@ -109,7 +112,8 @@ function bloc(b, u) {
   if (b.type === 'graphique') { r.vue = ['barres', 'parts', 'courbe'].includes(b.vue) ? b.vue : 'barres'; r.groupe = ident(b.groupe, '') || 'statut'; }
   if (['chiffre', 'graphique'].includes(b.type)) { r.calcul = ['nombre', 'somme', 'moyenne'].includes(b.calcul) ? b.calcul : 'nombre'; r.champ = ident(b.champ, ''); r.unite = texte(b.unite, 10); }
   if (b.type === 'bouton') r.vers = ident(b.vers, '');
-  return r;
+  if (b.type === 'formulaire') { const vus = new Set(), d = ranger(liste(b.dispo, 40).map((x) => ({ id: ident(x.id, ''), ...place(x) })).filter((x) => x.id && !vus.has(x.id) && vus.add(x.id))); if (d.length) r.dispo = d; }
+  return Object.assign(r, place(b));
 }
 
 // Règle d'un écran : quand, si, alors, sinon. « noms » suit les blocs renommés parce que leur identifiant était déjà pris.

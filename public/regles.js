@@ -9,7 +9,11 @@ export const PERMIS = {
   change: UTILES, ouverture: UTILES, clic: [...UTILES, 'confirmer', 'arreter'],
   envoi: ['message', 'confirmer', 'arreter', 'remplir'], enregistre: ['message', 'naviguer'],
 };
-export const champsDe = (b, t) => (b.champs?.length ? b.champs.map((id) => t.champs.find((c) => c.id === id)).filter(Boolean) : t.champs);
+export function champsDe(b, t) {
+  const l = b.champs?.length ? b.champs.map((id) => t.champs.find((c) => c.id === id)).filter(Boolean) : t.champs; if (!b.dispo?.length) return l;
+  // Un formulaire disposé à la main a son propre ordre ; un champ ajouté depuis se met à la fin.
+  const o = new Map(b.dispo.map((d, i) => [d.id, i])); return [...l].sort((x, y) => (o.get(x.id) ?? 99) - (o.get(y.id) ?? 99));
+}
 // Tous les champs de saisie d'un écran : { 'bloc.champ': { bloc, champ } }.
 export function saisiesDe(app, ecran) {
   const r = {};

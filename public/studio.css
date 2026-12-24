@@ -467,3 +467,12 @@ dialog { background: var(--feuille); }
 .formule-l { grid-column: 1 / -1; display: grid; gap: .35rem; padding: 0 0 .5rem .8rem; }
 .jours { display: grid; grid-template-columns: 1fr 1fr; } .jours .coche::first-letter { text-transform: uppercase; }
 .page-app .equipe .inviter + .aide { margin-top: .85rem; }
+
+/* ---------- modifier ou essayer, lignes et colonnes ---------- */
+.modes button { width: auto; padding: 0 .85rem; font: inherit; font-size: .875rem; font-weight: 600; }
+.cadre:not(.modifie) [data-bloc]:hover { outline: 0; } .cadre.modifie main [data-bloc], .cadre.modifie main [data-bloc] * { cursor: default; }
+.cadre.modifie form [data-el]:hover { outline: 2px dashed light-dark(#b3a6f2, #7768cf); outline-offset: 4px; border-radius: 4px; }
+.cadre.modifie form [data-champ-choisi], .cadre.modifie form [data-champ-choisi]:hover { outline: 2px solid var(--action); outline-offset: 4px; border-radius: 4px; }
+.scene:has([data-champ-choisi]) [data-choisi] { outline: 1px dashed var(--action); }
+.trait-depot.dedans { opacity: .3; border-radius: 8px; }
+.arbre li.cote { margin-left: .55rem; border-left: 2px solid var(--action); } .arbre li.cote.debut { margin-top: 2px; }
