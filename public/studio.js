@@ -1,0 +1,508 @@
+// Éditeur : écrans à gauche, aperçu vivant et schéma au centre, réglages à droite.
+import { esc, dessiner, brancher, montrerOnglet, lireFichier, MODELES } from './rendu.js';
+import { RICHES } from './riche.js';
+import { donneesExemple } from './exemple.js';
+import { simulateur, donneesVides } from './simulateur.js';
+import { T, LANGUE, $, api, dire, racine, dialogue, changerLangue, menuLangue, session, MODES, nombre, euros, tokens, prix, NOMS_IA, modeleDe } from './commun.js';
+import { LANGUES } from './langue.js';
+import { entete, pageIA, pageOutils, pageGain, quitter } from './pages.js';
+import { pageVersions } from './versions.js';
+import { pageUtilisateurs } from './utilisateurs.js';
+import { pageAccueil, rayon } from './accueil.js';
+import { pageImporter } from './importer.js';
+import { pageEntree } from './entree.js';
+import { dictee, dicter } from './voix.js';
+import { installer, dessinerRegles, voyants, eclair, designer, reglesDe, bougerCarte, rangerCartes } from './regles-editeur.js';
+import { ic } from './icones.js';
+import { disposer, hauteur, hautSortie, LARGE as L, ENTREE } from './disposition.js';
+import { installerPlan, outils, poserPlan, cadrerPlan, montrerPion, echelle } from './toile.js';
+import { installerDonnees, dessinerDonnees, relireDonnees } from './grille.js';
+import { demander, suivre, travailDe, creations } from './travaux.js';
+
+/* ---------- vocabulaire ---------- */
+const CHAMPS = { texte: T`Texte court`, long: T`Texte long`, nombre: T`Nombre`, date: T`Date`, choix: T`Liste de choix`, fiche: T`Choix dans une table`, ouinon: T`Oui ou non`, fichier: T`Document (PDF ou image)` };
+const BLOCS = { titre: T`Titre`, texte: T`Texte`, formulaire: T`Formulaire`, liste: T`Liste de dossiers`, chiffre: T`Chiffre`, graphique: T`Graphique`, taches: T`Décisions à prendre`, bouton: T`Bouton` };
+const NOEUDS = {
+  depart: [T`Départ`, 'depart'], tache: [T`Tâche humaine`, 'personne'], condition: [T`Condition`, 'regle'], attente: [T`Attente`, 'regle'], statut: [T`Statut`, 'donnees'], modifier: [T`Modifier un champ`, 'donnees'],
+  journal: [T`Note de suivi`, 'donnees'], email: [T`E-mail`, 'dehors'], http: [T`Service web`, 'dehors'], ia: [T`Agent IA`, 'agent'],
+};
+const SORTIES = { tache: [['approuvee', T`Accepté`], ['refusee', T`Refusé`]], condition: [['oui', T`Oui`], ['non', T`Non`]], ia: [['suite', T`Proposition faite`], ['echec', T`Pas de réponse`]] };
+const sortiesDe = (n) => SORTIES[n.type] || [['suite', '']];
+const OPERATEURS = { egal: T`est égal à`, different: T`est différent de`, superieur: T`est supérieur à`, inferieur: T`est inférieur à`, contient: T`contient`, vide: T`est vide`, rempli: T`est rempli` };
+const UNITES = { minutes: T`minutes`, hours: T`heures`, days: T`jours` };
+
+/* ---------- état ---------- */
+let g = { n8n: false, apps: [] };
+let f = null; // application ouverte : { app, version, problemes, publieLe, aJour }
+let arriver = null;
+let sel = {}, vue = 'deux', passe = [], futur = [], derniereCle = '', derniereFois = 0, essai, allumes, sim, occupe = '';
+const app = () => f.app;
+const ecran = () => app().ecrans.find((x) => x.id === sel.ecran) || app().ecrans[0];
+const proc = () => app().processus.find((x) => x.id === sel.processus) || app().processus[0];
+const table = (id) => app().tables.find((t) => t.id === id);
+const copie = (x) => JSON.parse(JSON.stringify(x));
+const libre = (base, pris) => { const b = base.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 26).replace(/^(?![a-z])/, 'x_'); let s = b, n = 2; while (pris.includes(s)) s = `${b}_${n++}`; return s; };
+
+function remettreEssai() { const role = app().roles.includes(essai?.role) ? essai.role : app().roles[0]; essai = { role, ecran: ecran().id, donnees: donneesVides(), message: '' }; allumes = {}; sim = simulateur(essai.donnees, allumer); }
+function allumer(p, cle) { if (cle === null) allumes = {}; else (allumes[p] ||= new Set()).add(cle); }
+
+// Toute modification passe ici : elle s'annule et s'enregistre. « cle » regroupe les frappes d'un même champ.
+function changer(fn, { cle = '', reglages = true } = {}) {
+  const avant = copie(app());
+  if (!cle || cle !== derniereCle || Date.now() - derniereFois > 1500) { passe.push(avant); if (passe.length > 80) passe.shift(); }
+  derniereCle = cle; derniereFois = Date.now(); futur = [];
+  fn(app()); rafraichir(reglages); enregistrer();
+}
+function voyager(de, vers) { if (!de.length) return; vers.push(copie(app())); f.app = de.pop(); derniereCle = ''; if (!proc()?.noeuds.some((n) => n.id === sel.noeud)) sel.noeud = null; remettreEssai(); rafraichir(true); enregistrer(); }
+
+let enCours = null, encore = false, delai;
+function enregistrer() { f.sale = true; f.aJour = false; clearTimeout(delai); delai = setTimeout(pousser, 500); etatHaut(); }
+async function pousser() {
+  clearTimeout(delai); if (enCours) { encore = true; return enCours; }
+  const fiche = f;
+  enCours = (async () => {
+    do {
+      encore = false; fiche.sale = false;
+      const r = await api(`apps/${fiche.app.id}`, { app: fiche.app, version: fiche.version }, 'PUT');
+      fiche.version = r.version; fiche.problemes = r.problemes; fiche.aJour = r.aJour; fiche.echec = false;
+    } while (encore || fiche.sale);
+  })();
+  try { await enCours; } catch (e) { fiche.sale = true; fiche.echec = true; dire(e.message, true); } finally { enCours = null; if (f === fiche) { etatHaut(); arbre(); schema(); dessinerDonnees(); } }
+}
+window.addEventListener('beforeunload', (e) => { if (f?.sale || enCours) e.preventDefault(); });
+
+/* ---------- accueil et n8n ---------- */
+async function connecter() { try { if (f) { await pousser(); sessionStorage.setItem('reprendre', app().id); } location.href = (await api('n8n/connecter', {})).adresse; } catch (e) { dire(e.message, true); } }
+/* ---------- éditeur ---------- */
+async function ouvrir(id) {
+  const e = await api('etat'); let r = await api(`apps/${id}`);
+  while (r.version < (appliquees[id] || 0)) r = await api(`apps/${id}`); // l'IA vient de la modifier pendant qu'on l'ouvrait
+  g = e; f = r; passe = []; futur = []; sel = { ecran: r.app.ecrans[0].id, processus: r.app.processus[0]?.id, quoi: 'ecran' }; remettreEssai();
+  racine.innerHTML = `<div class="s"><header class="haut"></header>
+    <aside class="gauche"><div class="arbre"></div><div class="arbre bas-arbre"></div><form class="assistant"><label for="modif">${ic('etincelle')}${T`Demander une modification`}</label><textarea id="modif" placeholder="${T`Par exemple : si le montant dépasse 10 000 euros, affiche une justification obligatoire`}"></textarea><div class="bas"><button class="b doux">${T`Modifier avec l’IA`}</button>${dictee() ? `<button type="button" class="b" data-dicter="modif" aria-pressed="false" title="${T`Le son est traité par votre navigateur.`}">${T`Dicter`}</button>` : ''}</div><p role="status"></p></form></aside>
+    <main class="centre"><div class="scene"><div class="cadre"></div><button class="b petit rejouer">${T`Vider l’essai`}</button></div><section class="atelier" aria-label="${T`Schéma du processus`}"></section><section class="tableur" aria-label="${T`Données`}"></section><section class="fiche-app" aria-label="${T`Réglages de l’application`}"></section></main>
+    <aside class="droite" aria-label="${T`Réglages`}"></aside></div>`;
+  arriver = null; arriver = brancher($('.cadre'), () => ({ app: app(), e: essai }), apercu, {
+    edition: true, observer: voyants, trace: eclair,
+    envoyer: async (b, d) => { sim.envoyer(app(), b, d, essai.role); if (b.processus && app().processus.some((p) => p.id === b.processus)) sel.processus = b.processus; schema(); },
+    decider: async (t, d, c) => { sim.decider(t, d, c, essai.role); schema(); },
+  });
+  // Capture : choisir un bloc dans l'aperçu ouvre ses réglages sans empêcher de s'en servir.
+  for (const k of ['pointerdown', 'mousedown']) $('.cadre').addEventListener(k, designer, true);
+  $('.cadre').addEventListener('click', (ev) => {
+    if (designer(ev)) return; const b = ev.target.closest('[data-bloc]'), n = ev.target.closest('nav [data-vers]'), champ = ev.target.closest('[data-el*="."]')?.dataset.el || null;
+    // Pendant l'écriture d'une règle, l'aperçu sert seulement à l'essayer.
+    if (sel.quoi === 'regles') { if (n) choisir({ ecran: n.dataset.vers, regle: null }); return; }
+    if (n) choisir({ quoi: 'ecran', ecran: n.dataset.vers }, true); else if (b && !(sel.quoi === 'bloc' && sel.bloc === b.dataset.bloc && (sel.champ || null) === champ)) { sel = { ...sel, quoi: 'bloc', bloc: b.dataset.bloc, champ }; racine.querySelectorAll('.scene [data-bloc]').forEach((x) => x.toggleAttribute('data-choisi', x === b)); arbre(); reglages(); }
+  }, true);
+  $('.rejouer').onclick = () => { remettreEssai(); apercu(); schema(); };
+  $('.assistant').onsubmit = demanderIA; etatAssistant();
+  new ResizeObserver(cadrer).observe($('.scene'));
+  rafraichir(true);
+}
+function rafraichir(tout) { if (sel.quoi === 'table' && !table(sel.table)) sel.quoi = 'ecran'; $('.s')?.classList.toggle('regles', sel.quoi === 'regles'); $('.s')?.classList.toggle('en-table', sel.quoi === 'table'); $('.s')?.classList.toggle('en-app', sel.quoi === 'app'); document.title = `${app().nom} - Opsyla`; etatHaut(); arbre(); apercu(); schema(); dessinerDonnees(); if (tout) reglages(); else vignettes(); }
+function choisir(s) { sel = { ...sel, ...s }; if (s.ecran) { essai.ecran = s.ecran; essai.dossier = null; } rafraichir(true); }
+
+// La demande part au serveur, qui continue seul. Le résultat revient par appliquerTravail, où qu'on soit dans le studio.
+const appliquees = {};
+async function demanderIA(ev) {
+  ev.preventDefault(); const z = $('#modif'), demande = z.value.trim(), b = $('.assistant .doux'); if (!demande) { z.focus(); return; }
+  b.disabled = true; const fiche = f;
+  try { await pousser(); if (fiche.echec) return; await demander({ demande, app: fiche.app.id }); if (z.isConnected) z.value = ''; } catch (e) { dire(e.message, true); } finally { etatAssistant(); }
+}
+function etatAssistant() { const z = $('.assistant'); if (!z || !f) return; const t = travailDe(app().id); $('.doux', z).disabled = !!t; const p = $('p', z), x = t ? T`L’IA travaille. Vous pouvez continuer à modifier, ou changer de page.` : ''; if (p.textContent !== x) p.textContent = x; }
+async function appliquerTravail(t) {
+  const chemin = `ia/travaux/${t.id}/appliquer`;
+  if (f?.app.id === t.app) {
+    // Ni pendant une frappe, ni pendant un geste, ni sous une fenêtre ouverte.
+    if (tire || document.querySelector('dialog[open]') || Date.now() - derniereFois < 1800) return null;
+    const fiche = f, z = $('.s'), la = document.activeElement?.id; await pousser(); if (fiche.echec || f !== fiche || fiche.sale) return null; z.inert = true;
+    try {
+      const r = await api(chemin, {}); appliquees[t.app] = r.version; if (f !== fiche) return r;
+      passe.push(copie(app())); futur = []; derniereCle = ''; Object.assign(f, { app: r.app, version: r.version, problemes: r.problemes, aJour: r.aJour });
+      if (!app().ecrans.some((x) => x.id === sel.ecran)) sel.ecran = app().ecrans[0].id;
+      if (!(sel.quoi === 'regles' || (sel.quoi === 'bloc' && ecran().blocs.some((x) => x.id === sel.bloc)) || (sel.quoi === 'noeud' && proc()?.noeuds.some((x) => x.id === sel.noeud)) || (sel.quoi === 'table' && table(sel.table)) || sel.quoi === 'ecran' || sel.quoi === 'app')) sel = { ecran: sel.ecran, processus: proc()?.id, quoi: 'ecran' };
+      remettreEssai(); rafraichir(true); return r;
+    } finally { z.inert = false; if (la) document.getElementById(la)?.focus({ preventScroll: true }); }
+  }
+  const r = await api(chemin, {}); appliquees[t.app] = r.version; if (f?.app.id === t.app && f.version < r.version) await ouvrir(t.app); return r;
+}
+async function travailFini(t) {
+  if (f || !t.app) return; const h = location.hash;
+  if (/^#?$/.test(h)) { g = await api('etat'); const z = $('.rayon'); if (z) z.outerHTML = rayon(g); } else if (h === `#/versions/${t.app}` && !document.activeElement?.closest('input, textarea, dialog')) aller();
+}
+function travailChange() { etatAssistant(); $('.montage')?.classList.toggle('actif', !!creations().length); }
+
+function etatHaut() {
+  const h = $('.haut'); if (!h || !f) return;
+  const etat = occupe || (f.echec ? T`Non enregistré` : f.sale || enCours ? T`Enregistrement…` : f.aJour ? T`Publiée, à jour` : f.publieLe ? T`Modifiée depuis la publication` : T`Brouillon enregistré`);
+  const rond = (attrs, i, t) => `<button class="rond-b" ${attrs} title="${t}" aria-label="${t}">${ic(i)}</button>`;
+  h.innerHTML = `<div class="cote"><a class="rond-b" href="#" title="${T`Applications`}" aria-label="${T`Applications`}">${ic('grille')}</a><div class="nom"><h1>${esc(app().nom)}</h1><span class="note${f.echec ? ' rouge' : f.aJour ? ' vert' : ''}" role="status">${esc(etat)}</span></div>
+    <label class="branche">${ic('branche')}<select data-branche aria-label="${T`Branche`}">${f.branches.map((b) => `<option value="${esc(b.id)}"${b.id === app().id ? ' selected' : ''}>${esc(b.nom)} (${MODES[b.mode].toLowerCase()})</option>`).join('')}</select></label><a class="rond-b" href="#/versions/${esc(app().id)}" title="${T`Versions`}" aria-label="${T`Versions`}">${ic('versions')}</a></div>
+    <div class="vues" role="group" aria-label="${T`Affichage`}">${[['ecran', T`Écran`], ['deux', T`Les deux`], ['processus', T`Processus`]].map(([k, t]) => `<button data-vue="${k}" aria-pressed="${vue === k && !['table', 'app'].includes(sel.quoi)}">${t}</button>`).join('')}</div>
+    <div class="cote droit">${rond(`data-a="annuler"${passe.length ? '' : ' disabled'}`, 'annuler', T`Annuler`)}${rond(`data-a="retablir"${futur.length ? '' : ' disabled'}`, 'retablir', T`Rétablir`)}${f.publieLe ? `<a class="b" href="/app/${esc(app().id)}" target="_blank" rel="noopener">${T`Ouvrir`}${ic('ouvrir')}</a>` : ''}<button class="b fort" data-a="publier"${occupe ? ' disabled' : ''}>${T`Publier`}</button></div>`;
+}
+racine.addEventListener('click', async (ev) => {
+  const q = ev.target.closest('[data-moi]')?.dataset.moi; if (!q) return;
+  if (q === 'sortir') { await api('deconnexion', {}).catch(() => {}); location.href = '/'; }
+  if (q === 'detacher') {
+    const d = dialogue(`<h2>${T`Rattacher un autre n8n`}</h2><p>${T`Le studio oublie ${esc(session.n8n)} et tout le monde est déconnecté. Rien n’est supprimé dans ce n8n.`}</p><p>${T`Les applications publiées s’arrêtent jusqu’à ce que vous les publiiez dans le nouveau n8n. Leurs dossiers restent dans l’ancien.`}</p><div class="fin"><button class="b" data-fin>${T`Garder ce n8n`}</button><button class="b fort" data-ok>${T`Détacher ce n8n`}</button></div>`);
+    $('[data-ok]', d).onclick = async () => { try { await api('n8n/detacher', {}); location.href = '/'; } catch (e) { d.close(); dire(e.message, true); } };
+  }
+});
+racine.addEventListener('change', (ev) => { if ('branche' in ev.target.dataset && ev.target.closest('.haut')) location.hash = ev.target.value; });
+racine.addEventListener('change', async (ev) => { if (!('langue' in ev.target.dataset)) return; const l = ev.target.value; if (f && (f.sale || enCours)) await pousser(); changerLangue(l); });
+racine.addEventListener('click', (ev) => { const b = ev.target.closest('[data-dicter]'); if (b && !b.closest('.a')) dicter(document.getElementById(b.dataset.dicter), b, LANGUE, () => dire(T`La dictée n’est pas autorisée dans ce navigateur.`, true)); });
+racine.addEventListener('click', (ev) => {
+  const b = ev.target.closest('.haut button'); if (!b) return;
+  if (b.dataset.vue) { vue = b.dataset.vue; $('.centre').className = `centre ${vue}`; if (['table', 'app'].includes(sel.quoi)) choisir({ quoi: 'ecran' }); etatHaut(); $(`[data-vue=${vue}]`).focus(); cadrer(); }
+  if (b.dataset.a === 'annuler') voyager(passe, futur);
+  if (b.dataset.a === 'retablir') voyager(futur, passe);
+  if (b.dataset.a === 'publier') publier();
+});
+// Chaque vignette est l'application elle-même, dessinée avec le modèle et remplie d'exemples.
+const rayonsModeles = (modele, actuel, e) => [[T`Modèles élaborés`, (k) => RICHES[k]], [T`Modèles simples`, (k) => !RICHES[k]]].map(([groupe, est], rang) => `<h3>${groupe}</h3><div class="modeles ${modele.format}${rang ? '' : ' grands'}">${Object.entries(MODELES).filter(([k]) => est(k)).map(([k, [nom, texte]]) => `<div class="modele"><div class="mini" inert aria-hidden="true"><div>${dessiner({ ...modele, modele: k }, e)}</div></div><button data-modele="${k}" aria-pressed="${k === actuel}">${T(nom)}</button><p>${T(texte)}</p></div>`).join('')}</div>`).join('');
+function galerie(modele, actuel, choisir, libre) {
+  const e = { role: modele.roles[0], ecran: modele.ecrans[0].id, donnees: donneesExemple(modele) };
+  const d = dialogue(`<h2>${T`Choisir un modèle visuel`}</h2><p>${libre ? T`Vous pourrez en changer à tout moment.` : T`Vos écrans, vos données et vos processus ne changent pas. Publiez ensuite pour l’appliquer à l’application publiée.`}</p>
+    ${rayonsModeles(modele, actuel, e)}
+    <div class="fin">${libre ? `<button class="b" data-modele="">${T`Laisser l’IA choisir`}</button>` : ''}<button class="b" data-fin>${T`Fermer`}</button></div>`);
+  d.className = 'galerie';
+  d.addEventListener('click', (ev) => { const b = ev.target.closest('[data-modele]'); if (b) { d.close(); choisir(b.dataset.modele); } });
+}
+async function publier() {
+  await pousser(); if (f.echec) return;
+  if (f.problemes.length) {
+    const d = dialogue(`<h2>${T`À compléter avant de publier`}</h2><p>${T`Choisissez une ligne pour ouvrir le réglage à corriger.`}</p><ul>${f.problemes.map((p, i) => `<li><button data-i="${i}"><strong>${esc(p.ou)}</strong><br>${esc(p.quoi)}</button></li>`).join('')}</ul><div class="fin"><button class="b" data-fin>${T`Fermer`}</button></div>`);
+    d.addEventListener('click', (ev) => { const b = ev.target.closest('[data-i]'); if (b) { d.close(); allerA(f.problemes[b.dataset.i]); } }); return;
+  }
+  if (!g.n8n) { const d = dialogue(`<h2>${T`Relier le studio à n8n`}</h2><p>${T`n8n va vous demander d’autoriser le studio à créer des workflows et des tables. Une seule fois suffit. Vous reviendrez ici ensuite.`}</p><div class="fin"><button class="b" data-fin>${T`Plus tard`}</button><button class="b fort" data-ok>${T`Ouvrir n8n`}</button></div>`); $('[data-ok]', d).onclick = connecter; return; }
+  const fiche = f; occupe = T`Publication dans n8n…`; etatHaut();
+  try {
+    const r = await api(`apps/${app().id}/publier`, {}); fiche.publieLe = r.publieLe; fiche.aJour = r.aJour; fiche.mode = r.mode; relireDonnees();
+    const n = Object.values(r.workflows).length;
+    dialogue(`<h2>${T`L’application est publiée`}</h2><p>${T`${n} workflows sont actifs dans le dossier « Studio » de n8n.`}</p><p>${r.mode === 'test' ? T`Cette branche est en test : on y change de profil librement. Le mode se choisit dans la page Versions.` : T`Il faut un compte de l’application pour l’ouvrir.`}</p>${r.exclus?.length ? `<p class="souci">${T`Ces utilisateurs n’ont plus de profil dans cette version et ne peuvent plus entrer : ${esc(r.exclus.join(', '))}.`}</p>` : ''}<div class="fin"><button class="b" data-fin>${T`Fermer`}</button><a class="b" href="${esc(g.n8nUrl)}/workflow/${esc(r.workflows[proc()?.id] || Object.values(r.workflows)[0])}" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;color:inherit;text-decoration:none">${T`Voir dans n8n`}</a><a class="b fort" href="/app/${esc(app().id)}" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;color:inherit;text-decoration:none">${T`Ouvrir l’application`}</a></div>`);
+  } catch (e) { if (e.code === 428) g.n8n = false; dire(e.message, true); } finally { occupe = ''; if (f) etatHaut(); }
+}
+function ouvrirRegles(regle) { if (vue !== 'deux') { vue = 'deux'; $('.centre').className = 'centre deux'; } choisir({ quoi: 'regles', regle: regle || null }); cadrer(); }
+installer({
+  app, ecran, sel: () => sel, essai: () => essai, problemes: () => f.problemes, regles: () => !!f && sel.quoi === 'regles' && !!$('.atelier'), changer, libre, nomBloc: (b) => b.texte || BLOCS[b.type],
+  ouvrir: ouvrirRegles, fermer: () => choisir({ quoi: 'ecran' }),
+});
+installerDonnees({ f: () => f, app, sel: () => sel, changer, libre, publier: () => publier(), types: CHAMPS });
+function allerA(p) {
+  if (p.regle) { sel.ecran = p.ecran; essai.ecran = p.ecran; ouvrirRegles(p.regle); return; }
+  if (p.noeud) { if (vue === 'ecran') vue = 'deux'; choisir({ quoi: 'noeud', processus: p.processus, noeud: p.noeud }); } else if (p.processus) choisir({ quoi: 'processus', processus: p.processus });
+  else if (p.bloc) choisir({ quoi: 'bloc', ecran: p.ecran, bloc: p.bloc }); else if (p.table) choisir({ quoi: 'table', table: p.table }); $('.centre').className = `centre ${vue}`;
+}
+
+/* ---------- arbre ---------- */
+function arbre() {
+  const z = $('.arbre'); if (!z || !f) return; const pb = (k, v) => (f.problemes.some((p) => p[k] === v) ? `<span class="pb" title="${T`À compléter`}"></span>` : ''), y = z.scrollTop;
+  const pbRegles = (e) => (f.problemes.some((p) => p.regle && p.ecran === e.id) ? `<span class="pb" title="${T`À compléter`}"></span>` : '');
+  const ligne = (attrs, choisi, nom, p, i) => `<button ${attrs} class="${choisi ? 'choisi' : ''}"${choisi ? ' aria-current="true"' : ''}>${ic(i)}<span>${esc(nom)}</span>${p}</button>`, plus = (k) => `<button class="rond-b mini-b" data-plus="${k}" title="${T`Ajouter`}" aria-label="${T`Ajouter`}">${ic('plus')}</button>`;
+  z.innerHTML = `<div><h2>${T`Écrans`}</h2>${plus('ecran')}</div><ul>${app().ecrans.map((e) => `<li>${ligne(`data-ecran="${esc(e.id)}"`, sel.quoi === 'ecran' && e === ecran(), e.nom, e === ecran() ? '' : pb('ecran', e.id), 'ecran')}${e === ecran() ? `<ul>${e.blocs.map((b) => `<li>${ligne(`data-choix-bloc="${esc(b.id)}"`, sel.quoi === 'bloc' && sel.bloc === b.id, b.texte || BLOCS[b.type], pb('bloc', b.id), b.type)}</li>`).join('')}<li class="vers-regles">${ligne('data-choix-regles', sel.quoi === 'regles', T`Règles (${e.regles.length})`, pbRegles(e), 'regles')}</li></ul>` : ''}</li>`).join('')}</ul>
+    <div><h2>${T`Données`}</h2>${plus('table')}</div><ul>${app().tables.map((t) => `<li>${ligne(`data-choix-table="${esc(t.id)}"`, sel.quoi === 'table' && sel.table === t.id, t.nom, pb('table', t.id), 'table')}</li>`).join('')}</ul>`;
+  // Toujours visible sous la liste, même quand elle défile ; ouvert, il montre une ligne par page.
+  const la = sel.quoi === 'app'; $('.bas-arbre').innerHTML = `${la ? `<div><h2>${T`Réglages de l’application`}</h2></div>` : ''}<ul>${la ? Object.entries(PAGES).map(([k, [nom, i]]) => `<li>${ligne(`data-choix-app="${k}"`, sel.page === k, nom, '', i)}</li>`).join('') : `<li>${ligne(`data-choix-app="${sel.page || 'general'}"`, false, T`Réglages de l’application`, '', 'reglages')}</li>`}</ul>`;
+  z.scrollTop = y;
+}
+racine.addEventListener('click', (ev) => {
+  const b = ev.target.closest('.arbre button'); if (!b) return; const d = b.dataset;
+  if (d.ecran) choisir({ quoi: sel.quoi === 'regles' && d.ecran !== sel.ecran ? 'regles' : 'ecran', ecran: d.ecran, regle: null });
+  else if ('choixRegles' in d) ouvrirRegles(sel.regle);
+  else if (d.choixBloc) choisir({ quoi: 'bloc', bloc: d.choixBloc, champ: null });
+  else if (d.choixTable) choisir({ quoi: 'table', table: d.choixTable });
+  else if (d.choixApp) { choisir({ quoi: 'app', page: d.choixApp }); $('.fiche-app').scrollTop = 0; }
+  else if (d.plus === 'ecran') changer((a) => { const id = libre('ecran', a.ecrans.map((x) => x.id)); a.ecrans.push({ id, nom: T`Nouvel écran`, roles: [], blocs: [], regles: [] }); sel = { ...sel, quoi: 'ecran', ecran: id }; essai.ecran = id; });
+  else if (d.plus === 'table') changer((a) => { const id = libre('table', a.tables.map((x) => x.id)); a.tables.push({ id, nom: T`Nouvelle table`, champs: [{ id: 'nom', nom: T`Nom`, type: 'texte', requis: true }] }); sel = { ...sel, quoi: 'table', table: id }; });
+});
+
+/* ---------- aperçu ---------- */
+function apercu(suivre) {
+  if (suivre && app().ecrans.some((x) => x.id === essai.ecran) && essai.ecran !== sel.ecran) { sel.ecran = essai.ecran; sel.regle = null; if (sel.quoi === 'bloc') sel.quoi = 'ecran'; arbre(); reglages(); }
+  const c = $('.cadre'), y = $('main', c)?.scrollTop || 0; essai.ecran = ecran().id; if (!app().roles.includes(essai.role)) essai.role = app().roles[0];
+  c.innerHTML = dessiner(app(), essai, { bloc: sel.quoi === 'bloc' ? sel.bloc : null }); c.className = `cadre ${app().format}${suivre === true ? ' arrive' : ''}`; montrerOnglet(c); $('main', c).scrollTop = suivre === true ? 0 : y; cadrer(); voyants(); if (suivre && sel.quoi === 'regles' && $('.atelier').dataset.regle?.split('/')[0] !== sel.ecran) schema(); arriver?.();
+}
+function cadrer() { const s = $('.scene'), c = $('.cadre'); if (!s || !c || !s.clientHeight) return; const k = Math.min((s.clientHeight - 32) / c.offsetHeight, (s.clientWidth - 40) / c.offsetWidth, 1); c.style.transform = `scale(${k}) translate(-50%, -50%)`; }
+
+/* ---------- schéma ---------- */
+const sortie = (n, s) => [n.x + L, n.y + hautSortie(n, s)], entree = (n) => [n.x, n.y + ENTREE];
+const courbe = ([x1, y1], [x2, y2]) => { const d = Math.max(45, Math.abs(x2 - x1) / 2); return `M${x1} ${y1}C${x1 + d} ${y1} ${x2 - d} ${y2} ${x2} ${y2}`; };
+// Un cordon qui passerait sur une étape la contourne, par-dessus ou par-dessous, au plus court.
+function trajet(p, l) {
+  const a = p.noeuds.find((n) => n.id === l.de), b = p.noeuds.find((n) => n.id === l.vers), [x1, y1] = sortie(a, l.sortie), [x2, y2] = entree(b), droit = courbe([x1, y1], [x2, y2]), d = Math.max(45, Math.abs(x2 - x1) / 2), autres = p.noeuds.filter((n) => n !== a && n !== b);
+  const sur = (n, x, y, m) => x > n.x - m && x < n.x + L + m && y > n.y - m && y < n.y + hauteur(n) + m; let gene = false;
+  for (let t = 0.04; t < 1 && !gene; t += 0.04) { const u = 1 - t, x = u ** 3 * x1 + 3 * u * u * t * (x1 + d) + 3 * u * t * t * (x2 - d) + t ** 3 * x2, y = (u ** 3 + 3 * u * u * t) * y1 + (3 * u * t * t + t ** 3) * y2; gene = autres.some((n) => sur(n, x, y, 6)); }
+  const milieu = autres.filter((n) => n.x + L > x1 + 24 && n.x < x2 - 24); if (!gene || !milieu.length) return droit;
+  const voies = milieu.flatMap((n) => [n.y - 20, n.y + hauteur(n) + 20]).filter((y) => !milieu.some((n) => y > n.y - 14 && y < n.y + hauteur(n) + 14)).sort((s, t) => Math.abs(s - y1) + Math.abs(s - y2) - Math.abs(t - y1) - Math.abs(t - y2)), y = voies[0];
+  const xa = Math.max(x1 + 30, Math.min(...milieu.map((n) => n.x)) - 8), xb = Math.min(x2 - 30, Math.max(...milieu.map((n) => n.x + L)) + 8), g = (xa - x1) * 0.55, h = (x2 - xb) * 0.55; if (y === undefined || xb <= xa) return droit;
+  return `M${x1} ${y1}C${x1 + g} ${y1} ${xa - g} ${y} ${xa} ${y}L${xb} ${y}C${xb + h} ${y} ${x2 - h} ${y2} ${x2} ${y2}`;
+}
+const cleLien = (l) => `${l.de}|${l.sortie}|${l.vers}`;
+function resumer(n, t) {
+  const c = t?.champs.find((x) => x.id === n.champ)?.nom || n.champ || '…';
+  return { depart: T`Un formulaire est envoyé`, tache: `${n.role || T`Personne`} : ${n.titre}`, condition: `${c} ${OPERATEURS[n.operateur]} ${['vide', 'rempli'].includes(n.operateur) ? '' : n.valeur || '…'}`, attente: `${n.duree} ${UNITES[n.unite]}`, statut: n.valeur, modifier: `${c} : ${n.valeur || '…'}`, journal: n.message || '…', email: n.a ? T`À ${n.a}` : T`Destinataire à choisir`, http: n.url || T`Adresse à saisir`, ia: n.consigne || T`Consigne à écrire` }[n.type];
+}
+let tire = null;
+// Le schéma d'un processus, à lire seulement : l'aperçu d'un import.
+const schemaLu = (p, t) => `<div class="plan lu" data-toile="import/${esc(p.id)}"><div class="feuillet"><svg aria-hidden="true">${p.liens.map((l) => `<path class="cordon ${l.sortie}" d="${trajet(p, l)}"/>`).join('')}</svg>
+  ${p.noeuds.map((n) => `<div class="noeud pion ${NOEUDS[n.type][1]}" style="left:${n.x}px;top:${n.y}px"><span class="corps-n"><i>${ic(n.type)}</i><span><b>${NOEUDS[n.type][0]}</b><em title="${esc(resumer(n, t))}">${esc(resumer(n, t))}</em></span></span>${SORTIES[n.type] ? `<span class="sorties">${sortiesDe(n).map(([, x]) => `<span>${x}</span>`).join('')}</span>` : ''}</div>`).join('')}</div></div>`;
+function schema() {
+  const z = $('.atelier'); if (!z || !f) return; z.classList.toggle('mode-regles', sel.quoi === 'regles'); if (sel.quoi === 'regles') { dessinerRegles(z); return; } delete z.dataset.regle; const p = proc(), t = p && table(p.table), lum = allumes[p?.id] || new Set();
+  z.innerHTML = `<div class="tete-plan"><div class="onglets" role="tablist" aria-label="${T`Processus`}">${app().processus.map((x) => `<button role="tab" data-proc="${esc(x.id)}" aria-selected="${x === p}">${esc(x.nom)}</button>`).join('')}<button class="rond-b mini-b" data-proc-plus title="${T`Ajouter un processus`}" aria-label="${T`Ajouter un processus`}">${ic('plus')}</button></div>
+    ${p ? `<details class="ajout"><summary class="b petit">${ic('plus')}${T`Ajouter une étape`}</summary><div>${Object.entries(NOEUDS).filter(([k]) => k !== 'depart').map(([k, [nom, fam]]) => `<button class="${fam}" data-noeud-plus="${k}"><i>${ic(k)}</i>${nom}</button>`).join('')}</div></details>${outils()}` : ''}</div>
+    ${p ? `<div class="plan" data-toile="${esc(app().id)}/${esc(p.id)}"><div class="feuillet"><svg aria-hidden="true">${p.liens.map((l) => { const k = cleLien(l), d = trajet(p, l); return `<path class="prise-cordon" data-cordon="${esc(k)}" d="${d}"/><path class="cordon ${l.sortie}${lum.has(k) ? ' allume' : ''}${sel.quoi === 'lien' && sel.lien === k ? ' choisi' : ''}" d="${d}"/>`; }).join('')}<path class="cordon tire" id="tire" d=""/></svg>
+      ${p.noeuds.map((n) => `<div class="noeud pion ${NOEUDS[n.type][1]}${sel.quoi === 'noeud' && sel.noeud === n.id ? ' choisi' : ''}${lum.has(n.id) ? ' allume' : ''}${f.problemes.some((q) => q.processus === p.id && q.noeud === n.id) ? ' fautif' : ''}" data-noeud="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px"><button data-choix-noeud="${esc(n.id)}" title="${esc(resumer(n, t))}"><span class="corps-n"><i>${ic(n.type)}</i><span><b>${NOEUDS[n.type][0]}</b><em>${esc(resumer(n, t))}</em></span></span>${SORTIES[n.type] ? `<span class="sorties">${sortiesDe(n).map(([, s]) => `<span>${s}</span>`).join('')}</span>` : ''}</button>${n.type === 'depart' ? '' : '<i class="entree"></i>'}${sortiesDe(n).map(([k]) => `<i class="prise ${k}" data-prise="${k}" style="top:${hautSortie(n, k) - 9}px" title="${T`Tirer un lien`}"></i>`).join('')}</div>`).join('')}</div></div>` : `<div class="vide-plan"><p>${T`Un processus décrit ce qui se passe après l’envoi d’un formulaire.`}</p><button class="b fort" data-proc-plus>${T`Ajouter un processus`}</button></div>`}`;
+  poserPlan(); $('.onglets [aria-selected="true"]', z)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function ajouterProcessus() {
+  if (!app().tables.length) { dire(T`Ajoutez d’abord une table dans Données.`, true); return; }
+  changer((a) => { const id = libre('processus', a.processus.map((x) => x.id)); a.processus.push({ id, nom: T`Nouveau processus`, table: a.tables[0].id, noeuds: [{ id: 'depart', type: 'depart', x: 40, y: 40 }], liens: [] }); sel = { ...sel, quoi: 'processus', processus: id }; });
+}
+const DEFAUTS = { tache: () => ({ titre: T`Valider la demande`, role: app().roles.at(-1) }), condition: (t) => ({ champ: t?.champs[0]?.id || '', operateur: 'egal', valeur: '' }), attente: () => ({ duree: 1, unite: 'days' }), statut: () => ({ valeur: T`Traité` }), modifier: (t) => ({ champ: t?.champs[0]?.id || '', valeur: '' }), journal: () => ({ message: T`Demande prise en compte` }), email: () => ({ expediteur: '', a: '', objet: '', message: '' }), http: () => ({ methode: 'POST', url: '', champ: '' }), ia: () => ({ consigne: '', champs: [], documents: !!app().tables.find((t) => t.id === proc().table)?.champs.some((c) => c.type === 'fichier'), tables: [] }) };
+function ajouterNoeud(type) {
+  changer(() => {
+    const p = proc(), id = libre(type, p.noeuds.map((n) => n.id)), de = p.noeuds.find((n) => sel.quoi === 'noeud' && n.id === sel.noeud) || p.noeuds.at(-1);
+    const s = sortiesDe(de).map(([k]) => k).find((k) => !p.liens.some((l) => l.de === de.id && l.sortie === k));
+    const x = de.x + L + 88; let y = de.y + (s && s === sortiesDe(de)[1]?.[0] ? 140 : 0); while (p.noeuds.some((n) => Math.abs(n.x - x) < L && Math.abs(n.y - y) < 125)) y += 140;
+    p.noeuds.push({ id, type, x, y, ...DEFAUTS[type](table(p.table)) }); if (s) p.liens.push({ de: de.id, sortie: s, vers: id });
+    // Un agent propose, une personne décide : la tâche de validation arrive avec lui, y compris s'il ne répond pas.
+    if (type === 'ia') {
+      const v = libre('tache', p.noeuds.map((n) => n.id)); let vy = y; while (p.noeuds.some((n) => Math.abs(n.x - x - L - 88) < L && Math.abs(n.y - vy) < 125)) vy += 140;
+      p.noeuds.push({ id: v, type: 'tache', x: x + L + 88, y: vy, titre: T`Valider la proposition de l’IA`, role: app().roles.at(-1) }); p.liens.push({ de: id, sortie: 'suite', vers: v }, { de: id, sortie: 'echec', vers: v });
+    }
+    sel = { ...sel, quoi: 'noeud', noeud: id };
+  });
+  montrerPion($(`[data-noeud="${sel.noeud}"]`));
+}
+function ranger() {
+  if (sel.quoi === 'regles') { rangerCartes(); cadrerPlan(true); return; }
+  if (!proc()) return; changer(() => { disposer(proc()); }); cadrerPlan(true); dire(T`Le schéma est rangé. Le bouton Annuler rend les places d’avant.`);
+}
+installerPlan({ ranger, bouger: bougerCarte });
+// Le menu des étapes se referme quand on clique ailleurs ou avec Échap.
+document.addEventListener('pointerdown', (ev) => { const d = $('.ajout[open]'); if (d && !d.contains(ev.target)) d.open = false; });
+document.addEventListener('keydown', (ev) => { const d = $('.ajout[open]'); if (ev.key === 'Escape' && d) { d.open = false; $('summary', d).focus(); } });
+racine.addEventListener('click', (ev) => {
+  const c = ev.target.closest('[data-cordon]'); if (c && !tire) { choisir({ quoi: 'lien', lien: c.dataset.cordon }); return; }
+  const b = ev.target.closest('.atelier button'); if (!b) return; const d = b.dataset;
+  if (d.proc) choisir({ quoi: 'processus', processus: d.proc }); else if ('procPlus' in d) ajouterProcessus(); else if (d.noeudPlus) ajouterNoeud(d.noeudPlus);
+  else if (d.choixNoeud && ev.detail === 0) { choisir({ quoi: 'noeud', noeud: d.choixNoeud }); $(`[data-choix-noeud="${d.choixNoeud}"]`)?.focus(); } // clavier
+});
+// Souris et doigt : déplacer une étape, ou tirer un cordon depuis une prise.
+racine.addEventListener('pointerdown', (ev) => {
+  const n = ev.target.closest('.noeud'); if (!n || ev.button) return; const p = proc(), noeud = p.noeuds.find((x) => x.id === n.dataset.noeud), prise = ev.target.closest('.prise');
+  ev.preventDefault(); tire = { noeud, prise: prise?.dataset.prise, x: ev.clientX, y: ev.clientY, x0: noeud.x, y0: noeud.y, el: n, avant: copie(app()), bouge: false };
+});
+window.addEventListener('pointermove', (ev) => {
+  if (!tire) return; const k = echelle(), dx = (ev.clientX - tire.x) / k, dy = (ev.clientY - tire.y) / k; if (!tire.bouge && Math.hypot(dx, dy) * k < 4) return; tire.bouge = true;
+  if (tire.prise) { const [x, y] = sortie(tire.noeud, tire.prise), r = $('.plan > div').getBoundingClientRect(); $('#tire').setAttribute('d', courbe([x, y], [(ev.clientX - r.left) / k, (ev.clientY - r.top) / k])); $('#tire').setAttribute('class', `cordon tire ${tire.prise}`); return; }
+  tire.noeud.x = tire.x0 + dx; tire.noeud.y = tire.y0 + dy; tire.el.style.left = `${tire.noeud.x}px`; tire.el.style.top = `${tire.noeud.y}px`;
+  const p = proc(); p.liens.forEach((l) => { const d = trajet(p, l), c = $(`[data-cordon="${cleLien(l)}"]`); c.setAttribute('d', d); c.nextElementSibling.setAttribute('d', d); });
+});
+window.addEventListener('pointerup', (ev) => {
+  if (!tire) return; const t = tire; tire = null;
+  if (t.prise) { const cible = document.elementFromPoint(ev.clientX, ev.clientY)?.closest?.('.noeud'); if (t.bouge && cible) relier(t.noeud.id, t.prise, cible.dataset.noeud); else schema(); return; }
+  if (t.bouge) { t.noeud.x = Math.round(t.noeud.x / 10) * 10; t.noeud.y = Math.round(t.noeud.y / 10) * 10; passe.push(t.avant); futur = []; derniereCle = ''; enregistrer(); }
+  choisir({ quoi: 'noeud', noeud: t.noeud.id });
+});
+function relier(de, s, vers) {
+  const p = proc(), va = (a, b, vus = new Set()) => a === b || (!vus.has(a) && vus.add(a) && p.liens.some((l) => l.de === a && va(l.vers, b, vus)));
+  if (p.noeuds.find((n) => n.id === vers).type === 'depart' || va(vers, de)) { dire(T`Ce lien ferait tourner le processus en boucle.`, true); schema(); return; }
+  if (p.liens.some((l) => cleLien(l) === `${de}|${s}|${vers}`)) { schema(); return; }
+  changer(() => { p.liens = p.liens.filter((l) => !(l.de === de && l.sortie === s)); p.liens.push({ de, sortie: s, vers }); });
+}
+function supprimer() {
+  if (sel.quoi === 'lien') changer(() => { const p = proc(); p.liens = p.liens.filter((l) => cleLien(l) !== sel.lien); sel.quoi = 'processus'; });
+  if (sel.quoi === 'noeud' && proc()?.noeuds.find((n) => n.id === sel.noeud)?.type !== 'depart') changer(() => { const p = proc(); p.noeuds = p.noeuds.filter((n) => n.id !== sel.noeud); p.liens = p.liens.filter((l) => l.de !== sel.noeud && l.vers !== sel.noeud); sel.quoi = 'processus'; });
+}
+window.addEventListener('keydown', (ev) => {
+  if (!f || ev.target.closest?.('input, textarea, select, dialog')) return;
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); if (ev.shiftKey) voyager(futur, passe); else voyager(passe, futur); }
+  else if (['Delete', 'Backspace'].includes(ev.key) && ['lien', 'noeud'].includes(sel.quoi) && !ev.target.closest?.('.scene, .arbre, .droite, .fiche-app')) { ev.preventDefault(); supprimer(); }
+});
+
+/* ---------- réglages ---------- */
+// Chaque réglage déclare le chemin qu'il modifie ; un seul écouteur applique le changement.
+let cibles = [];
+const lier = (objet, cle, apres) => cibles.push({ objet, cle, apres }) - 1;
+const options = (o, v) => Object.entries(o).map(([k, t]) => `<option value="${esc(k)}"${k === (v ?? '') ? ' selected' : ''}>${esc(t)}</option>`).join('');
+const r = (nom, html, aide) => { const id = `r${cibles.length}`; return `<div class="r"><label for="${id}">${nom}</label>${html.replace(' data-r', ` id="${id}" data-r`)}${aide ? `<small>${aide}</small>` : ''}</div>`; };
+const ligne = (nom, o, k, aide, type = 'text') => r(nom, `<input type="${type}" data-r="${lier(o, k)}" value="${esc(o[k])}">`, aide);
+const zone = (nom, o, k, aide, n = 3) => r(nom, `<textarea rows="${n}" data-r="${lier(o, k)}">${esc(o[k])}</textarea>`, aide);
+const menu = (nom, o, k, opts, aide, apres) => r(nom, `<select data-r="${lier(o, k, apres || (() => {}))}">${options(opts[o[k]] !== undefined ? opts : { [o[k] || '']: o[k] ? T`À choisir de nouveau` : T`À choisir`, ...opts }, o[k])}</select>`, aide);
+const coche = (nom, o, k) => `<label class="coche"><input type="checkbox" data-r="${lier(o, k)}"${o[k] ? ' checked' : ''}>${nom}</label>`;
+const appartenir = (nom, o, k, v) => `<label class="coche"><input type="checkbox" data-r="${lier(o, k)}" data-dans="${esc(v)}"${o[k].includes(v) ? ' checked' : ''}>${esc(nom)}</label>`;
+const parNom = (l) => Object.fromEntries(l.map((x) => [x.id, x.nom]));
+const actions = (...a) => `<div class="actions">${a.filter(Boolean).map(([k, t, rouge]) => `<button class="b ${rouge ? 'danger' : ''}" data-geste="${k}">${t}</button>`).join('')}</div>`;
+const souci = (k, v) => f.problemes.filter((p) => p[k] === v).map((p) => `<p class="souci">${esc(p.quoi)}</p>`).join('');
+
+// Les réglages de l'application : une page par sujet, au centre.
+const PAGES = {
+  general: [T`Général`, 'reglages', T`Ce que voient les personnes en ouvrant l’application.`], apparence: [T`Apparence`, 'apparence', T`La couleur donne toutes les teintes du modèle visuel. Vos écrans, vos données et vos processus ne changent pas.`],
+  langue: [T`Langues`, 'http', T`La langue de l’application et celle du studio se choisissent séparément.`], profils: [T`Profils`, 'tache', T`Un profil décide des écrans qu’une personne voit et des demandes qu’elle valide.`],
+  ia: [T`IA des agents`, 'ia', T`Qui répond aux agents de cette application, comment, et jusqu’à quel montant.`], gain: [T`Gain`, 'graphique', T`Temps et argent gagnés, d’après les dossiers réels et vos hypothèses.`],
+};
+function pageApp(a) {
+  const minutes = (nom, k, aide) => ligne(nom, a.gain, k, aide, 'number').replace('<input', '<input data-zero min="0" step="any"');
+  const P = {
+    general: () => `${ligne(T`Nom`, a, 'nom')}${zone(T`Description`, a, 'description')}${menu(T`Format`, a, 'format', { mobile: T`Téléphone`, web: T`Ordinateur` }, T`La taille d’écran pour laquelle l’application est dessinée.`)}<div class="r"><span>${T`Voix`}</span>${coche(T`Dictée et lecture à voix haute`, a, 'voix')}</div>`,
+    apparence: () => `${ligne(T`Couleur`, a, 'couleur', '', 'color')}<div class="galerie-app"></div>`,
+    langue: () => `${menu(T`Langue de l’application`, a, 'langue', LANGUES, T`Boutons, messages, dates et suivi. Pour traduire aussi vos textes, demandez-le à l’IA.`, () => { const [x, y] = a.langue === 'en' ? ['Nouveau', 'New'] : ['New', 'Nouveau']; for (const e of a.ecrans) for (const k of e.blocs) if (k.filtre === x) k.filtre = y; for (const p of a.processus) for (const n of p.noeuds) if (n.type === 'condition' && n.champ === 'statut' && n.valeur === x) n.valeur = y; remettreEssai(); })}<div class="r"><span>${T`Langue du studio`}</span>${menuLangue()}<small>${T`Pour vous seulement, sur ce navigateur.`}</small></div>`,
+    profils: () => `<ul class="profils">${a.roles.map((x, i) => { const vus = a.ecrans.filter((e) => !e.roles.length || e.roles.includes(x)), decide = a.processus.some((p) => p.noeuds.some((n) => n.type === 'tache' && n.role === x)); return `<li><div class="rang"><input aria-label="${T`Nom du profil`}" data-profil="${i}" value="${esc(x)}">${a.roles.length > 1 ? `<button class="b danger" data-geste="oter-profil" data-i="${i}">${T`Supprimer`}</button>` : ''}</div><p class="aide">${vus.length ? T`Voit : ${esc(vus.map((e) => e.nom).join(', '))}.` : T`Ne voit aucun écran.`}${decide ? ` ${T`Valide des demandes.`}` : ''}</p></li>`; }).join('')}</ul>
+      <div class="gestes-app"><button class="b" data-geste="plus-profil">${T`Ajouter un profil`}</button><a class="b" href="#/utilisateurs/${esc(a.id)}">${T`Utilisateurs`} (${f.utilisateurs})</a></div><p class="aide">${T`Les écrans d’un profil se choisissent dans les réglages de chaque écran, sous « Visible par ».`}</p>`,
+    ia: () => reglagesIA(a),
+    gain: () => `${minutes(T`Temps par dossier sans l’application`, 'avant', T`En minutes.`)}${minutes(T`Temps par dossier avec l’application`, 'apres', T`En minutes.`)}${minutes(T`Coût d’une heure de travail`, 'cout', T`En euros.`)}${minutes(T`Dossiers attendus par mois`, 'volume')}<div class="gestes-app"><a class="b" href="#/gain/${esc(a.id)}">${T`Voir le calcul et le rapport`}</a></div>`,
+  };
+  const k = P[sel.page] ? sel.page : 'general', [nom, , phrase] = PAGES[k];
+  return `<div class="page-app p-${k}"><h2>${nom}</h2><p class="chapo-app">${phrase}</p>${P[k]()}</div>`;
+}
+// Chaque vignette de la page « Apparence » est l'application elle-même : elle suit la couleur pendant qu'on la choisit.
+function vignettes() {
+  const z = $('.galerie-app'); if (!z) return; const a = app(), e = { role: a.roles[0], ecran: a.ecrans[0].id, donnees: donneesExemple(a) };
+  z.innerHTML = rayonsModeles(a, a.modele || 'classique', e);
+}
+function reglages() {
+  const auCentre = sel.quoi === 'app', z = $(auCentre ? '.fiche-app' : '.droite'); if (!z) return; $(auCentre ? '.droite' : '.fiche-app').innerHTML = ''; cibles = []; let h = ''; const a = app(), tables = parNom(a.tables);
+  const b = sel.quoi === 'bloc' && ecran().blocs.find((x) => x.id === sel.bloc), p = proc(), n = sel.quoi === 'noeud' && p?.noeuds.find((x) => x.id === sel.noeud);
+  if (b) h = reglagesBloc(b, tables);
+  else if (n) h = reglagesNoeud(n, p);
+  else if (sel.quoi === 'lien') h = `<h2>${T`Lien`}</h2><p class="aide">${T`Tirez un cordon depuis une prise ronde pour changer la suite d’une étape.`}</p>${actions(['oter', T`Supprimer le lien`, 1])}`;
+  else if (sel.quoi === 'processus' && p) h = `<h2>${T`Processus`}</h2>${f.problemes.filter((q) => q.processus === p.id && !q.noeud).map((q) => `<p class="souci">${esc(q.quoi)}</p>`).join('')}${ligne(T`Nom`, p, 'nom')}${menu(T`Table des dossiers`, p, 'table', tables)}<p class="aide">${T`Il démarre quand un formulaire relié à ce processus est envoyé. Ajoutez des étapes avec les boutons au-dessus du schéma.`}</p>${actions(['oter-processus', T`Supprimer le processus`, 1])}`;
+  else if (sel.quoi === 'ecran') { const e = ecran(); h = `<h2>${T`Écran`}</h2>${ligne(T`Nom`, e, 'nom')}<h3>${T`Visible par`}</h3>${a.roles.map((x) => appartenir(x, e, 'roles', x)).join('')}<p class="aide">${T`Rien de coché : visible par tous.`}</p><h3>${T`Ajouter un bloc`}</h3><div class="jetons">${Object.entries(BLOCS).map(([k, v]) => `<button data-geste="plus-bloc" data-type="${k}">${ic(k)}${v}</button>`).join('')}</div><h3>${T`Règles`}</h3><p class="aide">${T`Afficher un champ, ouvrir une fenêtre ou changer d’écran selon ce qui est saisi.`}</p><button class="b" data-geste="regles">${e.regles.length ? T`Ouvrir les règles (${e.regles.length})` : T`Ajouter des règles`}</button>${actions(['ecran-haut', T`Avancer`], ['ecran-bas', T`Reculer`], a.ecrans.length > 1 && ['oter-ecran', T`Supprimer l’écran`, 1])}`; }
+  else if (auCentre) h = pageApp(a);
+  const y = z.scrollTop; z.innerHTML = h; vignettes(); z.scrollTop = y;
+  const dep = $('[data-depense]', z); if (dep && f.publieLe && a.processus.some((p2) => p2.noeuds.some((x) => x.type === 'ia'))) { const id = a.id; api(`apps/${id}/mesures`).then((m) => { if (dep.isConnected) dep.textContent = T`Dépensé ce mois-ci : ${euros(m.coutDuMois)}.`; }, () => {}); }
+}
+// Qui répond aux agents de cette application, comment, et jusqu'à quel montant.
+function reglagesIA(a) {
+  const r0 = modeleDe({}, g.ia), r1 = modeleDe(a.ia, g.ia), ms = g.ia.fournisseurs[r1.fournisseur].modeles;
+  return `${menu(T`Fournisseur`, a.ia, 'fournisseur', { '': T`Réglage du studio (${NOMS_IA[r0.fournisseur]})`, anthropic: 'Anthropic', openai: 'OpenAI', local: NOMS_IA.local }, '', () => { a.ia.modele = ''; })}
+    ${menu(T`Modèle`, a.ia, 'modele', { '': r1.modele ? T`Par défaut (${modeleDe({ ...a.ia, modele: '' }, g.ia).modele.id})` : T`Aucun modèle connu`, ...Object.fromEntries(ms.map((m) => [m.id, m.id])) })}
+    ${zone(T`Comportement`, a.ia, 'comportement', T`Valable pour tous les agents de l’application. Par exemple : reste prudent, signale tout montant qui paraît inhabituel.`, 4)}
+    ${ligne(T`Budget maximal par mois, en euros`, a.ia, 'budget', T`0 : pas de limite. Au-delà, l’agent n’est plus appelé et l’étape de secours prend le relais.`, 'number').replace('<input', '<input data-zero min="0" step="any"')}
+    <p class="aide" data-depense></p><a class="b" href="#/ia">${T`Réglages de l’IA du studio`}</a>`;
+}
+const estAval = (p, id, type, vus = new Set()) => p.liens.some((l) => l.de === id && !vus.has(l.vers) && vus.add(l.vers) && (p.noeuds.find((n) => n.id === l.vers)?.type === type || estAval(p, l.vers, type, vus)));
+// Ordre de grandeur pour un dossier : cadre commun, consigne, dossier, documents et tables consultées, puis la réponse.
+function coutAgent(n, t, m) {
+  const entree = 450 + tokens(n.consigne) + tokens(app().ia.comportement) + t.champs.length * 25 + n.champs.length * 25 + (n.documents ? 3000 : 0) + n.tables.length * 1500, sortie = 500 + n.champs.length * 30;
+  return { entree, sortie, euros: m ? prix(m, entree, sortie, g.ia.taux) : 0 };
+}
+function essayerAgent(n, p) {
+  const t = table(p.table), a = app(), r1 = modeleDe(a.ia, g.ia), st = g.ia.studio;
+  const d = dialogue(`<h2>${T`Essayer l’agent`}</h2><p>${T`Remplissez un dossier d’exemple. Rien n’est enregistré.`}</p><form>${t.champs.filter((c) => !n.champs.includes(c.id)).map((c) => `<div class="r"><label for="es-${c.id}">${esc(c.nom)}</label>${c.type === 'long' ? `<textarea id="es-${c.id}" name="${c.id}" rows="3"></textarea>` : c.type === 'choix' ? `<select id="es-${c.id}" name="${c.id}"><option></option>${c.options.map((o) => `<option>${esc(o)}</option>`).join('')}</select>` : `<input id="es-${c.id}" name="${c.id}" type="${{ nombre: 'number', date: 'date', ouinon: 'checkbox', fichier: 'file' }[c.type] || 'text'}" step="any"${c.type === 'fichier' ? ' accept=".pdf,.png,.jpg,.jpeg,.webp"' : ''}>`}</div>`).join('')}
+    <div class="r"><label for="es-avec">${T`Répondre avec`}</label><select id="es-avec"><option value="studio">${esc(T`L’IA du studio (${NOMS_IA[st.fournisseur]}${st.modele ? `, ${st.modele}` : ''})`)}</option><option value="agents">${esc(T`L’IA des agents (${NOMS_IA[r1.fournisseur]}, ${r1.modele?.id || '?'})`)}</option></select></div>${n.tables.length ? `<p class="aide">${T`Les tables consultées ne sont pas lues pendant cet essai.`}</p>` : ''}
+    <div class="resultat" role="status"></div><div class="fin"><button type="button" class="b" data-fin>${T`Fermer`}</button><button class="b fort">${T`Essayer`}</button></div></form>`);
+  $('form', d).onsubmit = async (ev) => {
+    ev.preventDefault(); const b = $('.fort', d), z = $('.resultat', d), dossier = {}; b.disabled = true; z.textContent = T`L’agent travaille…`;
+    try {
+      for (const c of t.champs) { const el = $(`[name="${c.id}"]`, d); if (!el) continue; if (c.type === 'fichier') { if (el.files[0]) dossier[c.id] = await lireFichier(el.files[0]); } else if (c.type === 'ouinon') dossier[c.id] = el.checked; else if (el.value !== '') dossier[c.id] = c.type === 'nombre' ? Number(el.value) : el.value; }
+      const q = await api('ia/essai', { app: a, processus: p.id, noeud: n.id, dossier, avec: $('#es-avec', d).value });
+      z.innerHTML = `<h3>${T`Proposition`}</h3>${q.reponses.length ? `<dl>${q.reponses.map((x) => `<div><dt>${esc(x.nom)}</dt><dd>${esc(x.valeur === true ? T`Oui` : x.valeur === false ? T`Non` : x.valeur)}</dd></div>`).join('')}</dl>` : ''}<p>${esc(q.explication)}</p>${q.cout === null ? '' : `<p class="aide">${T`${nombre(q.entree)} tokens lus, ${nombre(q.sortie)} écrits, soit environ ${euros(q.cout)}.`}</p>`}`;
+    } catch (e) { z.innerHTML = `<p class="souci">${esc(e.message)}</p>`; } finally { b.disabled = false; }
+  };
+}
+async function allegerConsigne(n) {
+  if (!n.consigne.trim()) { dire(T`Écrivez d’abord la consigne.`, true); return; }
+  const fiche = f, texte = n.consigne; dire(T`L’IA raccourcit la consigne…`);
+  let x; try { x = await api('ia/alleger', { texte }); } catch (e) { dire(e.message, true); return; } if (f !== fiche) return;
+  const a = tokens(texte), b = tokens(x.texte); if (b >= a) { dire(T`Cette consigne est déjà courte.`); return; }
+  const m = modeleDe(app().ia, g.ia).modele, d = dialogue(`<h2>${T`Une consigne plus courte`}</h2><p>${T`Environ ${nombre(b)} tokens au lieu de ${nombre(a)}, soit ${nombre((1 - b / a) * 100)} % de moins.`}${m?.entree ? ` ${T`Pour 1 000 dossiers, vous économisez environ ${euros(prix(m, a - b, 0, g.ia.taux) * 1000)}.`}` : ''}</p><h3>${T`Avant`}</h3><p class="texte">${esc(texte)}</p><h3>${T`Après`}</h3><p class="texte">${esc(x.texte)}</p>${x.perdu ? `<p><strong>${T`À vérifier :`}</strong> ${esc(x.perdu)}</p>` : ''}<div class="fin"><button class="b" data-fin>${T`Garder l’ancienne`}</button><button class="b fort" data-ok>${T`Utiliser la nouvelle`}</button></div>`);
+  $('[data-ok]', d).onclick = () => { d.close(); changer((ap) => { for (const p of ap.processus) for (const k of p.noeuds) if (k === n) k.consigne = x.texte; }); };
+}
+function reglagesBloc(b, tables) {
+  const a = app(), t = table(b.table), i = ecran().blocs.indexOf(b); let h = `<h2>${BLOCS[b.type]}</h2>${souci('bloc', b.id)}`;
+  h += b.type === 'texte' ? zone(T`Texte`, b, 'texte', '', 5) : ligne({ chiffre: T`Libellé`, bouton: T`Texte du bouton` }[b.type] || T`Titre`, b, 'texte');
+  if ('table' in b) h += menu(T`Table`, b, 'table', tables, '', () => { if (b.champs) b.champs = []; if ('processus' in b) b.processus = a.processus.find((p) => p.table === b.table)?.id || ''; if ('champ' in b) b.champ = ''; if ('groupe' in b) b.groupe = 'statut'; });
+  if (b.type === 'formulaire') h += menu(T`Après l’envoi`, b, 'processus', { '': T`Enregistrer seulement`, ...parNom(a.processus.filter((p) => p.table === b.table)) }, T`Un processus ajoute des étapes : validation, statut, e-mail…`) + ligne(T`Texte du bouton`, b, 'action');
+  if (b.type === 'bouton') h += menu(T`Ouvre l’écran`, b, 'vers', parNom(a.ecrans));
+  if (b.type === 'liste') h += menu(T`Présentation`, b, 'vue', { cartes: T`Cartes`, tableau: T`Tableau` }) + coche(T`Seulement les dossiers du profil connecté`, b, 'miens');
+  if (b.type === 'graphique') h += menu(T`Présentation`, b, 'vue', { barres: T`Barres`, parts: T`Parts d’un total`, courbe: T`Évolution dans le temps` }) + (b.vue === 'courbe' ? '' : menu(T`Regrouper par`, b, 'groupe', { statut: T`Statut`, ...parNom((t?.champs || []).filter((c) => !['long', 'fichier', 'date', 'nombre'].includes(c.type))) }));
+  if (['chiffre', 'graphique'].includes(b.type)) h += menu(T`Calcul`, b, 'calcul', { nombre: T`Nombre de dossiers`, somme: T`Somme`, moyenne: T`Moyenne` }) + (b.calcul === 'nombre' ? '' : menu(T`Champ`, b, 'champ', parNom((t?.champs || []).filter((c) => c.type === 'nombre')))) + ligne(T`Unité`, b, 'unite');
+  if ('filtre' in b) h += ligne(T`Seulement avec le statut`, b, 'filtre', T`Vide : tous les statuts.`);
+  if (b.champs && t) h += `<h3>${T`Champs affichés`}</h3>${t.champs.map((c) => appartenir(c.nom, b, 'champs', c.id)).join('')}<p class="aide">${T`Rien de coché : tous les champs.`}</p>`;
+  const champ = b.type === 'formulaire' && sel.champ?.startsWith(`${b.id}.`) && t?.champs.find((c) => `${b.id}.${c.id}` === sel.champ);
+  h += champ ? reglesDe(sel.champ, T`Règles du champ « ${esc(champ.nom)} »`) : reglesDe(b.id, T`Règles`);
+  if (b.type === 'formulaire' && !champ) h += `<p class="aide">${T`Pour une règle sur un seul champ, cliquez dessus dans l’aperçu.`}</p>`;
+  return h + actions(i > 0 && ['bloc-haut', T`Monter`], i < ecran().blocs.length - 1 && ['bloc-bas', T`Descendre`], ['oter-bloc', T`Supprimer`, 1]);
+}
+function reglagesNoeud(n, p) {
+  const t = table(p.table), champs = parNom(t?.champs || []), textes = parNom((t?.champs || []).filter((c) => ['texte', 'long', 'choix'].includes(c.type))), jetons = (k) => `<div class="jetons" role="group" aria-label="${T`Insérer un champ`}">${(t?.champs || []).map((c) => `<button data-geste="inserer" data-cle="${k}" data-champ="${esc(c.id)}">${esc(c.nom)}</button>`).join('')}</div>`;
+  const avecChamps = (html, k) => html.replace(/<\/div>$/, `${jetons(k)}</div>`);
+  let h = `<h2>${NOEUDS[n.type][0]}</h2>${f.problemes.filter((q) => q.processus === p.id && q.noeud === n.id).map((q) => `<p class="souci">${esc(q.quoi)}</p>`).join('')}`;
+  if (n.type === 'depart') h += `<p class="aide">${T`Le dossier est enregistré avec le statut « Nouveau », puis les étapes s’enchaînent.`}</p>`;
+  if (n.type === 'tache') h += avecChamps(zone(T`Ce qu’il faut décider`, n, 'titre', '', 2), 'titre') + menu(T`Attribuée au profil`, n, 'role', Object.fromEntries(app().roles.map((x) => [x, x])), T`Le processus attend sa réponse, sans limite de temps.`);
+  if (n.type === 'condition') h += menu(T`Champ`, n, 'champ', { ...champs, statut: T`Statut` }) + menu(T`Comparaison`, n, 'operateur', OPERATEURS) + (['vide', 'rempli'].includes(n.operateur) ? '' : ligne(T`Valeur`, n, 'valeur', t?.champs.find((c) => c.id === n.champ)?.type === 'ouinon' ? T`Écrivez oui ou non.` : ''));
+  if (n.type === 'attente') h += ligne(T`Durée`, n, 'duree', '', 'number') + menu(T`Unité`, n, 'unite', UNITES);
+  if (n.type === 'statut') h += ligne(T`Nouveau statut`, n, 'valeur', T`Visible dans les listes et le suivi.`);
+  if (n.type === 'modifier') h += menu(T`Champ`, n, 'champ', champs) + avecChamps(zone(T`Nouvelle valeur`, n, 'valeur', '', 2), 'valeur');
+  if (n.type === 'journal') h += avecChamps(zone(T`Note`, n, 'message'), 'message');
+  if (n.type === 'email') h += ligne(T`Expéditeur`, n, 'expediteur', T`Une adresse autorisée par le compte SMTP de n8n.`) + avecChamps(ligne(T`Destinataire`, n, 'a'), 'a') + ligne(T`Objet`, n, 'objet') + avecChamps(zone(T`Message`, n, 'message', '', 6), 'message');
+  if (n.type === 'http') h += menu(T`Méthode`, n, 'methode', { GET: 'GET', POST: 'POST', PUT: 'PUT', PATCH: 'PATCH', DELETE: 'DELETE' }) + avecChamps(ligne(T`Adresse`, n, 'url', T`Sauf GET et DELETE, le dossier est envoyé en JSON.`), 'url') + menu(T`Garder la réponse dans`, n, 'champ', { '': T`Ne pas garder`, ...textes });
+  if (n.type === 'ia') {
+    const { fournisseur, modele: m } = modeleDe(app().ia, g.ia), c = coutAgent(n, t, m), remplis = (t?.champs || []).filter((k) => !['fiche', 'fichier'].includes(k.type)), autresTables = app().tables.filter((x) => x !== t);
+    if (!estAval(p, n.id, 'tache')) h += `<p class="souci">${T`Personne ne valide cette proposition. Ajoutez une tâche humaine après l’agent.`}</p>`;
+    h += avecChamps(zone(T`Consigne`, n, 'consigne', T`Dites ce que l’agent doit lire, chercher et proposer. Il reçoit déjà tout le dossier.`, 7), 'consigne') + actions(['essayer', T`Essayer l’agent`], ['alleger', T`Raccourcir la consigne`])
+      + `<h3>${T`Champs à remplir`}</h3>${remplis.map((k) => appartenir(k.nom, n, 'champs', k.id)).join('')}<p class="aide">${T`Rien de coché : l’agent écrit seulement son avis dans le suivi.`}</p><h3>${T`Ce qu’il peut lire`}</h3>${t?.champs.some((k) => k.type === 'fichier') ? coche(T`Les documents joints au dossier`, n, 'documents') : `<p class="aide">${T`Pour lire une facture, ajoutez à la table un champ « Document ».`}</p>`}${autresTables.map((x) => appartenir(T`Table « ${x.nom} »`, n, 'tables', x.id)).join('')}
+      <h3>${T`Coût estimé`}</h3><p class="aide">${m ? (m.entree || m.sortie ? T`Environ ${euros(c.euros)} par dossier avec ${m.id} (${nombre(c.entree)} tokens lus, ${nombre(c.sortie)} écrits).` : T`${m.id} (${NOMS_IA[fournisseur]}) : aucun coût compté.`) : T`Aucun modèle n’est indiqué pour ${NOMS_IA[fournisseur]}.`}</p>${m?.entree ? `<details><summary>${T`Comparer les modèles, pour 1 000 dossiers`}</summary><table>${Object.values(g.ia.fournisseurs).flatMap((x) => x.modeles).filter((x) => x.entree).map((x) => `<tr><td>${esc(x.id)}</td><td class="n">${euros(coutAgent(n, t, x).euros * 1000)}</td></tr>`).join('')}</table></details>` : ''}`;
+  }
+  const autres = Object.fromEntries(p.noeuds.filter((x) => x !== n && x.type !== 'depart').map((x) => [x.id, `${NOEUDS[x.type][0]} : ${resumer(x, t)}`.slice(0, 60)]));
+  h += `<h3>${T`Ensuite`}</h3>${sortiesDe(n).map(([k, nom]) => { const v = p.liens.filter((l) => l.de === n.id && l.sortie === k), id = `suite-${k}`; return `<div class="r"><label for="${id}">${nom ? T`Si « ${nom} »` : T`Étape suivante`}</label><select id="${id}" data-suite="${k}">${options({ '': T`Fin du processus`, ...autres }, v[0]?.vers)}</select>${v.length > 1 ? `<small>${T`${v.length} étapes partent d’ici en parallèle.`}</small>` : ''}</div>`; }).join('')}`;
+  return h + (n.type === 'depart' ? '' : actions(['oter', T`Supprimer l’étape`, 1]));
+}
+racine.addEventListener('input', (ev) => {
+  const el = ev.target; if (!el.closest('.droite, .fiche-app') || el.dataset.r === undefined || el.type === 'checkbox' || el.tagName === 'SELECT') return;
+  const { objet, cle } = cibles[el.dataset.r];
+  changer(() => { objet[cle] = 'lignes' in el.dataset ? el.value.split('\n').map((x) => x.trim()).filter(Boolean) : el.type === 'number' ? ('zero' in el.dataset ? Math.max(Number(el.value) || 0, 0) : Number(el.value) || 1) : el.value; }, { cle: `${el.dataset.r}${sel.quoi}${sel.quoi === 'app' ? sel.page : sel.noeud || sel.bloc || ''}`, reglages: false });
+});
+racine.addEventListener('change', (ev) => {
+  const el = ev.target; if (!el.closest('.droite, .fiche-app')) return; const id = el.id;
+  if (el.dataset.suite) {
+    const de = sel.noeud, s = el.dataset.suite;
+    if (el.value) relier(de, s, el.value); else changer(() => { const p = proc(); p.liens = p.liens.filter((l) => !(l.de === de && l.sortie === s)); });
+    reglages();
+  } else if (el.dataset.profil !== undefined) {
+    const i = Number(el.dataset.profil), v = el.value.trim(), avant = app().roles[i]; if (!v || app().roles.includes(v)) { el.value = avant; return; }
+    changer((a) => { a.roles[i] = v; for (const e of a.ecrans) { e.roles = e.roles.map((x) => (x === avant ? v : x)); for (const r of e.regles) for (const c of r.si) if (c.sujet === 'profil' && c.valeur === avant) c.valeur = v; } for (const p of a.processus) for (const n of p.noeuds) if (n.role === avant) n.role = v; if (essai.role === avant) essai.role = v; });
+  } else if (el.dataset.r !== undefined && (el.type === 'checkbox' || el.tagName === 'SELECT')) {
+    const { objet, cle, apres } = cibles[el.dataset.r];
+    changer(() => { if (el.dataset.dans !== undefined) { const v = el.dataset.dans; objet[cle] = el.checked ? [...objet[cle], v] : objet[cle].filter((x) => x !== v); } else objet[cle] = el.type === 'checkbox' ? el.checked : el.value; apres?.(); });
+    if (id) document.getElementById(id)?.focus();
+  }
+});
+const deplacer = (l, x, d) => { const i = l.indexOf(x), j = i + d; if (j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; };
+racine.addEventListener('click', (ev) => {
+  const m = ev.target.closest('.fiche-app [data-modele]')?.dataset.modele; if (m) { if (m !== app().modele) changer((a) => { a.modele = m; }); $(`.fiche-app [data-modele="${m}"]`).focus({ preventScroll: true }); return; }
+  const el = ev.target.closest(':is(.droite, .fiche-app) [data-geste]'); if (!el) return; const { geste, i } = el.dataset, e = ecran(), b = e.blocs.find((x) => x.id === sel.bloc);
+  const G = {
+    oter: () => supprimer(), essayer: () => essayerAgent(proc().noeuds.find((x) => x.id === sel.noeud), proc()), alleger: () => allegerConsigne(proc().noeuds.find((x) => x.id === sel.noeud)),
+    regles: () => ouvrirRegles(),
+    'oter-processus': () => changer((a) => { const p = proc(); a.processus = a.processus.filter((x) => x !== p); for (const x of a.ecrans) for (const k of x.blocs) if (k.processus === p.id) k.processus = ''; sel = { ...sel, quoi: 'ecran', processus: null, noeud: null }; }),
+    'plus-bloc': () => changer((a) => { const k = el.dataset.type, id = libre(k, a.ecrans.flatMap((x) => x.blocs.map((y) => y.id))), cible = a.tables[0]?.id || ''; e.blocs.push({ id, type: k, texte: BLOCS[k], ...{ formulaire: { table: cible, processus: a.processus.find((p) => p.table === cible)?.id || '', action: T`Envoyer`, champs: [] }, liste: { table: cible, champs: [], vue: 'cartes', miens: false, filtre: '' }, chiffre: { table: cible, calcul: 'nombre', champ: '', unite: '', filtre: '' }, graphique: { table: cible, vue: 'barres', groupe: 'statut', calcul: 'nombre', champ: '', unite: '', filtre: '' }, bouton: { vers: a.ecrans[0].id } }[k] }); sel = { ...sel, quoi: 'bloc', bloc: id }; }),
+    'oter-bloc': () => changer(() => { e.blocs = e.blocs.filter((x) => x !== b); sel.quoi = 'ecran'; }),
+    'bloc-haut': () => changer(() => deplacer(e.blocs, b, -1)), 'bloc-bas': () => changer(() => deplacer(e.blocs, b, 1)),
+    'ecran-haut': () => changer((a) => deplacer(a.ecrans, e, -1)), 'ecran-bas': () => changer((a) => deplacer(a.ecrans, e, 1)),
+    'oter-ecran': () => changer((a) => { a.ecrans = a.ecrans.filter((x) => x !== e); sel = { ...sel, quoi: 'ecran', ecran: a.ecrans[0].id }; essai.ecran = sel.ecran; }),
+    'plus-profil': () => changer((a) => { let v = T`Nouveau profil`, k = 2; while (a.roles.includes(v)) v = `${T`Nouveau profil`} ${k++}`; a.roles.push(v); }),
+    'oter-profil': () => changer((a) => { const [x] = a.roles.splice(i, 1); for (const y of a.ecrans) y.roles = y.roles.filter((k) => k !== x); }),
+    inserer: () => { const n = proc().noeuds.find((x) => x.id === sel.noeud), c = el.dataset.cle; changer(() => { n[c] = `${n[c]}${n[c] && !/\s$/.test(n[c]) ? ' ' : ''}{{${el.dataset.champ}}}`; }); },
+  };
+  G[geste]();
+});
+
+/* ---------- navigation ---------- */
+let suivis = false;
+async function aller() {
+  try {
+    if (f && (f.sale || enCours)) await pousser();
+    Object.assign(session, await api('session')); if (!session.compte || !session.relie) { quitter(); f = null; pageEntree(); return; }
+    if (!suivis) { suivis = true; suivre({ appliquer: appliquerTravail, fini: travailFini, change: travailChange, ouverte: () => f?.app.id }); }
+    const id = decodeURIComponent(location.hash.slice(1)); quitter(); if (id.startsWith('/')) { f = null; const [, page, x] = id.split('/'); if (page === 'ia') await pageIA(); else if (page === 'outils') await pageOutils(); else if (page === 'importer') pageImporter({ schemaLu, galerie }); else if (page === 'gain' && x) await pageGain(x); else if (page === 'versions' && x) await pageVersions(x); else if (page === 'utilisateurs' && x) await pageUtilisateurs(x); else location.hash = ''; } else if (id) await ouvrir(id); else { f = null; g = await api('etat'); pageAccueil(g, { galerie }); }
+  } catch (e) { dire(e.message, true); if (location.hash) location.hash = ''; }
+}
+window.addEventListener('hashchange', aller);
+const retour = new URLSearchParams(location.search).get('n8n');
+if (retour) { const id = sessionStorage.getItem('reprendre') || ''; sessionStorage.removeItem('reprendre'); history.replaceState(null, '', `/${id ? `#${id}` : ''}`); setTimeout(() => dire(retour === 'ok' ? T`Le studio est relié à n8n. Vous pouvez publier.` : retour, retour !== 'ok'), 300); }
+aller();

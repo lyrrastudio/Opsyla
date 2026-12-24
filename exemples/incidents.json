@@ -1,0 +1,21 @@
+{"nom":"Signalement d'incidents","description":"Signaler une panne dans les locaux, faire valider la dépense et suivre la réparation.","couleur":"#b4451f","format":"mobile","roles":["Occupant","Responsable technique","Direction"],
+"tables":[{"id":"incidents","nom":"Incidents","champs":[
+{"id":"objet","nom":"Que se passe-t-il ?","type":"texte","requis":true},
+{"id":"lieu","nom":"Où","type":"choix","requis":true,"options":["Accueil","Atelier","Bureaux","Parking"]},
+{"id":"details","nom":"Détails","type":"long"},
+{"id":"cout","nom":"Coût estimé (€)","type":"nombre"},
+{"id":"danger","nom":"Il y a un danger immédiat","type":"ouinon"},
+{"id":"priorite","nom":"Priorité","type":"texte"}]}],
+"ecrans":[
+{"id":"accueil","nom":"Accueil","blocs":[{"id":"t1","type":"titre","texte":"Un souci dans les locaux ?"},{"id":"x1","type":"texte","texte":"Signalez-le en une minute. Vous suivez ensuite la réparation ici."},{"id":"b1","type":"bouton","texte":"Signaler un incident","vers":"signaler"},{"id":"c1","type":"chiffre","texte":"Incidents signalés","table":"incidents","calcul":"nombre"},{"id":"c2","type":"chiffre","texte":"Coût estimé total","table":"incidents","calcul":"somme","champ":"cout","unite":"€"}]},
+{"id":"signaler","nom":"Signaler","blocs":[{"id":"f1","type":"formulaire","texte":"Nouvel incident","table":"incidents","processus":"traiter","champs":["objet","lieu","details","cout","danger"],"action":"Envoyer le signalement"}]},
+{"id":"suivi","nom":"Suivi","blocs":[{"id":"l1","type":"liste","texte":"Tous les incidents","table":"incidents","champs":["objet","lieu","cout","priorite"],"vue":"cartes"}]},
+{"id":"a_traiter","nom":"À traiter","roles":["Responsable technique","Direction"],"blocs":[{"id":"h1","type":"taches","texte":"Décisions attendues"}]}],
+"processus":[{"id":"traiter","nom":"Traiter un incident","table":"incidents","noeuds":[
+{"id":"depart","type":"depart"},{"id":"danger","type":"condition","champ":"danger","operateur":"egal","valeur":"oui"},
+{"id":"urgent","type":"modifier","champ":"priorite","valeur":"Urgente"},{"id":"normal","type":"modifier","champ":"priorite","valeur":"Normale"},
+{"id":"resp","type":"tache","titre":"Prendre en charge : {{objet}} (priorité {{priorite}})","role":"Responsable technique"},
+{"id":"cher","type":"condition","champ":"cout","operateur":"superieur","valeur":"500"},
+{"id":"dir","type":"tache","titre":"Accorder {{cout}} € pour : {{objet}}","role":"Direction"},
+{"id":"ok","type":"statut","valeur":"Réparation lancée"},{"id":"ko","type":"statut","valeur":"Refusé"}],
+"liens":[{"de":"depart","sortie":"suite","vers":"danger"},{"de":"danger","sortie":"oui","vers":"urgent"},{"de":"danger","sortie":"non","vers":"normal"},{"de":"urgent","sortie":"suite","vers":"resp"},{"de":"normal","sortie":"suite","vers":"resp"},{"de":"resp","sortie":"approuvee","vers":"cher"},{"de":"resp","sortie":"refusee","vers":"ko"},{"de":"cher","sortie":"oui","vers":"dir"},{"de":"cher","sortie":"non","vers":"ok"},{"de":"dir","sortie":"approuvee","vers":"ok"},{"de":"dir","sortie":"refusee","vers":"ko"}]}]}

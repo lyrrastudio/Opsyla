@@ -1,0 +1,50 @@
+// Joue un processus dans l'aperçu, sans n8n : les étapes s'allument, rien n'est envoyé à l'extérieur.
+import { traduire } from './langue.js';
+export const donneesVides = () => ({ tables: {}, taches: [], journal: [] });
+const remplir = (s, l) => String(s || '').replace(/\{\{\s*([a-z0-9_]+)\s*\}\}/g, (_, c) => l[c] ?? '');
+const oui = (v) => ['oui', 'yes', 'true', '1'].includes(String(v).trim().toLowerCase());
+const nombre = (v) => Number(String(v).replace(/\s/g, '').replace(',', '.')) || 0;
+function test(n, l, champ) {
+  const v = l[n.champ], t = String(v ?? '').trim().toLowerCase(), a = n.valeur.trim().toLowerCase(), num = champ?.type === 'nombre';
+  const egal = num ? Number(v ?? 0) === nombre(a) : champ?.type === 'ouinon' ? Boolean(v) === oui(a) : t === a;
+  return { egal, different: !egal, superieur: num ? Number(v ?? 0) > nombre(a) : t > a, inferieur: num ? Number(v ?? 0) < nombre(a) : t < a, contient: t.includes(a), vide: t === '', rempli: t !== '' }[n.operateur];
+}
+let num = 0;
+export function simulateur(donnees, trace) {
+  const noter = (l, source, acteur, action, detail = '') => donnees.journal.push({ id: ++num, dossier_id: l.id, source, acteur, action, detail, createdAt: new Date().toISOString() });
+  function suivre(p, id, sortie, ctx) {
+    for (const lien of p.liens.filter((x) => x.de === id && x.sortie === sortie)) { trace(p.id, `${lien.de}|${lien.sortie}|${lien.vers}`); executer(p, p.noeuds.find((n) => n.id === lien.vers), ctx); }
+  }
+  function executer(p, n, ctx) {
+    if (!n || ctx.pas++ > 200) return;
+    const { l, t, T } = ctx, champ = t.champs.find((c) => c.id === n.champ); trace(p.id, n.id);
+    if (n.type === 'tache') { donnees.taches.push({ id: ++num, dossier_id: l.id, source: t.id, titre: remplir(n.titre, l), role: n.role, statut: 'a_traiter', p, n, ctx }); return; }
+    if (n.type === 'condition') return suivre(p, n.id, test(n, l, champ) ? 'oui' : 'non', ctx);
+    if (n.type === 'statut') { l.statut = remplir(n.valeur, l); noter(l, t.id, T`Processus`, T`Statut : ${l.statut}`); }
+    if (n.type === 'modifier' && champ) { const v = remplir(n.valeur, l); l[n.champ] = champ.type === 'nombre' ? nombre(v) : champ.type === 'ouinon' ? oui(v) : v; }
+    if (n.type === 'journal') noter(l, t.id, T`Processus`, remplir(n.message, l));
+    if (n.type === 'email') noter(l, t.id, T`Aperçu`, T`E-mail pour ${remplir(n.a, l) || '?'} (non envoyé)`);
+    if (n.type === 'http') noter(l, t.id, T`Aperçu`, T`Appel web (non effectué)`);
+    if (n.type === 'attente') noter(l, t.id, T`Aperçu`, T`Attente passée`);
+    if (n.type === 'ia') {
+      for (const id of n.champs) { const c = t.champs.find((k) => k.id === id); if (c) l[id] = { choix: c.options?.[0], nombre: 100, date: new Date().toISOString().slice(0, 10), ouinon: true }[c.type] ?? T`Exemple rempli par l’IA`; }
+      noter(l, t.id, T`IA`, T`Proposition de l’IA`, T`Exemple : l’agent explique ici sa proposition. Il ne travaille vraiment qu’une fois l’application publiée.`);
+    }
+    suivre(p, n.id, 'suite', ctx);
+  }
+  return {
+    envoyer(app, b, d, auteur) {
+      const p = app.processus.find((x) => x.id === b.processus), t = app.tables.find((x) => x.id === b.table);
+      const T = traduire(app.langue), saisie = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v?.contenu ? `x/${v.nom}` : v]));
+      const l = { ...saisie, id: ++num, statut: p ? T`Nouveau` : T`Enregistré`, auteur, createdAt: new Date().toISOString() }; (donnees.tables[t.id] ||= []).push(l);
+      if (!p) return;
+      const depart = p.noeuds.find((n) => n.type === 'depart').id;
+      trace(p.id, null); trace(p.id, depart); suivre(p, depart, 'suite', { l, t, T, pas: 0 });
+    },
+    decider(id, decision, commentaire, role) {
+      const k = donnees.taches.find((x) => x.id === id); if (!k) return; k.statut = decision;
+      noter(k.ctx.l, k.source, role, decision === 'approuvee' ? k.ctx.T`${k.titre} : accord` : k.ctx.T`${k.titre} : refus`, commentaire); trace(k.p.id, k.n.id);
+      suivre(k.p, k.n.id, decision, k.ctx);
+    },
+  };
+}

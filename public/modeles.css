@@ -1,0 +1,212 @@
+/* Modèles visuels. Chacun change la mise en page, la navigation et la typographie. La couleur reste celle de l'application.
+   Les largeurs se mesurent sur le cadre de l'application : l'aperçu du studio et la page publiée réagissent donc pareil. */
+body.publiee > div, .cadre, .mini > div { container-type: inline-size; }
+
+/* ---------- Classique : bandeau de couleur, menu à gauche ---------- */
+@container (min-width: 45rem) {
+  .m-classique { grid-template: auto minmax(0, 1fr) / 14rem minmax(0, 1fr); grid-template-areas: "haut haut" "nav main"; }
+  .m-classique > header { grid-area: haut; padding-inline: 1.5rem; }
+  .m-classique > main { grid-area: main; padding: 2rem clamp(1.25rem, 4vw, 3rem); }
+  .m-classique > main > * { max-width: 60rem; }
+  .m-classique > nav { grid-area: nav; flex-direction: column; padding: 1rem .75rem; border: 0; border-right: 1px solid var(--trait); overflow: auto; }
+  .m-classique > nav button { flex: none; min-height: 2.75rem; border: 0; border-radius: 6px; text-align: left; font-size: 1rem; }
+  .m-classique > nav [aria-current] { background: color-mix(in srgb, var(--cf) 11%, #fff); }
+}
+
+/* ---------- Pilotage : colonne de couleur pleine hauteur, panneaux et tuiles ---------- */
+.m-pilotage { --fond: #e9ecf2; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "haut" "nav" "main"; }
+.m-pilotage > header { grid-area: haut; background: var(--cf); color: #fff; }
+.m-pilotage > header :focus-visible { outline-color: #fff; }
+.m-pilotage > nav { grid-area: nav; border: 0; background: var(--cf); padding: 0 .6rem .6rem; gap: .25rem; }
+.m-pilotage > nav button { min-height: 2.5rem; border: 0; border-radius: 8px; color: #fff; }
+.m-pilotage > nav [aria-current] { background: #fff; color: var(--cf); }
+.m-pilotage > nav :focus-visible { outline-color: #fff; }
+.m-pilotage > main { grid-area: main; display: flex; flex-wrap: wrap; align-content: flex-start; gap: .9rem; padding: 1rem; }
+.m-pilotage > main > * { flex: 1 1 100%; min-width: 0; margin: 0 !important; }
+.m-pilotage .a-bloc:not(.t-titre, .t-texte, .t-bouton) { padding: 1.1rem 1.2rem; border-radius: 12px; background: #fff; }
+.m-pilotage > main > .t-chiffre { flex: 1 1 9rem; }
+.m-pilotage div.a-chiffre { display: grid; gap: .3rem; padding: 0; border: 0; }
+.m-pilotage .a-chiffre span { color: var(--second); }
+.m-pilotage .a-chiffre strong { font-size: 2.125rem; letter-spacing: -.02em; }
+.m-pilotage .a-liste > li:first-child, .m-pilotage .a-liste > li:last-child { border-color: transparent; }
+@container (min-width: 45rem) {
+  .m-pilotage { grid-template: auto minmax(0, 1fr) / 15.5rem minmax(0, 1fr); grid-template-areas: "haut main" "nav main"; }
+  .m-pilotage > header { flex-direction: column; align-items: stretch; padding: 1.5rem 1rem 1.25rem; }
+  .m-pilotage .a-nom { font-size: 1.25rem; line-height: 1.25; padding-inline: .5rem; }
+  .m-pilotage .a-role { max-width: none; }
+  .m-pilotage .a-role select { width: 100%; }
+  .m-pilotage > nav { flex-direction: column; padding: 0 1rem 1rem; }
+  .m-pilotage > nav button { flex: none; min-height: 2.75rem; text-align: left; font-size: 1rem; }
+  .m-pilotage > main { gap: 1.1rem; padding: 2rem; }
+}
+
+/* Sur un menu de couleur, la pastille s'inverse. */
+:is(.m-pilotage, .m-guichet) > nav button:not([aria-current]) .a-pastille { background: #fff; color: var(--cf); }
+
+/* ---------- Éditorial : grands titres à empattements, colonne centrée, champs soulignés ---------- */
+.m-editorial { --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", Georgia, serif; --r: 0; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "haut" "nav" "main"; }
+.m-editorial > header { grid-area: haut; padding: 1rem 1.25rem .5rem; background: none; color: var(--texte); }
+.m-editorial > header :focus-visible { outline-color: var(--cf); }
+.m-editorial .a-nom { font: 600 1.1875rem/1.25 var(--serif); }
+.m-editorial .a-role select { border: 0; color: var(--second); }
+.m-editorial > nav { grid-area: nav; gap: 1.25rem; padding: 0 1.25rem; border: 0; border-bottom: 1px solid var(--trait); }
+.m-editorial > nav button { flex: none; min-height: 2.75rem; padding: 0; border: 0; border-bottom: 3px solid transparent; font-size: 1rem; }
+.m-editorial > nav [aria-current] { border-color: var(--cf); color: var(--texte); }
+.m-editorial > main { grid-area: main; padding: 2rem 1.25rem 3rem; }
+.m-editorial .a-bloc + .a-bloc { margin-top: 2.25rem; }
+.m-editorial .t-titre + .t-texte { margin-top: .75rem; }
+.m-editorial .t-chiffre + .t-chiffre { margin-top: 0; }
+.m-editorial h1 { font: 500 2.25rem/1.08 var(--serif); letter-spacing: -.02em; }
+.m-editorial h2 { font: 500 1.5rem/1.2 var(--serif); }
+.m-editorial .a-texte { font: 400 1.1875rem/1.5 var(--serif); }
+.m-editorial .a-chiffre strong { font: 500 2.25rem/1.1 var(--serif); }
+.m-editorial .a-champ :is(input, select, textarea) { padding-inline: 0; border: 0; border-bottom: 1px solid #838b9c; background: none; }
+.m-editorial .a-haut strong { font: 600 1.1875rem/1.35 var(--serif); }
+.m-editorial .a-statut { padding: 0; background: none; }
+@container (min-width: 45rem) {
+  .m-editorial > header { padding: 1.75rem max(2rem, (100% - 46rem) / 2) .75rem; }
+  .m-editorial .a-nom { font-size: 1.5rem; }
+  .m-editorial > nav { padding-inline: max(2rem, (100% - 46rem) / 2); gap: 1.75rem; }
+  .m-editorial > main { padding: 3.25rem max(2rem, (100% - 46rem) / 2) 4rem; }
+  .m-editorial h1 { font-size: 3.25rem; }
+}
+
+/* ---------- Nuit : fond profond teinté, menu flottant ---------- */
+.m-nuit { --fond: color-mix(in srgb, var(--c) 16%, #0f1420); --texte: #f1f4fa; --second: #b3bccd; --trait: rgb(255 255 255 / .16); --accent: var(--cl); --plein: var(--cl); --plein-t: #10141f; --saisie: rgb(255 255 255 / .07); --erreur: #ffa3b1; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); color-scheme: dark; }
+.m-nuit > header { padding: 1.1rem 1.25rem .6rem; background: none; color: var(--texte); }
+.m-nuit .a-role select { border-color: var(--trait); border-radius: 2rem; padding-inline: .8rem; }
+.m-nuit > main { grid-area: 2 / 1; padding: 1.25rem 1.25rem 7rem; }
+.m-nuit > nav { grid-area: 2 / 1; align-self: end; justify-self: center; max-width: calc(100% - 1.5rem); margin-bottom: 1rem; padding: .35rem; gap: .2rem; border: 1px solid var(--trait); border-radius: 2rem; background: color-mix(in srgb, var(--c) 34%, #1a2131); z-index: 1; }
+.m-nuit > nav button { flex: none; min-height: 2.6rem; padding: 0 .85rem; border: 0; border-radius: 2rem; color: var(--texte); }
+.m-nuit > nav [aria-current] { background: var(--cl); color: #10141f; }
+.m-nuit > nav [aria-current] .a-pastille { background: #10141f; color: #fff; }
+.m-nuit h1 { font-size: 2rem; letter-spacing: -.03em; }
+.m-nuit .a-chiffre strong { font-size: 2.5rem; font-weight: 500; letter-spacing: -.03em; }
+.m-nuit .a-champ :is(input, select, textarea) { border-color: rgb(255 255 255 / .42); border-radius: 10px; }
+.m-nuit .a-champ option { background: #1a2131; }
+.m-nuit .a-bouton { border-radius: 2rem; }
+@container (min-width: 45rem) {
+  .m-nuit > header { padding: 1.5rem 2.5rem .5rem; }
+  .m-nuit > main { padding: 2rem 2.5rem 7rem; }
+  .m-nuit > main > * { max-width: 58rem; margin-inline: auto; }
+  .m-nuit h1 { font-size: 2.75rem; }
+  .m-nuit > nav button { padding-inline: 1.25rem; font-size: 1rem; }
+}
+
+/* ---------- Guichet : grandes touches et feuille posée sur la couleur ---------- */
+.m-guichet { --fond: var(--cf); --r: 12px; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "haut" "nav" "main"; font-size: 1.125rem; }
+.m-guichet > header { grid-area: haut; background: none; color: #fff; padding: 1rem 1.1rem .75rem; }
+.m-guichet > header :focus-visible, .m-guichet > nav :focus-visible { outline-color: #fff; }
+.m-guichet .a-nom { font-size: 1.25rem; line-height: 1.25; font-weight: 700; }
+.m-guichet .a-role { font-size: 1rem; }
+.m-guichet .a-role select { min-height: 2.75rem; }
+.m-guichet > nav { grid-area: nav; display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: 0 1rem 1rem; border: 0; background: none; }
+.m-guichet > nav button { min-height: 3.5rem; border: 2px solid rgb(255 255 255 / .55); border-radius: 12px; color: #fff; font-size: 1.0625rem; font-weight: 600; line-height: 1.2; }
+.m-guichet > nav [aria-current] { border-color: #fff; background: #fff; color: var(--cf); }
+.m-guichet > main { grid-area: main; padding: 1.5rem 1.25rem 2rem; border-radius: 22px 22px 0 0; background: #fff; }
+.m-guichet h1 { font-size: 1.875rem; font-weight: 700; }
+.m-guichet h2 { font-size: 1.375rem; font-weight: 700; }
+.m-guichet form { max-width: none; gap: 1.25rem; }
+.m-guichet .a-champ :is(input, select, textarea) { min-height: 3.5rem; border-width: 2px; }
+.m-guichet .a-coche { min-height: 3.5rem; }
+.m-guichet .a-coche input { width: 1.75rem; height: 1.75rem; }
+.m-guichet .a-bouton { width: 100%; min-height: 4rem; font-size: 1.25rem; }
+.m-guichet .a-choix > * { max-width: none; }
+.m-guichet .a-chiffre strong { font-size: 2.25rem; font-weight: 700; }
+.m-guichet .a-detail { font-size: 1rem; }
+@container (min-width: 45rem) {
+  .m-guichet > header { padding: 1.5rem 2rem 1rem; }
+  .m-guichet .a-nom { font-size: 1.625rem; }
+  .m-guichet > nav { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(9rem, 1fr); gap: .75rem; padding: 0 2rem 1.5rem; }
+  .m-guichet > nav button { min-height: 4.75rem; font-size: 1.1875rem; }
+  .m-guichet > main { width: min(100% - 4rem, 52rem); justify-self: center; padding: 2.25rem 2.5rem 3rem; }
+}
+
+/* ---------- Registre : compact, onglets en haut, formulaire à côté des listes ---------- */
+.m-registre { --r: 3px; --police: "Helvetica Neue", Arial, "Noto Sans", sans-serif; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "haut" "nav" "main"; font-size: .875rem; line-height: 1.4; }
+.m-registre > header { grid-area: haut; padding: .4rem .85rem; background: #e4e7ec; color: var(--texte); border-top: 4px solid var(--cf); }
+.m-registre > header :focus-visible { outline-color: var(--cf); }
+.m-registre .a-role select { min-height: 1.9rem; border-color: #838b9c; background: #fff; }
+.m-registre > nav { grid-area: nav; gap: .15rem; padding: 0 .85rem; border: 0; border-bottom: 1px solid #aab1be; background: #e4e7ec; }
+.m-registre > nav button { flex: none; min-height: 2.25rem; padding: 0 .8rem; border: 1px solid transparent; border-bottom: 0; border-radius: 3px 3px 0 0; }
+.m-registre > nav [aria-current] { border-color: #aab1be; background: #fff; }
+.m-registre > main { grid-area: main; padding: 1rem .85rem 2rem; }
+.m-registre .a-bloc + .a-bloc { margin-top: 1rem; }
+.m-registre .t-titre + .t-texte { margin-top: .2rem; }
+.m-registre .t-chiffre + .t-chiffre { margin-top: 0; }
+.m-registre h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: 0; }
+.m-registre h2 { font-size: 1rem; font-weight: 700; margin-bottom: .4rem; }
+.m-registre form { gap: .6rem; }
+.m-registre .a-champ { gap: .15rem; }
+.m-registre .a-champ :is(input, select, textarea) { min-height: 2rem; padding: .25rem .45rem; }
+.m-registre .a-coche { min-height: 2rem; }
+.m-registre .a-bouton { min-height: 2.1rem; padding: .2rem .9rem; justify-self: start; }
+.m-registre div.a-chiffre { padding: .4rem 0; }
+.m-registre .a-chiffre strong { font-size: 1.125rem; font-weight: 700; }
+.m-registre .a-liste > li > button:not(.a-lien) { padding: .45rem 0; }
+.m-registre .a-detail, .m-registre .a-statut { font-size: .8125rem; }
+.m-registre table { border: 1px solid #c3c9d4; }
+.m-registre :is(th, td) { padding: .35rem .6rem; border: 1px solid #d5dae3; }
+.m-registre th { background: #eef0f4; color: var(--texte); font-size: .8125rem; font-weight: 700; }
+@container (min-width: 45rem) {
+  .m-registre > header, .m-registre > nav { padding-inline: 1.25rem; }
+  .m-registre > main { padding: 1.25rem 1.25rem 2.5rem; }
+  .m-registre > main:has(> .t-formulaire):has(> :is(.t-liste, .t-chiffre, .t-taches)) { display: grid; grid-template-columns: 19rem minmax(0, 1fr); grid-auto-rows: max-content; column-gap: 2rem; align-content: start; }
+  .m-registre > main:has(> .t-formulaire):has(> :is(.t-liste, .t-chiffre, .t-taches)) > * { grid-column: 2; }
+  .m-registre > main > :is(.a-message, .t-titre, .t-texte, .t-dossier) { grid-column: 1 / -1 !important; }
+  .m-registre > main:has(> :is(.t-liste, .t-chiffre, .t-taches)) > .t-formulaire { grid-column: 1; grid-row: span 12; margin-top: 1rem; }
+}
+
+/* ---------- Page de connexion : chaque modèle garde son caractère ---------- */
+.a.a-entree { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "haut" "main"; overflow-y: auto; }
+.a.a-entree > header { grid-area: haut; display: block; padding: 2.5rem 1.4rem 1.75rem; }
+.a.a-entree > header p { margin-top: .6rem; max-width: 46ch; }
+.a.a-entree > main { grid-area: main; display: block; max-width: none; padding: 1.75rem 1.4rem 2.5rem; overflow: visible; }
+.a.a-entree form { max-width: 26rem; gap: 1.1rem; margin: 0 auto 0 0; }
+@container (max-width: 30rem) { .a.a-entree form { max-width: none; } }
+.a.a-entree h2 { margin: 0; font-size: 1.25rem; }
+.a.a-entree .a-lien { justify-self: start; }
+@container (min-width: 45rem) {
+  .a-entree.m-classique { grid-template: minmax(14rem, 38%) auto / minmax(0, 1fr); grid-template-areas: "haut" "main"; }
+  .a-entree.m-classique > header { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; padding: 2rem max(2rem, 12%) 2.25rem; }
+  .a-entree.m-classique > header h1 { font-size: 3rem; line-height: 1.05; letter-spacing: -.03em; }
+  .a-entree.m-classique > main { padding: 2.25rem max(2rem, 12%) 3rem; }
+}
+.a-entree.m-pilotage { background: #e9ecf2; }
+.a.a-entree.m-pilotage form { padding: 1.4rem; border-radius: 12px; background: #fff; }
+@container (min-width: 45rem) {
+  .a.a-entree.m-pilotage { grid-template: minmax(0, 1fr) / minmax(18rem, 40%) minmax(0, 1fr); grid-template-areas: "haut main"; }
+  .a.a-entree.m-pilotage > header { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 3rem; }
+  .a.a-entree.m-pilotage > header h1 { font-size: 2.5rem; line-height: 1.08; }
+  .a.a-entree.m-pilotage > main { display: grid; place-content: center stretch; place-items: center; padding: 2rem; }
+  .a.a-entree.m-pilotage form { width: min(26rem, 100%); max-width: none; padding: 2.25rem; }
+}
+.a.a-entree.m-editorial > header h1 { font-size: 2.5rem; }
+.a.a-entree.m-editorial > header p { font: 400 1.1875rem/1.5 var(--serif); color: var(--second); }
+@container (min-width: 45rem) {
+  .a.a-entree.m-editorial > header { padding: 6rem max(2rem, (100% - 46rem) / 2) 1.5rem; }
+  .a.a-entree.m-editorial > header h1 { font-size: 4rem; line-height: 1; }
+  .a.a-entree.m-editorial > main { padding: 1.5rem max(2rem, (100% - 46rem) / 2) 4rem; }
+}
+.a.a-entree.m-nuit { background: radial-gradient(120% 70% at 50% 0, color-mix(in srgb, var(--c) 42%, #0f1420), var(--fond) 70%); }
+.a.a-entree.m-nuit > header p { color: var(--second); }
+@container (min-width: 45rem) {
+  .a.a-entree.m-nuit { align-content: center; grid-template-rows: auto auto; }
+  .a.a-entree.m-nuit > header { padding: 2rem 2rem 1rem; text-align: center; }
+  .a.a-entree.m-nuit > header h1 { font-size: 3.25rem; }
+  .a.a-entree.m-nuit > header p { margin-inline: auto !important; }
+  .a.a-entree.m-nuit form { width: min(24rem, 100%); margin: 0 auto; }
+}
+.a.a-entree.m-guichet > header h1 { font-size: 2.25rem; line-height: 1.1; }
+.a.a-entree.m-guichet form { max-width: none; }
+@container (min-width: 45rem) {
+  .a.a-entree.m-guichet > header { justify-self: center; width: min(100% - 4rem, 40rem); padding: 3.5rem 0 2rem; }
+  .a.a-entree.m-guichet > header h1 { font-size: 3.25rem; }
+  .a.a-entree.m-guichet > main { justify-self: center; width: min(100% - 4rem, 40rem); padding: 2.25rem 2.5rem 3rem; }
+}
+.a.a-entree.m-registre { background: #e4e7ec; grid-template-rows: auto auto; align-content: center; justify-content: center; grid-template-columns: min(100%, 27rem); }
+.a.a-entree.m-registre > header { padding: 1rem 1.25rem .9rem; border: 1px solid #aab1be; border-top: 4px solid var(--cf); background: #eef0f4; }
+.a.a-entree.m-registre > header p { margin-top: .25rem; color: var(--second); }
+.a.a-entree.m-registre > main { padding: 1.1rem 1.25rem 1.25rem; border: 1px solid #aab1be; border-top: 0; background: #fff; }
+.a.a-entree.m-registre form { max-width: none; gap: .75rem; }
+.a.a-entree.m-registre h2 { font-size: 1rem; }
