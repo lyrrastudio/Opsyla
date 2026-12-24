@@ -91,13 +91,9 @@ export async function pageOutils() {
 
 /* ---------- gain ---------- */
 const heures = (min) => (Math.abs(min) < 60 ? T`${nombre(min)} min` : T`${nombre(min / 60, min < 600 ? 1 : 0)} h`);
-export async function pageGain(id) {
-  let [fiche, m] = await Promise.all([api(`apps/${id}`), api(`apps/${id}/mesures`).catch(() => null)]), hypotheses = '';
-  const app = fiche.app, g = app.gain; document.title = T`Gain de ${app.nom}`;
-  const champ = (k, nom, unite) => `<label>${nom}<span class="rang"><input type="number" min="0" step="any" data-gain="${k}" value="${g[k] || ''}"><span>${unite}</span></span></label>`;
-  racine.innerHTML = `<main class="accueil gain">${entete('')}<p class="retour"><a href="#${esc(id)}">${T`Revenir à l’application`}</a></p><h1>${T`Ce que « ${esc(app.nom)} » fait gagner`}</h1>
-    <div class="gain-corps"><form><h2>${T`Vos hypothèses`}</h2>${champ('avant', T`Temps par dossier sans l’application`, 'min')}${champ('apres', T`Temps par dossier avec l’application`, 'min')}${champ('cout', T`Coût d’une heure de travail`, '€')}${champ('volume', T`Dossiers attendus par mois`, '')}
-      <button type="button" class="b" id="estimer">${T`Proposer des temps avec l’IA`}</button><p role="status" id="hypotheses"></p></form><article id="rapport"></article></div></main>`;
+// Le rapport d'une application, d'après ses hypothèses (app.gain) et les dossiers comptés dans n8n (m, nul si n8n ne répond pas).
+export function rapportGain(app, m) {
+  const g = app.gain;
   const calculer = () => {
     const parDossier = g.avant - g.apres, iaMoy = m?.dossiers ? m.cout / m.dossiers : 0, bilan = (n, ia) => ({ min: n * parDossier, brut: ((n * parDossier) / 60) * g.cout, ia, net: ((n * parDossier) / 60) * g.cout - ia });
     return { pret: g.avant > 0 && g.cout > 0, parDossier, constate: m?.dossiers ? bilan(m.dossiers, m.cout) : null, prevu: g.volume ? bilan(g.volume, iaMoy * g.volume) : null };
@@ -112,22 +108,10 @@ export async function pageGain(id) {
       ${c.prevu ? partie(T`Prévu chaque mois`, c.prevu, T`Pour ${nombre(g.volume)} dossiers par mois, soit ${euros(c.prevu.net * 12)} sur un an.`) : ''}
       <section><h2>${T`Mode de calcul`}</h2><p>${T`Un dossier prend ${nombre(g.avant, 1)} min sans l’application et ${nombre(g.apres, 1)} min avec elle. Une heure de travail coûte ${euros(g.cout)}. Ces trois valeurs sont des hypothèses. Le nombre de dossiers et le coût de l’IA sont lus dans n8n.`}</p></section>`;
   };
-  const montrer = () => { const pret = calculer().pret; $('#rapport').innerHTML = `${rapport()}${pret ? `<p class="gestes"><button class="b fort" id="telecharger">${T`Télécharger le rapport`}</button> <button class="b" id="imprimer">${T`Imprimer`}</button></p>` : ''}`; };
-  montrer();
-  let delai; const garder = () => { clearTimeout(delai); delai = setTimeout(async () => { try { fiche.version = (await api(`apps/${id}`, { app, version: fiche.version }, 'PUT')).version; } catch (e) { dire(e.message, true); } }, 500); };
-  ecouter({
-    input: (ev) => { const k = ev.target.dataset.gain; if (!k) return; g[k] = Math.max(Number(ev.target.value) || 0, 0); montrer(); garder(); },
-    click: (ev) => {
-      if (ev.target.id === 'imprimer') print();
-      if (ev.target.id === 'telecharger') {
-        const style = 'body{font:16px/1.55 "Avenir Next","Segoe UI",sans-serif;color:#1c2447;max-width:44rem;margin:3rem auto;padding:0 1.5rem}h1{font-size:2rem;line-height:1.15;margin:0}h2{font-size:1.1rem;margin:2rem 0 .3rem}p{margin:.3rem 0}.fort{font-size:1.6rem;font-weight:600;line-height:1.25}table{border-collapse:collapse;width:100%;margin-top:1.5rem}caption{text-align:left;font-weight:600}th{text-align:left;font-weight:400;white-space:nowrap;padding-right:1rem}td{padding:.25rem 0}td:nth-child(2){width:100%}i{display:block;height:1rem;background:#2f45b0;border-radius:0 3px 3px 0}.n{text-align:right;padding-left:.75rem}';
-        const u = URL.createObjectURL(new Blob([`<!doctype html><html lang="${LANGUE}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(app.nom)}</title><style>${style}</style><body>${rapport()}</body></html>`], { type: 'text/html' }));
-        const a = document.createElement('a'); a.href = u; a.download = `gain-${id}.html`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
-      }
-      if (ev.target.id === 'estimer') occuper(ev.target, T`L’IA estime…`, async () => {
-        const x = await api(`apps/${id}/estimer`, {}); g.avant = Math.max(Math.round(x.avant), 0); g.apres = Math.max(Math.round(x.apres), 0); hypotheses = x.hypotheses;
-        $('[data-gain=avant]').value = g.avant; $('[data-gain=apres]').value = g.apres; $('#hypotheses').textContent = T`Estimation à vérifier : ${hypotheses}`; montrer(); garder();
-      });
-    },
-  });
+  return { pret: calculer().pret, html: rapport() };
+}
+export function telechargerGain(app, m) {
+  const style = 'body{font:16px/1.55 "Avenir Next","Segoe UI",sans-serif;color:#1c2447;max-width:44rem;margin:3rem auto;padding:0 1.5rem}h1{font-size:2rem;line-height:1.15;margin:0}h2{font-size:1.1rem;margin:2rem 0 .3rem}p{margin:.3rem 0}.fort{font-size:1.6rem;font-weight:600;line-height:1.25}table{border-collapse:collapse;width:100%;margin-top:1.5rem}caption{text-align:left;font-weight:600}th{text-align:left;font-weight:400;white-space:nowrap;padding-right:1rem}td{padding:.25rem 0}td:nth-child(2){width:100%}i{display:block;height:1rem;background:#2f45b0;border-radius:0 3px 3px 0}.n{text-align:right;padding-left:.75rem}';
+  const u = URL.createObjectURL(new Blob([`<!doctype html><html lang="${LANGUE}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(app.nom)}</title><style>${style}</style><body>${rapportGain(app, m).html}</body></html>`], { type: 'text/html' }));
+  const a = document.createElement('a'); a.href = u; a.download = `gain-${app.id}.html`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
 }

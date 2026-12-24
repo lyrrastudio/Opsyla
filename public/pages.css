@@ -20,7 +20,7 @@
 .qui { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 2.5rem; margin-top: 2rem; padding: 1.4rem; border-radius: 22px; background: var(--feuille); box-shadow: var(--ombre); }
 .accueil .qui p { color: var(--second); margin: .2rem 0 .8rem; min-height: 2.9em; }
 .fournisseur { display: grid; gap: .8rem; justify-items: start; margin-top: 2.25rem; padding-top: 1.25rem; border-top: 1px solid var(--trait); }
-.accueil :is(.fournisseur, .outils section, .gain form) h2, .outils section h2 { margin: 0; }
+.accueil :is(.fournisseur, .outils section) h2, .outils section h2 { margin: 0; }
 .fournisseur p { max-width: 68ch; }
 .fournisseur > label { width: min(34rem, 100%); }
 .fournisseur table input { width: 100%; }
@@ -35,22 +35,13 @@
 .outils audio { width: 100%; margin-bottom: .6rem; }
 #court:not(:empty) { display: grid; gap: .6rem; justify-items: start; }
 #court > label { width: 100%; }
-.gain-corps { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 2.5rem; align-items: start; margin-top: 2rem; }
-.accueil.gain h1 { max-width: 28ch; }
-.gain form { display: grid; gap: .9rem; }
-.gain form .rang > span { width: 2rem; color: var(--second); }
-.gain article { padding: 1.75rem 2rem; border-radius: 22px; background: var(--feuille); box-shadow: var(--ombre); }
-.accueil.gain article h1 { font-size: 1.5rem; }
-.accueil.gain article h2 { margin: 1.75rem 0 .3rem; }
-.gain article p.fort { font-size: 1.5rem; line-height: 1.25; font-weight: 600; }
-.accueil.gain .gestes { margin-top: 1.75rem; }
 .barres { margin-top: 1.25rem; }
 .barres caption { text-align: left; font-weight: 600; }
 .barres th { white-space: nowrap; }
 .barres td:nth-child(2) { width: 100%; }
 .barres i { display: block; height: 1rem; background: var(--lien); border-radius: 0 3px 3px 0; }
-@media (max-width: 48rem) { .gain-corps, .qui { grid-template-columns: minmax(0, 1fr); } .fournisseur { overflow-x: auto; } }
-@media print { body { background: #fff; } .pages, .retour, .gain > h1, .gain form, .gestes, #avis { display: none !important; } .gain-corps { display: block; margin: 0; } .gain article { padding: 0; } .accueil { padding: 0; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+@media (max-width: 48rem) { .qui { grid-template-columns: minmax(0, 1fr); } .fournisseur { overflow-x: auto; } }
+@media print { body { background: #fff; } .pages, .retour, .gestes, #avis { display: none !important; } .accueil { padding: 0; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 
 /* Agent dans le schéma et les réglages */
 .agent { --f: #ffdabd; }
