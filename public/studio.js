@@ -8,6 +8,7 @@ import { LANGUES } from './langue.js';
 import { entete, pageIA, pageOutils, rapportGain, telechargerGain, occuper, quitter } from './pages.js';
 import { pageVersions } from './versions.js';
 import { pageSuivi } from './suivi.js';
+import { installerGlisser, poignee, ranger as rangerListe } from './glisser.js';
 import { panneauUtilisateurs } from './utilisateurs.js';
 import { pageAccueil, rayon } from './accueil.js';
 import { pageImporter } from './importer.js';
@@ -45,7 +46,10 @@ const table = (id) => app().tables.find((t) => t.id === id);
 const copie = (x) => JSON.parse(JSON.stringify(x));
 const libre = (base, pris) => { const b = base.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 26).replace(/^(?![a-z])/, 'x_'); let s = b, n = 2; while (pris.includes(s)) s = `${b}_${n++}`; return s; };
 
-function remettreEssai() { const role = app().roles.includes(essai?.role) ? essai.role : app().roles[0]; essai = { role, ecran: ecran().id, donnees: donneesVides(), message: '' }; allumes = {}; sim = simulateur(essai.donnees, allumer); }
+// L'aperçu : la largeur montrée, et des données d'exemple pour voir l'application telle qu'elle vivra.
+let largeur = '', exemples = localStorage.getItem('exemples') !== 'non';
+const LARGEURS = { ordinateur: [T`Ordinateur`, 'ecran'], tablette: [T`Tablette`, 'tablette'], telephone: [T`Téléphone`, 'telephone'] }, largeurDe = () => largeur || (app().format === 'mobile' ? 'telephone' : 'ordinateur');
+function remettreEssai() { const role = app().roles.includes(essai?.role) ? essai.role : app().roles[0]; essai = { role, ecran: ecran().id, donnees: exemples ? donneesExemple(app()) : donneesVides(), tables: JSON.stringify(app().tables), message: '' }; allumes = {}; sim = simulateur(essai.donnees, allumer); if (exemples) sim.exemples(app()); allumes = {}; }
 function allumer(p, cle) { if (cle === null) allumes = {}; else (allumes[p] ||= new Set()).add(cle); }
 
 // Toute modification passe ici : elle s'annule et s'enregistre. « cle » regroupe les frappes d'un même champ.
@@ -82,7 +86,7 @@ async function ouvrir(id) {
   g = e; f = r; passe = []; futur = []; sel = { ecran: r.app.ecrans[0].id, processus: r.app.processus[0]?.id, quoi: 'ecran' }; remettreEssai();
   racine.innerHTML = `<div class="s"><header class="haut"></header>
     <aside class="gauche"><div class="arbre"></div><div class="arbre bas-arbre"></div><form class="assistant"><label for="modif">${ic('etincelle')}${T`Demander une modification`}</label><textarea id="modif" placeholder="${T`Par exemple : si le montant dépasse 10 000 euros, affiche une justification obligatoire`}"></textarea><div class="bas"><button class="b doux">${T`Modifier avec l’IA`}</button>${dictee() ? `<button type="button" class="b" data-dicter="modif" aria-pressed="false" title="${T`Le son est traité par votre navigateur.`}">${T`Dicter`}</button>` : ''}</div><p role="status"></p></form></aside>
-    <main class="centre"><div class="scene"><div class="cadre"></div><button class="b petit rejouer">${T`Vider l’essai`}</button></div><section class="atelier" aria-label="${T`Schéma du processus`}"></section><section class="tableur" aria-label="${T`Données`}"></section><section class="fiche-app" aria-label="${T`Réglages de l’application`}"></section></main>
+    <main class="centre"><div class="scene"><div class="cadre"></div>${poignee()}<div class="barre-scene"></div></div><section class="atelier" aria-label="${T`Schéma du processus`}"></section><section class="tableur" aria-label="${T`Données`}"></section><section class="fiche-app" aria-label="${T`Réglages de l’application`}"></section></main>
     <aside class="droite" aria-label="${T`Réglages`}"></aside></div>`;
   arriver = null; arriver = brancher($('.cadre'), () => ({ app: app(), e: essai }), apercu, {
     edition: true, observer: voyants, trace: eclair,
@@ -97,7 +101,11 @@ async function ouvrir(id) {
     if (sel.quoi === 'regles') { if (n) choisir({ ecran: n.dataset.vers, regle: null }); return; }
     if (n) choisir({ quoi: 'ecran', ecran: n.dataset.vers }, true); else if (b && !(sel.quoi === 'bloc' && sel.bloc === b.dataset.bloc && (sel.champ || null) === champ)) { sel = { ...sel, quoi: 'bloc', bloc: b.dataset.bloc, champ }; racine.querySelectorAll('.scene [data-bloc]').forEach((x) => x.toggleAttribute('data-choisi', x === b)); arbre(); reglages(); }
   }, true);
-  $('.rejouer').onclick = () => { remettreEssai(); apercu(); schema(); };
+  $('.barre-scene').onclick = (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.largeur) { largeur = b.dataset.largeur; apercu(); } else { if ('exemples' in b.dataset) { exemples = !exemples; localStorage.setItem('exemples', exemples ? 'oui' : 'non'); } remettreEssai(); apercu(); schema(); }
+    $(b.dataset.largeur ? `[data-largeur=${largeur}]` : 'exemples' in b.dataset ? '[data-exemples]' : '.rejouer')?.focus();
+  };
   $('.assistant').onsubmit = demanderIA; etatAssistant();
   new ResizeObserver(cadrer).observe($('.scene'));
   rafraichir(true);
@@ -113,7 +121,7 @@ async function demanderIA(ev) {
   b.disabled = true; const fiche = f;
   try { await pousser(); if (fiche.echec) return; await demander({ demande, app: fiche.app.id }); if (z.isConnected) z.value = ''; } catch (e) { dire(e.message, true); } finally { etatAssistant(); }
 }
-function etatAssistant() { const z = $('.assistant'); if (!z || !f) return; const t = travailDe(app().id); $('.doux', z).disabled = !!t; const p = $('p', z), x = t ? T`L’IA travaille. Vous pouvez continuer à modifier, ou changer de page.` : ''; if (p.textContent !== x) p.textContent = x; }
+function etatAssistant() { const z = $('.assistant'); if (!z || !f) return; const t = travailDe(app().id); $('.doux', z).disabled = !!t; const p = $('p', z), x = !t ? '' : t.etat === 'pret' ? T`La proposition de l’IA attend votre réponse, en bas à droite.` : T`L’IA travaille. Vous pouvez continuer à modifier, ou changer de page.`; if (p.textContent !== x) p.textContent = x; }
 async function appliquerTravail(t) {
   const chemin = `ia/travaux/${t.id}/appliquer`;
   if (f?.app.id === t.app) {
@@ -202,14 +210,14 @@ function allerA(p) {
 
 /* ---------- arbre ---------- */
 function arbre() {
-  const z = $('.arbre'); if (!z || !f) return; const pb = (k, v) => (f.problemes.some((p) => p[k] === v) ? `<span class="pb" title="${T`À compléter`}"></span>` : ''), y = z.scrollTop;
+  const z = $('.arbre'); if (!z || !f) return; const pb = (k, v) => (f.problemes.some((p) => p[k] === v) ? `<span class="pb" title="${T`À compléter`}"></span>` : ''), y = z.scrollTop, tenu = document.activeElement?.closest?.('.arbre button'), attr = tenu && ['data-choix-bloc', 'data-ecran', 'data-choix-table', 'data-choix-app'].find((k) => tenu.hasAttribute(k)), garde = attr && `.arbre [${attr}="${CSS.escape(tenu.getAttribute(attr))}"]`;
   const pbRegles = (e) => (f.problemes.some((p) => p.regle && p.ecran === e.id) ? `<span class="pb" title="${T`À compléter`}"></span>` : '');
   const ligne = (attrs, choisi, nom, p, i) => `<button ${attrs} class="${choisi ? 'choisi' : ''}"${choisi ? ' aria-current="true"' : ''}>${ic(i)}<span>${esc(nom)}</span>${p}</button>`, plus = (k) => `<button class="rond-b mini-b" data-plus="${k}" title="${T`Ajouter`}" aria-label="${T`Ajouter`}">${ic('plus')}</button>`;
   z.innerHTML = `<div><h2>${T`Écrans`}</h2>${plus('ecran')}</div><ul>${app().ecrans.map((e) => `<li>${ligne(`data-ecran="${esc(e.id)}"`, sel.quoi === 'ecran' && e === ecran(), e.nom, e === ecran() ? '' : pb('ecran', e.id), 'ecran')}${e === ecran() ? `<ul>${e.blocs.map((b) => `<li>${ligne(`data-choix-bloc="${esc(b.id)}"`, sel.quoi === 'bloc' && sel.bloc === b.id, b.texte || BLOCS[b.type], pb('bloc', b.id), b.type)}</li>`).join('')}<li class="vers-regles">${ligne('data-choix-regles', sel.quoi === 'regles', T`Règles (${e.regles.length})`, pbRegles(e), 'regles')}</li></ul>` : ''}</li>`).join('')}</ul>
     <div><h2>${T`Données`}</h2>${plus('table')}</div><ul>${app().tables.map((t) => `<li>${ligne(`data-choix-table="${esc(t.id)}"`, sel.quoi === 'table' && sel.table === t.id, t.nom, pb('table', t.id), 'table')}</li>`).join('')}</ul>`;
   // Toujours visible sous la liste, même quand elle défile ; ouvert, il montre une ligne par page.
   const la = sel.quoi === 'app'; $('.bas-arbre').innerHTML = `${la ? `<div><h2>${T`Réglages de l’application`}</h2></div>` : ''}<ul>${la ? Object.entries(PAGES).map(([k, [nom, i]]) => `<li>${ligne(`data-choix-app="${k}"`, sel.page === k, nom, '', i)}</li>`).join('') : `<li>${ligne(`data-choix-app="${sel.page || 'general'}"`, false, T`Réglages de l’application`, '', 'reglages')}</li>`}</ul>`;
-  z.scrollTop = y;
+  z.scrollTop = y; if (garde) $(garde)?.focus({ preventScroll: true });
 }
 racine.addEventListener('click', (ev) => {
   const b = ev.target.closest('.arbre button'); if (!b) return; const d = b.dataset;
@@ -225,10 +233,12 @@ racine.addEventListener('click', (ev) => {
 /* ---------- aperçu ---------- */
 function apercu(suivre) {
   if (suivre && app().ecrans.some((x) => x.id === essai.ecran) && essai.ecran !== sel.ecran) { sel.ecran = essai.ecran; sel.regle = null; if (sel.quoi === 'bloc') sel.quoi = 'ecran'; arbre(); reglages(); }
+  if (exemples && essai.tables !== JSON.stringify(app().tables)) { const { ecran: ou, dossier } = essai; remettreEssai(); Object.assign(essai, { ecran: ou, dossier }); }
+  $('.barre-scene').innerHTML = `<div class="formats" role="group" aria-label="${T`Format de l’aperçu`}">${Object.entries(LARGEURS).map(([k, [nom, i]]) => `<button type="button" data-largeur="${k}" aria-pressed="${k === largeurDe()}" title="${nom}" aria-label="${nom}">${ic(i)}</button>`).join('')}</div><button type="button" class="b petit" data-exemples aria-pressed="${exemples}">${T`Données d’exemple`}</button><button type="button" class="b petit rejouer">${T`Recommencer l’essai`}</button>`;
   const c = $('.cadre'), y = $('main', c)?.scrollTop || 0; essai.ecran = ecran().id; if (!app().roles.includes(essai.role)) essai.role = app().roles[0];
-  c.innerHTML = dessiner(app(), essai, { bloc: sel.quoi === 'bloc' ? sel.bloc : null }); c.className = `cadre ${app().format}${suivre === true ? ' arrive' : ''}`; montrerOnglet(c); $('main', c).scrollTop = suivre === true ? 0 : y; cadrer(); voyants(); if (suivre && sel.quoi === 'regles' && $('.atelier').dataset.regle?.split('/')[0] !== sel.ecran) schema(); arriver?.();
+  c.innerHTML = dessiner(app(), essai, { bloc: sel.quoi === 'bloc' ? sel.bloc : null }); c.className = `cadre ${app().format} l-${largeurDe()}${suivre === true ? ' arrive' : ''}`; montrerOnglet(c); $('main', c).scrollTop = suivre === true ? 0 : y; cadrer(); voyants(); if (suivre && sel.quoi === 'regles' && $('.atelier').dataset.regle?.split('/')[0] !== sel.ecran) schema(); arriver?.();
 }
-function cadrer() { const s = $('.scene'), c = $('.cadre'); if (!s || !c || !s.clientHeight) return; const k = Math.min((s.clientHeight - 32) / c.offsetHeight, (s.clientWidth - 40) / c.offsetWidth, 1); c.style.transform = `scale(${k}) translate(-50%, -50%)`; }
+function cadrer() { const s = $('.scene'), c = $('.cadre'); if (!s || !c || !s.clientHeight) return; const k = Math.min((s.clientHeight - 78) / c.offsetHeight, (s.clientWidth - 40) / c.offsetWidth, 1); c.style.transform = `scale(${k}) translate(-50%, -50%)`; }
 
 /* ---------- schéma ---------- */
 const sortie = (n, s) => [n.x + L, n.y + hautSortie(n, s)], entree = (n) => [n.x, n.y + ENTREE];
@@ -285,6 +295,7 @@ function ranger() {
   if (!proc()) return; changer(() => { disposer(proc()); }); cadrerPlan(true); dire(T`Le schéma est rangé. Le bouton Annuler rend les places d’avant.`);
 }
 installerPlan({ ranger, bouger: bougerCarte });
+installerGlisser({ actif: () => !!f && sel.quoi !== 'regles', poser: (quoi, id, vers, avant) => { changer((a) => { rangerListe(quoi === 'bloc' ? ecran().blocs : a.ecrans, id, vers, avant); if (quoi === 'bloc') sel = { ...sel, quoi: 'bloc', bloc: id, champ: null }; }); } });
 // Le menu des étapes se referme quand on clique ailleurs ou avec Échap.
 document.addEventListener('pointerdown', (ev) => { const d = $('.ajout[open]'); if (d && !d.contains(ev.target)) d.open = false; });
 document.addEventListener('keydown', (ev) => { const d = $('.ajout[open]'); if (ev.key === 'Escape' && d) { d.open = false; $('summary', d).focus(); } });
@@ -387,7 +398,7 @@ function reglages() {
   else if (n) h = reglagesNoeud(n, p);
   else if (sel.quoi === 'lien') h = `<h2>${T`Lien`}</h2><p class="aide">${T`Tirez un cordon depuis une prise ronde pour changer la suite d’une étape.`}</p>${actions(['oter', T`Supprimer le lien`, 1])}`;
   else if (sel.quoi === 'processus' && p) h = `<h2>${T`Processus`}</h2>${f.problemes.filter((q) => q.processus === p.id && !q.noeud).map((q) => `<p class="souci">${esc(q.quoi)}</p>`).join('')}${ligne(T`Nom`, p, 'nom')}${menu(T`Table des dossiers`, p, 'table', tables)}<p class="aide">${T`Il démarre quand un formulaire relié à ce processus est envoyé. Ajoutez des étapes avec les boutons au-dessus du schéma.`}</p>${actions(['oter-processus', T`Supprimer le processus`, 1])}`;
-  else if (sel.quoi === 'ecran') { const e = ecran(); h = `<h2>${T`Écran`}</h2>${ligne(T`Nom`, e, 'nom')}<h3>${T`Visible par`}</h3>${a.roles.map((x) => appartenir(x, e, 'roles', x)).join('')}<p class="aide">${T`Rien de coché : visible par tous.`}</p><h3>${T`Ajouter un bloc`}</h3><div class="jetons">${Object.entries(BLOCS).map(([k, v]) => `<button data-geste="plus-bloc" data-type="${k}">${ic(k)}${v}</button>`).join('')}</div><h3>${T`Règles`}</h3><p class="aide">${T`Afficher un champ, ouvrir une fenêtre ou changer d’écran selon ce qui est saisi.`}</p><button class="b" data-geste="regles">${e.regles.length ? T`Ouvrir les règles (${e.regles.length})` : T`Ajouter des règles`}</button>${actions(['ecran-haut', T`Avancer`], ['ecran-bas', T`Reculer`], a.ecrans.length > 1 && ['oter-ecran', T`Supprimer l’écran`, 1])}`; }
+  else if (sel.quoi === 'ecran') { const e = ecran(); h = `<h2>${T`Écran`}</h2>${ligne(T`Nom`, e, 'nom')}<h3>${T`Visible par`}</h3>${a.roles.map((x) => appartenir(x, e, 'roles', x)).join('')}<p class="aide">${T`Rien de coché : visible par tous.`}</p><h3>${T`Ajouter un bloc`}</h3><div class="jetons">${Object.entries(BLOCS).map(([k, v]) => `<button data-geste="plus-bloc" data-type="${k}">${ic(k)}${v}</button>`).join('')}</div><h3>${T`Règles`}</h3><p class="aide">${T`Afficher un champ, ouvrir une fenêtre ou changer d’écran selon ce qui est saisi.`}</p><button class="b" data-geste="regles">${e.regles.length ? T`Ouvrir les règles (${e.regles.length})` : T`Ajouter des règles`}</button>${`<p class="aide">${T`Pour changer l’ordre, glissez les écrans et les blocs dans la liste de gauche, ou les blocs dans l’aperçu. Au clavier : Alt et les flèches.`}</p>` + actions( a.ecrans.length > 1 && ['oter-ecran', T`Supprimer l’écran`, 1])}`; }
   else if (auCentre) h = pageApp(a);
   const y = z.scrollTop; z.innerHTML = h; vignettes(); z.scrollTop = y; if (auCentre) completer();
   const dep = $('[data-depense]', z); if (dep && f.publieLe && a.processus.some((p2) => p2.noeuds.some((x) => x.type === 'ia'))) { const id = a.id; api(`apps/${id}/mesures`).then((m) => { if (dep.isConnected) dep.textContent = T`Dépensé ce mois-ci : ${euros(m.coutDuMois)}.`; }, () => {}); }
@@ -443,7 +454,7 @@ function reglagesBloc(b, tables) {
   const champ = b.type === 'formulaire' && sel.champ?.startsWith(`${b.id}.`) && t?.champs.find((c) => `${b.id}.${c.id}` === sel.champ);
   h += champ ? reglesDe(sel.champ, T`Règles du champ « ${esc(champ.nom)} »`) : reglesDe(b.id, T`Règles`);
   if (b.type === 'formulaire' && !champ) h += `<p class="aide">${T`Pour une règle sur un seul champ, cliquez dessus dans l’aperçu.`}</p>`;
-  return h + actions(i > 0 && ['bloc-haut', T`Monter`], i < ecran().blocs.length - 1 && ['bloc-bas', T`Descendre`], ['oter-bloc', T`Supprimer`, 1]);
+  return h + `<p class="aide">${T`Glissez le bloc dans l’aperçu ou dans la liste de gauche pour le déplacer.`}</p>` + actions(i > 0 && ['bloc-haut', T`Monter`], i < ecran().blocs.length - 1 && ['bloc-bas', T`Descendre`], ['oter-bloc', T`Supprimer`, 1]);
 }
 // Réglages facultatifs d'une tâche : plusieurs personnes, échéance, e-mail.
 function suiviTache(n) {
@@ -509,7 +520,6 @@ racine.addEventListener('click', (ev) => {
     'plus-bloc': () => changer((a) => { const k = el.dataset.type, id = libre(k, a.ecrans.flatMap((x) => x.blocs.map((y) => y.id))), cible = a.tables[0]?.id || ''; e.blocs.push({ id, type: k, texte: BLOCS[k], ...{ formulaire: { table: cible, processus: a.processus.find((p) => p.table === cible)?.id || '', action: T`Envoyer`, champs: [] }, liste: { table: cible, champs: [], vue: 'cartes', miens: false, filtre: '' }, chiffre: { table: cible, calcul: 'nombre', champ: '', unite: '', filtre: '' }, graphique: { table: cible, vue: 'barres', groupe: 'statut', calcul: 'nombre', champ: '', unite: '', filtre: '' }, bouton: { vers: a.ecrans[0].id } }[k] }); sel = { ...sel, quoi: 'bloc', bloc: id }; }),
     'oter-bloc': () => changer(() => { e.blocs = e.blocs.filter((x) => x !== b); sel.quoi = 'ecran'; }),
     'bloc-haut': () => changer(() => deplacer(e.blocs, b, -1)), 'bloc-bas': () => changer(() => deplacer(e.blocs, b, 1)),
-    'ecran-haut': () => changer((a) => deplacer(a.ecrans, e, -1)), 'ecran-bas': () => changer((a) => deplacer(a.ecrans, e, 1)),
     'oter-ecran': () => changer((a) => { a.ecrans = a.ecrans.filter((x) => x !== e); sel = { ...sel, quoi: 'ecran', ecran: a.ecrans[0].id }; essai.ecran = sel.ecran; }),
     'plus-profil': () => changer((a) => { let v = T`Nouveau profil`, k = 2; while (a.roles.includes(v)) v = `${T`Nouveau profil`} ${k++}`; a.roles.push(v); }),
     'oter-profil': () => changer((a) => { const [x] = a.roles.splice(i, 1); for (const y of a.ecrans) y.roles = y.roles.filter((k) => k !== x); for (const n of a.processus.flatMap((p) => p.noeuds)) { if (n.autres) n.autres = n.autres.filter((k) => k !== x); if (n.remplacant === x) n.remplacant = ''; } }),

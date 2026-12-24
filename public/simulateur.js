@@ -9,7 +9,7 @@ function test(n, l, champ) {
   const egal = num ? Number(v ?? 0) === nombre(a) : champ?.type === 'ouinon' ? Boolean(v) === oui(a) : t === a;
   return { egal, different: !egal, superieur: num ? Number(v ?? 0) > nombre(a) : t > a, inferieur: num ? Number(v ?? 0) < nombre(a) : t < a, contient: t.includes(a), vide: t === '', rempli: t !== '' }[n.operateur];
 }
-let num = 0;
+let num = 100; // les lignes d'exemple portent les premiers numéros
 export function simulateur(donnees, trace) {
   const noter = (l, source, acteur, action, detail = '') => donnees.journal.push({ id: ++num, dossier_id: l.id, source, acteur, action, detail, createdAt: new Date().toISOString() });
   function suivre(p, id, sortie, ctx) {
@@ -37,6 +37,8 @@ export function simulateur(donnees, trace) {
     suivre(p, n.id, 'suite', ctx);
   }
   return {
+    // Une décision d'exemple par processus, pour que l'écran des décisions ne soit pas vide.
+    exemples(app) { const T = traduire(app.langue); for (const p of app.processus) { const t = app.tables.find((x) => x.id === p.table), n = p.noeuds.find((x) => x.type === 'tache'), l = donnees.tables[p.table]?.[4]; if (t && n && l) executer(p, n, { l, t, T, pas: 0 }); } },
     envoyer(app, b, d, auteur) {
       const p = app.processus.find((x) => x.id === b.processus), t = app.tables.find((x) => x.id === b.table);
       const T = traduire(app.langue), saisie = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v?.contenu ? `x/${v.nom}` : v]));

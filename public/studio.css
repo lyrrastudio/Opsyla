@@ -97,7 +97,30 @@ button { cursor: pointer; }
 .scene .a-bloc { cursor: default; border-radius: 4px; }
 .scene [data-bloc]:hover { outline: 2px dashed #b3a6f2; outline-offset: 5px; }
 .scene [data-choisi], .scene [data-choisi]:hover { outline: 2px solid var(--action); outline-offset: 5px; }
-.scene .rejouer { position: absolute; right: .75rem; bottom: .75rem; box-shadow: var(--ombre); }
+.cadre { top: calc(50% - 24px); }
+.cadre.l-ordinateur { width: 1080px; height: 660px; border-radius: 18px; } .cadre.mobile.l-ordinateur { width: 544px; }
+.cadre.l-tablette { width: 768px; height: 940px; border-radius: 26px; } .cadre.mobile.l-tablette { width: 544px; }
+.cadre.l-telephone { width: 375px; height: 700px; border-radius: 34px; }
+.barre-scene { position: absolute; left: .5rem; right: .5rem; bottom: .6rem; display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.barre-scene > * { box-shadow: var(--ombre); }
+.barre-scene .b[aria-pressed="true"]::before { content: '✓'; margin-right: .35rem; }
+.formats { display: flex; padding: 3px; border-radius: 99px; background: var(--feuille); }
+.formats button { display: grid; place-items: center; width: 2.2rem; height: 1.75rem; border: 0; border-radius: 99px; background: none; color: var(--second); cursor: pointer; }
+.formats button:hover { color: var(--encre); } .formats [aria-pressed="true"] { background: var(--etabli); color: var(--action); }
+.poignee-b { position: absolute; z-index: 3; display: grid; place-items: center; width: 30px; height: 34px; padding: 0; border: 0; border-radius: 10px; background: var(--action); color: #fff; box-shadow: var(--ombre); cursor: grab; touch-action: none; }
+.poignee-b[hidden] { display: none; } .poignee-b .ico { stroke-width: 3; }
+.trait-depot { position: fixed; z-index: 50; border-radius: 3px; background: var(--action); pointer-events: none; } .trait-depot[hidden] { display: none; }
+body.glisse, body.glisse * { cursor: grabbing !important; user-select: none !important; }
+dialog.fenetre-p { width: min(76rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); box-sizing: border-box; overflow: auto; }
+.proposition { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr); gap: 1.5rem; margin-bottom: 1.25rem; }
+.proposition h3 { margin: 0 0 .5rem; } .proposition ul { margin: 0; padding: 0 0 0 1.1rem; display: grid; gap: .35rem; max-height: 46vh; overflow: auto; }
+.proposition .puces-d { margin: 0 0 .9rem; }
+.face { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; } .face figure { margin: 0; min-width: 0; } .face figcaption { margin-bottom: .4rem; font-weight: 600; }
+.face .mini { width: 100%; height: auto; aspect-ratio: 1080 / 900; container-type: inline-size; border-radius: 10px; } .face .mini > div { position: absolute; height: 900px; transform: scale(calc(100cqw / 1080px)); }
+.face.mobile .mini { width: min(100%, 300px); aspect-ratio: 375 / 700; border-radius: 20px; } .face.mobile .mini > div { width: 375px; height: 700px; transform: scale(calc(100cqw / 375px)); }
+.touche-apres { outline: 4px solid #1c9a60 !important; outline-offset: 6px; border-radius: 4px; } .touche-avant { outline: 4px dashed #d8466b !important; outline-offset: 6px; border-radius: 4px; }
+.absent-p { display: grid; place-items: center; min-height: 12rem; border-radius: 10px; border: 1px dashed var(--bord); color: var(--second); }
+@media (max-width: 60rem) { .proposition { grid-template-columns: minmax(0, 1fr); } }
 
 /* Schémas : processus et règles */
 .atelier { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
@@ -423,3 +446,5 @@ dialog.import-d { width: min(54rem, calc(100vw - 2rem)); max-height: calc(100dvh
 .import-d progress { width: 100%; height: .7rem; margin-bottom: 1.2rem; accent-color: var(--action); }
 @media (max-width: 640px) { .colonnes-d :is(td, th):nth-child(2) { display: none; } .colonnes-d td:last-child { width: 55%; } }
 .outils-d:has([data-d="supprimer"]) .court { padding-inline: .6rem; } .outils-d:has([data-d="supprimer"]) .court span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.poignee-b .ico { stroke: #fff; color: #fff; }
+.droite .b + .aide { margin-top: .8rem; }

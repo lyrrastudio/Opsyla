@@ -3,7 +3,7 @@
 // avec ce que la personne a changé entre-temps, et ses changements à elle l'emportent.
 const { T } = require('./langue');
 const fs = require('fs'), crypto = require('crypto');
-const { fusionner } = require('./fusion');
+const { fusionner, ecarts } = require('./fusion');
 const SEMAINE = 7 * 24 * 3600e3, ENSEMBLE = 4, ACTIFS = ['en_cours', 'pret'];
 
 module.exports = function travaux({ fichier, Erreur, lire, ecrire, creer, vue, concevoir, normaliser }) {
@@ -26,6 +26,7 @@ module.exports = function travaux({ fichier, Erreur, lire, ecrire, creer, vue, c
   }
   function verifierPlace(qui, app, sauf) {
     const actifs = liste.filter((t) => t !== sauf && ACTIFS.includes(t.etat));
+    if (app && actifs.some((t) => t.app === app && t.etat === 'pret')) throw new Erreur(409, T`Une proposition de l’IA attend votre réponse. Acceptez-la ou refusez-la d’abord.`);
     if (app && actifs.some((t) => t.app === app)) throw new Erreur(409, T`L’IA travaille déjà sur cette application. Attendez qu’elle ait terminé.`);
     if (actifs.filter((t) => t.qui === qui).length >= ENSEMBLE) throw new Erreur(429, T`L’IA travaille déjà sur ${ENSEMBLE} demandes. Attendez que l’une soit terminée.`);
   }
@@ -38,6 +39,12 @@ module.exports = function travaux({ fichier, Erreur, lire, ecrire, creer, vue, c
       liste.push(t); garder(); travailler(t); return montrer(t);
     },
     relancer(qui, id) { const t = trouver(id, qui); if (t.etat !== 'erreur') return montrer(t); verifierPlace(qui, t.genre === 'modifier' && t.app, t); Object.assign(t, { etat: 'en_cours', debut: Date.now(), fin: null, erreur: '', coupe: false, vu: false }); garder(); travailler(t); return montrer(t); },
+    // Rien n'est écrit : c'est l'aperçu de ce que « appliquer » ferait maintenant.
+    proposition(qui, id) {
+      const t = trouver(id, qui); if (t.etat !== 'pret') throw new Erreur(409, T`Cette proposition a déjà reçu une réponse.`); const f = lire(t.app), x = fusionner(t.base, f.brouillon, t.resultat), apres = normaliser(x.app, null, t.app);
+      return { avant: f.brouillon, apres, ecarts: ecarts(f.brouillon, apres), garde: x.conflits.length };
+    },
+    refuser(qui, id) { const t = trouver(id, qui); if (t.etat === 'pret') { Object.assign(t, { etat: 'refuse', vu: true, base: undefined, resultat: undefined }); garder(); } return {}; },
     // Rappelée par un autre onglet, elle rend simplement l'application telle qu'elle est.
     appliquer(qui, id) {
       const t = trouver(id, qui); if (t.genre !== 'modifier' || !['pret', 'fini'].includes(t.etat)) throw new Erreur(409, T`Cette demande n’est pas prête.`);
