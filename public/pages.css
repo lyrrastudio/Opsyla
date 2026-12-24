@@ -87,3 +87,32 @@ dialog dd { margin: 0; white-space: pre-line; }
 @media (max-width: 40rem) { .conflit { grid-template-columns: minmax(0, 1fr); } }
 .accueil.versions h1 { max-width: none; }
 .conflit + .fin { margin-top: 1.25rem; }
+
+/* Suivi des dossiers */
+.cherche-d { position: relative; max-width: 26rem; margin: 1.5rem 0 0; }
+.accueil .cherche-d { display: block; }
+.cherche-d .ico { position: absolute; left: .75rem; top: 50%; translate: 0 -50%; width: 1.1rem; height: 1.1rem; pointer-events: none; }
+.accueil .cherche-d input { width: 100%; box-sizing: border-box; padding: .6rem .8rem .6rem 2.4rem; }
+.puces-d { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 1.1rem; }
+.puces-d button { padding: .4rem .8rem; border: 1px solid var(--bord); border-radius: 99px; background: var(--feuille); font: inherit; color: inherit; cursor: pointer; }
+.puces-d button b { margin-left: .25rem; font-variant-numeric: tabular-nums; }
+.puces-d [aria-pressed=true] { background: var(--encre); border-color: var(--encre); color: var(--feuille); }
+.accueil .suivi-l { list-style: none; margin: 0; padding: 0; border-radius: 18px; background: var(--feuille); box-shadow: var(--ombre); overflow: clip; }
+.suivi-l > li + li { border-top: 1px solid var(--trait); }
+.suivi-l summary { display: grid; grid-template-columns: auto minmax(0, 1.1fr) minmax(0, 1.4fr) auto; gap: .3rem 1rem; align-items: center; padding: .8rem 1.1rem; cursor: pointer; list-style: none; }
+.suivi-l summary::-webkit-details-marker { display: none; }
+.suivi-l summary:hover { background: color-mix(in srgb, var(--encre) 4%, transparent); }
+.suivi-l .quoi { display: grid; } .suivi-l small, .suivi-l ol span { color: var(--second); }
+.suivi-l .quoi b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.statut-d { justify-self: end; padding: .15rem .65rem; border-radius: 99px; border: 1px solid var(--trait); white-space: nowrap; }
+.pastille-etat { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: color-mix(in srgb, var(--encre) 8%, transparent); }
+.pastille-etat .ico { width: 1.1rem; height: 1.1rem; }
+.e-echec .pastille-etat { background: #b3261e; color: #fff; } .e-retard .pastille-etat { background: #f2c14b; color: #3a2a00; } .e-attente .pastille-etat { background: color-mix(in srgb, var(--lien) 18%, transparent); color: var(--lien); }
+.fond-d { padding: .2rem 1.1rem 1.2rem 4.1rem; display: grid; gap: .8rem; }
+.fond-d p { margin: 0; max-width: 72ch; }
+.echec-d { display: grid; gap: .6rem; justify-items: start; padding: .9rem 1rem; border-radius: 12px; background: color-mix(in srgb, #b3261e 9%, transparent); overflow-wrap: anywhere; }
+.tache-d { display: flex; gap: .6rem; } .tache-d .ico { flex: none; width: 1.2rem; height: 1.2rem; margin-top: .2rem; }
+.accueil .fond-d ol { margin: 0; padding: 0; list-style: none; display: grid; gap: .45rem; }
+.fond-d q { display: block; color: var(--second); }
+.rien-d { padding: 2rem 0; color: var(--second); }
+@media (max-width: 48rem) { .suivi-l summary { grid-template-columns: auto minmax(0, 1fr) auto; } .suivi-l .ou { grid-column: 2 / -1; grid-row: 2; } .fond-d { padding-left: 1.1rem; } }

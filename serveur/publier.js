@@ -19,8 +19,11 @@ export default workflow('studio', ${JSON.stringify(nom)}).add(t);`;
 async function dossierStudio(appeler, dossier) {
   const projet = (await appeler('search_projects', { type: 'personal' })).data[0].id;
   if (dossier) return { projet, dossier };
-  const f = ((await appeler('search_folders', { projectId: projet, query: 'Studio' })).data || []).find((d) => d.name === 'Studio');
-  return { projet, dossier: f?.id || (await appeler('create_folder', { projectId: projet, name: 'Studio' })).id };
+  // Certains n8n n'ont pas de dossiers : les workflows sont alors rangés à la racine du projet.
+  try {
+    const f = ((await appeler('search_folders', { projectId: projet, query: 'Studio' })).data || []).find((d) => d.name === 'Studio');
+    return { projet, dossier: f?.id || (await appeler('create_folder', { projectId: projet, name: 'Studio' })).id };
+  } catch (e) { if (/Tool \w+_folders? not found/.test(e.message)) return { projet }; throw e; }
 }
 // Crée ou met à jour un workflow, puis l'active. « retenir » reçoit l'identifiant dès la création, pour qu'une reprise ne fasse pas de doublon.
 async function installer(appeler, w, { id, projet, dossier, description, retenir }) {
@@ -29,7 +32,7 @@ async function installer(appeler, w, { id, projet, dossier, description, retenir
     try { const d = (await appeler('get_workflow_details', { workflowId: id })).workflow; if (!d.isArchived) existants = d.nodes.map((k) => k.name); } catch (e) { if (e.code === 401 || !/not found|introuvable|archiv/i.test(e.message)) throw e; }
   }
   if (!existants) {
-    const r = await appeler('create_workflow_from_code', { code: amorce(w.nom), name: w.nom, projectId: projet, folderId: dossier, description, versionName: 'Création' });
+    const r = await appeler('create_workflow_from_code', { code: amorce(w.nom), name: w.nom, projectId: projet, ...(dossier ? { folderId: dossier } : {}), description, versionName: 'Création' });
     id = r.workflowId || r.id; retenir(id); existants = ['Provisoire'];
   }
   const ops = operations(w, existants);
@@ -40,7 +43,7 @@ async function installer(appeler, w, { id, projet, dossier, description, retenir
 }
 
 async function accesDisponibles(app, appeler) {
-  const types = new Set(app.processus.flatMap((p) => p.noeuds.map((n) => n.type)));
+  const types = new Set(app.processus.flatMap((p) => p.noeuds.map((n) => (n.prevenir ? 'email' : n.type))));
   const acces = {};
   for (const [noeud, type, quoi] of [['email', 'smtp', T`l’envoi d’e-mails (SMTP)`]]) {
     if (!types.has(noeud)) continue;
@@ -52,11 +55,11 @@ async function accesDisponibles(app, appeler) {
 }
 
 // « n » garde les identifiants n8n de l'application. Il est complété au fil de l'eau, pour qu'une publication interrompue reprenne sans doublon.
-async function publier(app, n, { appeler, cle, ia }) {
+async function publier(app, n, { appeler, cle, ia, destinataires, lien }) {
   const pb = verifier(app);
   if (pb.length) throw new Error(T`${pb[0].ou} : ${pb[0].quoi}`);
   const acces = await accesDisponibles(app, appeler);
-  const plan = compiler(app, { cle, acces, ia: avecIA(app) ? await ia(app) : null });
+  const plan = compiler(app, { cle, acces, destinataires, lien, ia: avecIA(app) ? await ia(app) : null });
 
   const { projet, dossier } = await dossierStudio(appeler, n.dossier); n.dossier = dossier;
 

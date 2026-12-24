@@ -14,7 +14,7 @@ const REGLE = objet({
   ...Object.fromEntries(['alors', 'sinon'].map((k) => [k, liste(objet({ type: choix('afficher', 'masquer', 'obligatoire', 'facultatif', 'verrouiller', 'remplir', 'message', 'confirmer', 'arreter', 'naviguer'), cible: chaine, valeur: chaine, depuis: chaine, texte: chaine, ecran: chaine }, ['type']))])),
 }, ['id', 'nom', 'quand', 'logique', 'si', 'alors', 'sinon']);
 const NOEUD = objet({
-  id: chaine, type: choix('depart', 'tache', 'condition', 'statut', 'modifier', 'journal', 'email', 'http', 'attente', 'ia'), titre: chaine, role: chaine, champ: chaine,
+  id: chaine, type: choix('depart', 'tache', 'condition', 'statut', 'modifier', 'journal', 'email', 'http', 'attente', 'ia'), titre: chaine, role: chaine, autres: liste(chaine), accord: choix('tous', 'un'), delai: { type: 'number' }, relances: { type: 'number' }, remplacant: chaine, prevenir: { type: 'boolean' }, champ: chaine,
   operateur: choix('egal', 'different', 'superieur', 'inferieur', 'contient', 'vide', 'rempli'), valeur: chaine, message: chaine, expediteur: chaine, a: chaine, objet: chaine,
   methode: chaine, url: chaine, duree: { type: 'number' }, unite: choix('minutes', 'hours', 'days'), consigne: chaine, champs: liste(chaine), documents: { type: 'boolean' }, tables: liste(chaine),
 }, ['id', 'type']);
@@ -45,7 +45,7 @@ Identifiants : minuscules, chiffres et _ seulement, 30 caractères au plus, comm
   afficher, masquer, obligatoire, facultatif et verrouiller suivent la condition et s'annulent seuls quand elle n'est plus vraie : n'écris pas la règle inverse. Un champ visé par afficher est masqué le reste du temps.
   Exemple : si montant dépasse 10000, afficher la justification et la rendre obligatoire : {"id":"r1","nom":"","quand":{"type":"change","element":"f1.montant"},"logique":"toutes","si":[{"sujet":"f1.montant","operateur":"superieur","valeur":"10000","autre":""}],"alors":[{"type":"afficher","cible":"f1.justification"},{"type":"obligatoire","cible":"f1.justification"}],"sinon":[]}
 - processus : ce qui se passe après l'envoi d'un formulaire. Un graphe sans boucle, avec un seul nœud « depart ». Types :
-  tache (titre, role) : une personne accepte ou refuse, sorties approuvee et refusee ;
+  tache (titre, role) : une personne accepte ou refuse, sorties approuvee et refusee. Facultatif, seulement si la demande en parle : autres = profils interrogés en même temps, avec accord « tous » (chacun doit accepter) ou « un » (un seul accord suffit) ; delai et unite (minutes, hours ou days) = échéance, 0 pour aucune ; relances = nombre de rappels ; remplacant = profil qui prend la suite sans réponse ; prevenir = true pour écrire aux personnes, avec expediteur ;
   condition (champ, operateur, valeur) : sorties oui et non. Pour un champ ouinon, la valeur est « oui » ou « non » ;
   statut (valeur) ; modifier (champ, valeur) ; journal (message, visible dans le suivi) ; attente (duree, unite) ;
   email (expediteur, a, objet, message) ; http (methode, url, champ facultatif où garder la réponse) .

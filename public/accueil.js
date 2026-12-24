@@ -16,7 +16,7 @@ function tuile(a) {
   const app = { ...a.apercu, processus: [] }, e = { role: app.roles[0], ecran: app.ecrans[0].id, donnees: donneesExemple(app) };
   return `<li class="tuile" style="--teinte:${esc(a.couleur)}"><div class="vue ${app.format === 'mobile' ? 'mobile' : 'web'}" inert aria-hidden="true"><div class="mini"><div>${dessiner(app, e)}</div></div></div>
     <h3><a href="#${esc(a.id)}">${esc(a.nom)}</a></h3>${a.description ? `<p>${esc(a.description)}</p>` : ''}
-    <div class="pied"><span class="mode-${a.publiee ? a.mode : 'brouillon'}">${a.publiee ? MODES[a.mode] : T`Brouillon`}</span>${a.branches ? `<a href="#/versions/${esc(a.id)}">${a.branches === 1 ? T`1 autre branche` : T`${a.branches} autres branches`}</a>` : ''}${a.publiee ? `<a href="/app/${esc(a.id)}" target="_blank" rel="noopener">${T`Ouvrir`}</a>` : ''}<a href="#/utilisateurs/${esc(a.id)}">${T`Utilisateurs`}</a></div></li>`;
+    <div class="pied"><span class="mode-${a.publiee ? a.mode : 'brouillon'}">${a.publiee ? MODES[a.mode] : T`Brouillon`}</span>${a.branches ? `<a href="#/versions/${esc(a.id)}">${a.branches === 1 ? T`1 autre branche` : T`${a.branches} autres branches`}</a>` : ''}${a.publiee ? `<a href="/app/${esc(a.id)}" target="_blank" rel="noopener">${T`Ouvrir`}</a>` : ''}${a.publiee ? `<a href="#/suivi/${esc(a.id)}">${T`Suivi`}</a>` : ''}<a href="#/utilisateurs/${esc(a.id)}">${T`Utilisateurs`}</a></div></li>`;
 }
 
 export const rayon = (g) => `<section class="rayon"><h2>${T`Vos applications`}</h2>${g.apps.length ? `<ul class="tuiles">${g.apps.map(tuile).join('')}</ul>` : `<p>${T`Aucune pour le moment. Décrivez la première ci-dessus, ou prenez un exemple.`}</p>`}</section>`;

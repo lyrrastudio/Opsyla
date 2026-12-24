@@ -7,7 +7,7 @@ const { lireClasseur } = require('./classeur');
 const { etatRegles, envoiInterdit, remplacer } = require('../public/regles.js');
 const { sessions, frein, reconnaitre, compteN8n } = require('./acces'), { modeleVisible, donneesVisibles, contientFichier } = require('./visible');
 
-const PORT = Number(process.env.PORT || 8090), N8N_PROPOSE = process.env.N8N_URL || 'http://localhost:5678';
+const PORT = Number(process.env.PORT || 8090), PUBLIQUE = String(process.env.ADRESSE_PUBLIQUE || `http://localhost:${PORT}`).replace(/\/+$/, ''), N8N_PROPOSE = process.env.N8N_URL || 'http://localhost:5678';
 const DONNEES = process.env.DOSSIER_DONNEES || path.join(__dirname, '..', 'donnees'), APPS = path.join(DONNEES, 'apps'), PUBLIC = path.join(__dirname, '..', 'public');
 const FICHIERS = path.join(DONNEES, 'fichiers');
 fs.mkdirSync(APPS, { recursive: true });
@@ -84,8 +84,8 @@ function entrer(p, q, provisoirePermis) {
   return { f, racine, compte: u, roles };
 }
 async function donneesDe(f) {
-  const { taches__: taches, journal__: journal, ia__: usages = [], ...tables } = (await webhook(f, 'lire__')).tables;
-  return { tables, taches, journal, usages };
+  const { taches__: taches, journal__: journal, passages__: passages, ia__: usages = [], ...tables } = (await webhook(f, 'lire__')).tables;
+  return { tables, taches, journal, passages, usages };
 }
 // Un document est reconnu à ses premiers octets, pas au nom ou au type annoncés par le navigateur.
 const SIGNATURES = [['application/pdf', 'pdf', /^%PDF-/], ['image/png', 'png', /^\x89PNG\r\n/], ['image/jpeg', 'jpg', /^\xff\xd8\xff/], ['image/webp', 'webp', /^RIFF[\s\S]{4}WEBP/]];
@@ -124,6 +124,7 @@ async function mesurer(f) {
   return { publiee: true, dossiers: Object.values(parMois).reduce((a, b) => a + b, 0), mois: Object.entries(parMois).sort(), appels: d.usages.length, cout: d.usages.reduce((s, u) => s + (Number(u.cout) || 0), 0), coutDuMois: d.usages.filter((u) => u.mois === ce).reduce((s, u) => s + (Number(u.cout) || 0), 0) };
 }
 const enTraitement = new Set();
+const suivi = require('./suivi')({ Erreur, lire, modeDe, ailleurs, donneesDe, noms: (r) => comptes.noms(r), adresse: N8N });
 const grille = require('./grille')({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, noms: (r) => comptes.noms(r), document, ranger, enTraitement, appeler: (...a) => mcp.appeler(...a) });
 
 function resumeListe(f, _, toutes) {
@@ -227,6 +228,7 @@ const routes = {
   'GET /api/apps/:id/donnees': (p, _, q) => grille.montrer(p.id, q),
   'POST /api/apps/:id/donnees/:table': (p, c, q) => grille.modifier(p.id, p.table, c, q),
   'POST /api/lire-tableau': (_, c) => { try { return lireClasseur(c); } catch (e) { if (e instanceof Illisible) throw new Erreur(400, e.message); throw e; } },
+  'GET /api/apps/:id/suivi': (p, _, q) => suivi(p.id, q),
   'GET /api/apps/:id/mesures': (p) => mesurer(lire(p.id)),
   'GET /api/voix': async () => ({ voix: await voix.voix().catch(() => []) }),
   'POST /api/voix': (_, c) => voix.clip(c).catch(lisible(400)),
@@ -235,7 +237,7 @@ const routes = {
     enTraitement.add(p.id);
     const app = f.brouillon, n8n = f.n8n && !ailleurs(f) ? f.n8n : { workflows: {} }; n8n.adresse = adresse;
     const memoriser = (x) => { const g = lire(p.id); g.n8n = n8n; Object.assign(g, x); ecrire(g); return g; };
-    try { const commit = await git.tracer(p.id); await publier(git.pourPublier(f), n8n, { appeler: mcp.appeler, cle: f.cle, ia: ia.pour }); const g = memoriser({ publie: app, iaPubliee: signature(app), publieLe: new Date().toISOString(), publieReel: reelDe(f), publieCommit: commit });
+    try { const commit = await git.tracer(p.id); await publier(git.pourPublier(f), n8n, { appeler: mcp.appeler, cle: f.cle, ia: ia.pour, destinataires: comptes.destinataires(f.racine || p.id), lien: `${PUBLIQUE}/app/${p.id}` }); const g = memoriser({ publie: app, iaPubliee: signature(app), publieLe: new Date().toISOString(), publieReel: reelDe(f), publieCommit: commit });
       return { ...vue(g), exclus: modeDe(g) === 'test' ? [] : comptes.liste(g.racine || p.id).filter((u) => u.actif && !u.roles.some((r) => app.roles.includes(r))).map((u) => u.nom) }; }
     catch (e) { memoriser({}); throw new Erreur(e.code === 401 ? 428 : 502, e.message === 'fetch failed' ? T`n8n ne répond pas. Vérifiez qu’il est démarré.` : e.message); }
     finally { enTraitement.delete(p.id); }
@@ -260,9 +262,9 @@ const routes = {
   },
   'POST /app/:id/api/deconnexion': (p, _, q) => { sess.fermer(q.req, q.res, `app_${p.id}`, `/app/${p.id}`); return {}; },
   'GET /app/:id/api/donnees': async (p, _, q) => {
-    const { f, racine, compte, roles } = entrer(p, q), { usages, ...tout } = await donneesDe(f), d = compte ? donneesVisibles(f.publie, tout, roles, compte.identifiant) : tout;
+    const { f, racine, compte, roles } = entrer(p, q), { usages, passages, ...tout } = await donneesDe(f), d = compte ? donneesVisibles(f.publie, tout, roles, compte.identifiant) : tout;
     const cites = new Set([...Object.values(d.tables).flat().map((l) => l.auteur), ...d.journal.map((j) => j.acteur)]), noms = Object.fromEntries(Object.entries(comptes.noms(racine)).filter(([k]) => cites.has(k)));
-    return { ...d, noms, taches: d.taches.map(({ adresse_reprise, ...t }) => t) };
+    return { ...d, noms, taches: d.taches.map(({ adresse_reprise, etape, ...t }) => t) };
   },
   'POST /app/:id/api/envoyer': async (p, c, q) => {
     const { f, compte, roles } = entrer(p, q), role = roleDe(f, c.role, roles);
@@ -274,8 +276,10 @@ const routes = {
     const documents = {}, donnees = controler(f.publie, b, c.donnees, tables, documents, regles);
     for (const [k, d] of Object.entries(documents)) donnees[k] = ranger(f.publie.id, d);
     // Le contenu des documents ne part vers n8n que si un agent du processus doit les lire.
-    const lus = f.publie.processus.find((x) => x.id === b.processus)?.noeuds.some((n) => n.type === 'ia' && n.documents);
-    return { id: (await webhook(f, b.processus || cleDirecte(b.table), { donnees, auteur: compte?.identifiant || role, ...(lus ? { fichiers: Object.fromEntries(Object.entries(documents).map(([k, { nom, type, contenu }]) => [k, { nom, type, contenu }])) } : {}) })).id };
+    const etapes = f.publie.processus.find((x) => x.id === b.processus)?.noeuds || [], lus = etapes.some((n) => n.type === 'ia' && n.documents);
+    // Les adresses à prévenir sont celles du moment, pas celles de la publication.
+    const prevenus = etapes.some((n) => n.prevenir) ? { destinataires: comptes.destinataires(f.racine || p.id) } : {};
+    return { id: (await webhook(f, b.processus || cleDirecte(b.table), { donnees, auteur: compte?.identifiant || role, ...prevenus, ...(lus ? { fichiers: Object.fromEntries(Object.entries(documents).map(([k, { nom, type, contenu }]) => [k, { nom, type, contenu }])) } : {}) })).id };
   },
   'POST /app/:id/api/decider': async (p, c, q) => {
     const { f, compte, roles } = entrer(p, q), role = roleDe(f, c.role, roles), cle = `${p.id}/${Number(c.tache)}`;
@@ -287,7 +291,8 @@ const routes = {
       if (!t || t.statut !== 'a_traiter') throw new Erreur(409, T`Cette tâche a déjà été traitée.`);
       if (t.role !== role) throw new Erreur(403, T`Cette tâche est attribuée à un autre profil.`);
       const u = new URL(t.adresse_reprise), base = new URL(adresse); u.protocol = base.protocol; u.host = base.host;
-      const r = await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ decision: c.decision, commentaire: String(c.commentaire || '').slice(0, 1000), par: compte?.identifiant || role }), signal: AbortSignal.timeout(20000) }).catch(() => null);
+      // Deux réponses au même instant pour un même dossier : n8n termine la première, la seconde réessaie.
+      let r = null; for (let essai = 0; essai < 6 && !r?.ok; essai++) { if (essai) { if (!t.etape || !r) break; await new Promise((s) => setTimeout(s, 600)); } r = await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tache: t.id, decision: c.decision, commentaire: String(c.commentaire || '').slice(0, 1000), par: compte?.identifiant || role }), signal: AbortSignal.timeout(20000) }).catch(() => null); }
       if (!r?.ok) throw new Erreur(502, T`n8n n’a pas pu reprendre ce processus. Consultez l’onglet Exécutions de n8n.`);
       fait = true; return {};
     } finally { if (fait) setTimeout(() => enTraitement.delete(cle), 3000); else enTraitement.delete(cle); } // laisse à n8n le temps de noter la décision

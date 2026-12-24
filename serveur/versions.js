@@ -124,7 +124,7 @@ module.exports = function versions({ dossier, Erreur, lire, ecrire, existe, fich
   // Hors production, les e-mails et les appels web ne partent pas : ils sont notés dans le suivi.
   function pourPublier(f) {
     if (!f.racine) return f.brouillon; const W = traduire(f.brouillon.langue), app = structuredClone(f.brouillon); app.nom = `${app.nom} [${f.branche}]`.slice(0, 90);
-    if (!reelDe(f)) for (const p of app.processus) p.noeuds = p.noeuds.map((n) => (n.type === 'email' ? { id: n.id, x: n.x, y: n.y, type: 'journal', message: W`E-mail non envoyé (environnement de test), pour ${n.a} : ${n.objet}` } : n.type === 'http' ? { id: n.id, x: n.x, y: n.y, type: 'journal', message: W`Appel web non effectué (environnement de test) : ${n.methode} ${n.url}` } : n));
+    if (!reelDe(f)) for (const p of app.processus) p.noeuds = p.noeuds.map((n) => (n.prevenir ? { ...n, prevenir: undefined, expediteur: undefined } : n.type === 'email' ? { id: n.id, x: n.x, y: n.y, type: 'journal', message: W`E-mail non envoyé (environnement de test), pour ${n.a} : ${n.objet}` } : n.type === 'http' ? { id: n.id, x: n.x, y: n.y, type: 'journal', message: W`Appel web non effectué (environnement de test) : ${n.methode} ${n.url}` } : n));
     return app;
   }
   const seul = (fn) => (id, ...a) => chacunSonTour(racineDe(lire(id)), () => fn(id, ...a));

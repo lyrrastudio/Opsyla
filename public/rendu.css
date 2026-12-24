@@ -98,3 +98,8 @@ body.publiee:has(> .bandeau-test) { grid-template-rows: auto minmax(0, 1fr); }
 body.publiee > div { height: 100%; box-sizing: border-box; width: 100%; min-height: 0; }
 body.publiee > div.etroit { max-width: 34rem; margin: 0 auto; }
 body.publiee > div > p { padding: 3rem 1.5rem; font: 1rem/1.5 "Avenir Next", "Segoe UI", sans-serif; }
+
+/* Échéance d'une décision */
+.a-limite { margin: .15rem 0 0; font-size: .9em; opacity: .85; }
+.a-limite.passee { font-weight: 600; opacity: 1; }
+.a-limite.passee::before { content: ''; display: inline-block; width: .55em; height: .55em; margin-right: .45em; border-radius: 50%; background: #d2453b; }

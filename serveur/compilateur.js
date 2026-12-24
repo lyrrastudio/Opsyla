@@ -10,7 +10,8 @@ const avecIA = (app) => app.processus.some((p) => p.noeuds.some((n) => n.type ==
 
 const tables = (app) => [
   ...app.tables.map((t) => ({ name: nomTable(app, t.id), columns: [...t.champs.map((c) => ({ name: c.id, type: typeDe(c) })), ...cols({ statut: S, auteur: S })] })),
-  { name: nomTable(app, 'taches__'), columns: cols({ dossier_id: 'number', source: S, processus: S, titre: S, role: S, statut: S, commentaire: S, traite_par: S, adresse_reprise: S }) },
+  { name: nomTable(app, 'taches__'), columns: cols({ dossier_id: 'number', source: S, processus: S, titre: S, role: S, statut: S, commentaire: S, traite_par: S, adresse_reprise: S, etape: S, echeance: S, relances: 'number' }) },
+  { name: nomTable(app, 'passages__'), columns: cols({ dossier_id: 'number', source: S, processus: S, execution: S, etat: S, etape: S, message: S }) },
   { name: nomTable(app, 'journal__'), columns: cols({ dossier_id: 'number', source: S, acteur: S, action: S, detail: S }) },
   ...(avecIA(app) ? [{ name: nomTable(app, 'ia__'), columns: cols({ dossier_id: 'number', processus: S, fournisseur: S, modele: S, entree: 'number', sortie: 'number', cout: 'number', mois: S, resultat: S }) }] : []),
 ];
@@ -63,7 +64,8 @@ function processus(app, p, ctx) {
     while (noms.has(name)) name = `${b} (${i++})`;
     noms.add(name); noeuds.push({ name, position: [0, Math.round(y)], ...def }); return name;
   };
-  const lier = (source, target, sourceIndex = 0) => liens.push({ source, target, sourceIndex });
+  // « retour » : lien qui remonte (relances, plusieurs réponses attendues). Il ne compte pas dans la mise en page.
+  const lier = (source, target, sourceIndex = 0, retour = false) => liens.push({ source, target, sourceIndex, ...(retour ? { retour } : {}) });
   const idDossier = ref(DOSSIER, 'id');
   const journal = (acteur, action, detail) => table('insert', nomJournal, { columns: colonnes({ dossier_id: expr(idDossier), source: t.id, acteur: expr(acteur), action: expr(action), detail: expr(detail) }, types) });
 
@@ -72,7 +74,13 @@ function processus(app, p, ctx) {
   const valeurs = Object.fromEntries(t.champs.map((c) => [c.id, expr(`$json.body.donnees.${c.id} ?? null`)]));
   const enr = poser(DOSSIER, 0, table('insert', nomT, { columns: colonnes({ ...valeurs, statut: p.direct ? T`Enregistré` : T`Nouveau`, auteur: expr("$json.body.auteur || ''") }, types) }));
   const acc = poser(T`Accuser réception`, 0, repondre('JSON.stringify({ ok: true, id: $json.id })'));
-  lier(recu, enr); lier(enr, acc); groupes.push({ name: T`Départ`, nodeNames: [enr, acc] });
+  lier(recu, enr); lier(enr, acc);
+  // Chaque passage est noté. Si une étape échoue, n8n lance lui-même la branche du bas, qui dit laquelle et pourquoi.
+  const nomPassages = nomTable(app, 'passages__'), dep = p.noeuds.find((n) => n.type === 'depart'), bas = Math.max(...p.noeuds.map((n) => (n.y - dep.y) * 1.6)) + 600;
+  const debut = poser(T`Noter le passage`, 0, table('insert', nomPassages, { columns: colonnes({ dossier_id: expr(idDossier), source: t.id, processus: p.nom, execution: expr('String($execution.id)'), etat: '', etape: '', message: '' }, types) })); lier(acc, debut);
+  const echec = poser(T`Une étape a échoué`, bas, { type: 'n8n-nodes-base.errorTrigger', typeVersion: 1, parameters: {} });
+  lier(echec, poser(T`Noter l’échec`, bas, table('update', nomPassages, { matchType: 'allConditions', filters: { conditions: [{ keyName: 'execution', condition: 'eq', keyValue: expr("String($json.execution?.id || '')") }] }, columns: colonnes({ etat: 'echec', etape: expr("String($json.execution?.lastNodeExecuted || '')"), message: expr("String($json.execution?.error?.message || '').slice(0, 500)") }) })));
+  groupes.push({ name: T`Départ`, nodeNames: [enr, acc, debut] });
 
   // Une étape qui lit le dossier après une modification le relit d'abord, sinon elle verrait les valeurs de départ.
   const parId = Object.fromEntries(p.noeuds.map((n) => [n.id, n])), depart = p.noeuds.find((n) => n.type === 'depart');
@@ -80,7 +88,7 @@ function processus(app, p, ctx) {
   const modifie = (n) => ['statut', 'modifier'].includes(n.type) || (n.type === 'ia' && n.champs.length) || (n.type === 'http' && n.champ);
   const lit = (n) => ['condition', 'http', 'ia'].includes(n.type) || [n.titre, n.valeur, n.message, n.a, n.objet].some((s) => /\{\{/.test(s || ''));
 
-  const ports = { [depart.id]: { sorties: { suite: [acc, 0] } } };
+  const ports = { [depart.id]: { sorties: { suite: [debut, 0] } } };
   for (const n of p.noeuds) {
     const avant = amont(n.id); if (n === depart || !avant.has(depart.id)) continue;
     let source = DOSSIER, entree = null, dernier = null;
@@ -90,7 +98,10 @@ function processus(app, p, ctx) {
     if (lit(n) && [...avant].some((id) => modifie(parId[id]))) source = chainer(T`Relire le dossier`, table('get', nomT, { ...filtreId(idDossier), returnAll: false, limit: 1 }));
     const c = (s) => concat(s, source);
 
-    if (n.type === 'tache') {
+    if (n.type === 'tache' && (n.delai || n.autres || n.prevenir)) {
+      const issue = tacheSuivie({ T, n, t, p, c, ctx, chainer, poser: (nom, dy, def) => { const r = poser(nom, y + dy, def); etape.push(r); return r; }, lier, types, nomTaches, nomJournal, idDossier, recu, journal });
+      sorties.approuvee = [issue, 0]; sorties.refusee = [issue, 1];
+    } else if (n.type === 'tache') {
       const cree = chainer(T`Tâche humaine : ${n.titre}`, table('insert', nomTaches, { columns: colonnes({
         dossier_id: expr(idDossier), source: t.id, processus: p.nom, titre: expr(c(n.titre)), role: n.role, statut: 'a_traiter', commentaire: '', traite_par: '', adresse_reprise: expr('$execution.resumeUrl'),
       }, types) }));
@@ -142,12 +153,63 @@ function processus(app, p, ctx) {
   return { cle: p.id, nom: `${app.nom} - ${p.nom}`, noeuds, liens, groupes };
 }
 
+// Tâche avec échéance, relances, remplaçant, e-mail ou plusieurs réponses attendues. Une ligne par profil à qui l'on demande,
+// puis une seule attente, reprise à chaque réponse et à chaque échéance, jusqu'à ce que la décision soit acquise.
+function tacheSuivie({ T, n, t, p, c, ctx, chainer, poser, lier, types, nomTaches, nomJournal, idDossier, recu, journal }) {
+  const etape = expr(`$execution.id + ${js(`/${n.id}`)}`), roles = [n.role, ...(n.autres || [])], str = JSON.stringify;
+  const deCetteEtape = (...plus) => ({ matchType: 'allConditions', filters: { conditions: [{ keyName: 'etape', condition: 'eq', keyValue: etape }, ...plus] } });
+  const suite = n.delai ? `$now.plus({ ${n.unite}: ${n.delai} }).toUTC().toISO()` : "''";
+  // Un e-mail refusé par le serveur n'arrête pas le dossier : le suivi le dit, et la tâche reste visible dans l'application.
+  const avertir = (suffixe, objet, suivant, lignes) => {
+    const qui = suivant(T`Personnes à prévenir${suffixe}`, code(`const recus = $('${recu}').first().json.body?.destinataires || ${str(ctx.destinataires || {})};\nreturn ${lignes ? `$('${lignes}').all()` : '$input.all()'}.map((l) => ({ json: { titre: l.json.titre, role: l.json.role, a: (recus[l.json.role] || []).join(', ') } }));`));
+    const texte = `${js(T`Une décision vous attend :`)} + ' ' + $json.titre${ctx.lien ? ` + ${js(`\n\n${ctx.lien}`)}` : ''}`, ligne = `$('${qui}').all()[$itemIndex].json`;
+    suivant(T`Prévenir par e-mail${suffixe}`, { type: 'n8n-nodes-base.emailSend', typeVersion: 2.1, credentials: { smtp: ctx.acces.smtp }, settings: { onError: 'continueRegularOutput' },
+      parameters: { resource: 'email', operation: 'send', fromEmail: n.expediteur, toEmail: expr('$json.a'), subject: expr(`${js(objet)} + $json.titre`), emailFormat: 'text', text: expr(texte), options: { appendAttribution: false } } });
+    return suivant(T`Noter l’envoi${suffixe}`, journal(js(T`Processus`), `${ligne}.role + (!${ligne}.a ? ${js(T` : aucune adresse e-mail à prévenir`)} : $json.error ? ${js(T` : l’e-mail n’a pas pu partir`)} : ${js(T` : prévenu par e-mail`)})`, "''"));
+  };
+
+  chainer(T`À qui demander`, code(`return ${str(roles)}.map((role) => ({ json: { role } }));`));
+  chainer(T`Tâche humaine : ${n.titre}`, table('insert', nomTaches, { columns: colonnes({
+    dossier_id: expr(idDossier), source: t.id, processus: p.nom, titre: expr(c(n.titre)), role: expr('$json.role'), statut: 'a_traiter', commentaire: '', traite_par: '', adresse_reprise: expr('$execution.resumeUrl'), etape, echeance: expr(suite), relances: expr('0'),
+  }, { ...types, relances: 'number' }) }));
+  if (n.prevenir) avertir('', T`À décider : `, chainer);
+  const etat = chainer(T`Réponses reçues`, { ...table('get', nomTaches, { ...deCetteEtape(), returnAll: true }), settings: { executeOnce: true } }), acquis = n.accord === 'un' ? 'oui > 0' : 'non > 0';
+  const point = chainer(T`Faire le point`, code(`const l = $input.all().map((i) => i.json), nb = (s) => l.filter((x) => x.statut === s).length, oui = nb('approuvee'), non = nb('refusee'), reste = l.filter((x) => x.statut === 'a_traiter');
+return [{ json: { fini: !reste.length || ${acquis}, accord: ${n.accord === 'un' ? 'oui > 0' : 'non === 0'}, prochaine: reste.map((x) => x.echeance).filter(Boolean).sort()[0] || '2099-01-01T00:00:00.000Z' } }];`));
+  const fini = chainer(T`Décision acquise ?`, vrai('$json.fini'));
+
+  // En attente : une réponse, ou l'échéance.
+  let attente = poser(T`Attendre la décision`, 200, attendre({ resume: 'webhook', httpMethod: 'POST', responseMode: 'onReceived', ...(n.delai ? { limitWaitTime: true, limitType: 'atSpecifiedTime', maxDateAndTime: expr('$json.prochaine') } : {}), options: {} })); lier(fini, attente, 1);
+  if (n.delai) { const si = poser(T`Réponse reçue ?`, 200, vrai('Boolean($json.body)')); lier(attente, si); attente = si; }
+  const branche = (de, port, dy) => { let d = de, i = port; const suivant = (nom, def) => { const r = poser(nom, dy, def); lier(d, r, i); d = r; i = 0; return r; }; suivant.fin = () => lier(d, etat, 0, true); return suivant; };
+  const reponse = branche(attente, 0, 200);
+  reponse(T`Enregistrer la décision`, table('update', nomTaches, { ...deCetteEtape({ keyName: 'id', condition: 'eq', keyValue: expr('Number($json.body.tache)') }), columns: colonnes({ statut: expr("String($json.body.decision || '')"), commentaire: expr("String($json.body.commentaire || '')"), traite_par: expr("String($json.body.par || '')") }) }));
+  reponse(T`Noter la décision`, journal('$json.traite_par', `$json.titre + ($json.statut === 'approuvee' ? ${js(T` : accord`)} : ${js(T` : refus`)})`, '$json.commentaire')); reponse.fin();
+  if (n.delai) {
+    const retard = branche(attente, 1, 400);
+    const du = retard(T`Échéance dépassée`, code(`const suite = ${suite}, limite = new Date(Date.now() + 60000).toISOString(), l = $('${etat}').all().map((i) => i.json).filter((x) => x.statut === 'a_traiter' && x.echeance), dus = l.filter((x) => x.echeance <= limite), remplacant = ${str(n.remplacant || '')};
+return (dus.length ? dus : l).map((x) => {
+  const n = Number(x.relances) || 0, r = { id: x.id, titre: x.titre, role: x.role, relances: n, echeance: suite };
+  if (n < ${n.relances || 0}) return { json: { ...r, relances: n + 1, action: x.role + ${str(T` : relance`)} } };
+  if (remplacant && x.role !== remplacant) return { json: { ...r, role: remplacant, relances: 0, action: ${str(T`Sans réponse, la tâche passe à : `)} + remplacant } };
+  return { json: { ...r, echeance: '', action: x.role + ${str(T` : toujours sans réponse, plus de relance prévue`)} } };
+});`));
+    retard(T`Mettre la tâche à jour`, table('update', nomTaches, { ...filtreId('$json.id'), columns: colonnes({ role: expr('$json.role'), relances: expr('$json.relances'), echeance: expr('$json.echeance') }, { relances: 'number' }) }));
+    retard(T`Noter la relance`, journal(js(T`Processus`), `$('${du}').all()[$itemIndex].json.action`, "''"));
+    if (n.prevenir) avertir(T` (relance)`, T`Rappel, à décider : `, retard, du);
+    retard.fin();
+  }
+  // Les réponses devenues inutiles sont retirées des listes.
+  if (n.autres) chainer(T`Retirer les tâches restantes`, { ...table('update', nomTaches, { ...deCetteEtape({ keyName: 'statut', condition: 'eq', keyValue: 'a_traiter' }), columns: colonnes({ statut: 'sans_objet' }) }), settings: { alwaysOutputData: true, executeOnce: true } });
+  return chainer(T`Accord ?`, vrai(`$('${point}').first().json.accord`));
+}
+
 // Colonne = plus long chemin depuis le départ. Deux nœuds ne se recouvrent jamais.
 function ranger(noeuds, liens) {
   const rang = Object.fromEntries(noeuds.map((n) => [n.name, 0])), pris = new Set();
   for (let bouge = true, tour = 0; bouge && tour < noeuds.length; tour++) {
     bouge = false;
-    for (const l of liens) if (rang[l.target] <= rang[l.source]) { rang[l.target] = rang[l.source] + 1; bouge = true; }
+    for (const l of liens) if (!l.retour && rang[l.target] <= rang[l.source]) { rang[l.target] = rang[l.source] + 1; bouge = true; }
   }
   for (const n of noeuds) {
     const col = rang[n.name], place = (y) => `${col}|${Math.round(y / 200)}`; let y = n.position[1];
@@ -160,7 +222,7 @@ function ranger(noeuds, liens) {
 function lecture(app, ctx) {
   const T = traduire(app.langue);
   const noeuds = [{ name: T`Lecture demandée`, position: [0, 0], ...webhook(`studio/${app.id}/lire__`, ctx.cle) }], morceaux = [];
-  for (const id of [...app.tables.map((t) => t.id), 'taches__', 'journal__', ...(avecIA(app) ? ['ia__'] : [])]) {
+  for (const id of [...app.tables.map((t) => t.id), 'taches__', 'journal__', 'passages__', ...(avecIA(app) ? ['ia__'] : [])]) {
     const name = T`Lire ${id}`;
     noeuds.push({ name, position: [noeuds.length * PAS, 0], ...table('get', nomTable(app, id), { returnAll: true }), settings: { alwaysOutputData: true, executeOnce: true } });
     morceaux.push(`${id}: $('${name}').all().map(i => i.json).filter(r => r.id)`);

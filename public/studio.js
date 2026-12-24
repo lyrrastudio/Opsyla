@@ -7,6 +7,7 @@ import { T, LANGUE, $, api, dire, racine, dialogue, changerLangue, menuLangue, s
 import { LANGUES } from './langue.js';
 import { entete, pageIA, pageOutils, rapportGain, telechargerGain, occuper, quitter } from './pages.js';
 import { pageVersions } from './versions.js';
+import { pageSuivi } from './suivi.js';
 import { panneauUtilisateurs } from './utilisateurs.js';
 import { pageAccueil, rayon } from './accueil.js';
 import { pageImporter } from './importer.js';
@@ -140,7 +141,7 @@ function etatHaut() {
   const etat = occupe || (f.echec ? T`Non enregistré` : f.sale || enCours ? T`Enregistrement…` : f.aJour ? T`Publiée, à jour` : f.publieLe ? T`Modifiée depuis la publication` : T`Brouillon enregistré`);
   const rond = (attrs, i, t) => `<button class="rond-b" ${attrs} title="${t}" aria-label="${t}">${ic(i)}</button>`;
   h.innerHTML = `<div class="cote"><a class="rond-b" href="#" title="${T`Applications`}" aria-label="${T`Applications`}">${ic('grille')}</a><div class="nom"><h1>${esc(app().nom)}</h1><span class="note${f.echec ? ' rouge' : f.aJour ? ' vert' : ''}" role="status">${esc(etat)}</span></div>
-    <label class="branche">${ic('branche')}<select data-branche aria-label="${T`Branche`}">${f.branches.map((b) => `<option value="${esc(b.id)}"${b.id === app().id ? ' selected' : ''}>${esc(b.nom)} (${MODES[b.mode].toLowerCase()})</option>`).join('')}</select></label><a class="rond-b" href="#/versions/${esc(app().id)}" title="${T`Versions`}" aria-label="${T`Versions`}">${ic('versions')}</a></div>
+    <label class="branche">${ic('branche')}<select data-branche aria-label="${T`Branche`}">${f.branches.map((b) => `<option value="${esc(b.id)}"${b.id === app().id ? ' selected' : ''}>${esc(b.nom)} (${MODES[b.mode].toLowerCase()})</option>`).join('')}</select></label><a class="rond-b" href="#/versions/${esc(app().id)}" title="${T`Versions`}" aria-label="${T`Versions`}">${ic('versions')}</a>${f.publieLe ? `<a class="rond-b" href="#/suivi/${esc(app().id)}" title="${T`Suivi des dossiers`}" aria-label="${T`Suivi des dossiers`}">${ic('liste')}</a>` : ''}</div>
     <div class="vues" role="group" aria-label="${T`Affichage`}">${[['ecran', T`Écran`], ['deux', T`Les deux`], ['processus', T`Processus`]].map(([k, t]) => `<button data-vue="${k}" aria-pressed="${vue === k && !['table', 'app'].includes(sel.quoi)}">${t}</button>`).join('')}</div>
     <div class="cote droit">${rond(`data-a="annuler"${passe.length ? '' : ' disabled'}`, 'annuler', T`Annuler`)}${rond(`data-a="retablir"${futur.length ? '' : ' disabled'}`, 'retablir', T`Rétablir`)}${f.publieLe ? `<a class="b" href="/app/${esc(app().id)}" target="_blank" rel="noopener">${T`Ouvrir`}${ic('ouvrir')}</a>` : ''}<button class="b fort" data-a="publier"${occupe ? ' disabled' : ''}>${T`Publier`}</button></div>`;
 }
@@ -245,7 +246,7 @@ function trajet(p, l) {
 const cleLien = (l) => `${l.de}|${l.sortie}|${l.vers}`;
 function resumer(n, t) {
   const c = t?.champs.find((x) => x.id === n.champ)?.nom || n.champ || '…';
-  return { depart: T`Un formulaire est envoyé`, tache: `${n.role || T`Personne`} : ${n.titre}`, condition: `${c} ${OPERATEURS[n.operateur]} ${['vide', 'rempli'].includes(n.operateur) ? '' : n.valeur || '…'}`, attente: `${n.duree} ${UNITES[n.unite]}`, statut: n.valeur, modifier: `${c} : ${n.valeur || '…'}`, journal: n.message || '…', email: n.a ? T`À ${n.a}` : T`Destinataire à choisir`, http: n.url || T`Adresse à saisir`, ia: n.consigne || T`Consigne à écrire` }[n.type];
+  return { depart: T`Un formulaire est envoyé`, tache: `${[n.role || T`Personne`, ...(n.autres || [])].join(', ')} : ${n.titre}`, condition: `${c} ${OPERATEURS[n.operateur]} ${['vide', 'rempli'].includes(n.operateur) ? '' : n.valeur || '…'}`, attente: `${n.duree} ${UNITES[n.unite]}`, statut: n.valeur, modifier: `${c} : ${n.valeur || '…'}`, journal: n.message || '…', email: n.a ? T`À ${n.a}` : T`Destinataire à choisir`, http: n.url || T`Adresse à saisir`, ia: n.consigne || T`Consigne à écrire` }[n.type];
 }
 let tire = null;
 // Le schéma d'un processus, à lire seulement : l'aperçu d'un import.
@@ -336,7 +337,7 @@ const ligne = (nom, o, k, aide, type = 'text') => r(nom, `<input type="${type}" 
 const zone = (nom, o, k, aide, n = 3) => r(nom, `<textarea rows="${n}" data-r="${lier(o, k)}">${esc(o[k])}</textarea>`, aide);
 const menu = (nom, o, k, opts, aide, apres) => r(nom, `<select data-r="${lier(o, k, apres || (() => {}))}">${options(opts[o[k]] !== undefined ? opts : { [o[k] || '']: o[k] ? T`À choisir de nouveau` : T`À choisir`, ...opts }, o[k])}</select>`, aide);
 const coche = (nom, o, k) => `<label class="coche"><input type="checkbox" data-r="${lier(o, k)}"${o[k] ? ' checked' : ''}>${nom}</label>`;
-const appartenir = (nom, o, k, v) => `<label class="coche"><input type="checkbox" data-r="${lier(o, k)}" data-dans="${esc(v)}"${o[k].includes(v) ? ' checked' : ''}>${esc(nom)}</label>`;
+const appartenir = (nom, o, k, v) => `<label class="coche"><input type="checkbox" data-r="${lier(o, k)}" data-dans="${esc(v)}"${o[k]?.includes(v) ? ' checked' : ''}>${esc(nom)}</label>`;
 const parNom = (l) => Object.fromEntries(l.map((x) => [x.id, x.nom]));
 const actions = (...a) => `<div class="actions">${a.filter(Boolean).map(([k, t, rouge]) => `<button class="b ${rouge ? 'danger' : ''}" data-geste="${k}">${t}</button>`).join('')}</div>`;
 const souci = (k, v) => f.problemes.filter((p) => p[k] === v).map((p) => `<p class="souci">${esc(p.quoi)}</p>`).join('');
@@ -444,12 +445,19 @@ function reglagesBloc(b, tables) {
   if (b.type === 'formulaire' && !champ) h += `<p class="aide">${T`Pour une règle sur un seul champ, cliquez dessus dans l’aperçu.`}</p>`;
   return h + actions(i > 0 && ['bloc-haut', T`Monter`], i < ecran().blocs.length - 1 && ['bloc-bas', T`Descendre`], ['oter-bloc', T`Supprimer`, 1]);
 }
+// Réglages facultatifs d'une tâche : plusieurs personnes, échéance, e-mail.
+function suiviTache(n) {
+  const autres = app().roles.filter((x) => x !== n.role), nb = (nom, k, aide) => ligne(nom, n, k, aide, 'number').replace('<input', `<input data-zero${k === 'delai' ? ' data-refaire' : ''} min="0"`);
+  return `${autres.length ? `<h3>${T`Demander aussi, en même temps`}</h3>${autres.map((x) => appartenir(x, n, 'autres', x)).join('')}${n.autres?.length ? menu(T`La demande est acceptée quand`, n, 'accord', { '': T`tous ont accepté`, un: T`un seul a accepté` }) : ''}` : ''}
+    <h3>${T`Échéance`}</h3>${nb(T`Répondre en`, 'delai', n.delai ? '' : T`0 : pas d’échéance.`)}${n.delai ? menu(T`Unité`, n, 'unite', UNITES) + nb(T`Nombre de relances`, 'relances', T`Une relance à chaque échéance dépassée.`) + menu(T`Sans réponse, confier à`, n, 'remplacant', { '': T`Personne d’autre`, ...Object.fromEntries(autres.map((x) => [x, x])) }) : ''}
+    <h3>${T`Prévenir`}</h3>${coche(T`Envoyer un e-mail aux personnes concernées`, n, 'prevenir')}${n.prevenir ? ligne(T`Expéditeur`, n, 'expediteur', T`Une adresse autorisée par le compte SMTP de n8n.`) : ''}<p class="aide">${n.prevenir ? T`Le message part aux comptes de ce profil dont l’identifiant est une adresse e-mail.` : T`La tâche est toujours signalée dans l’application.`}</p>`;
+}
 function reglagesNoeud(n, p) {
   const t = table(p.table), champs = parNom(t?.champs || []), textes = parNom((t?.champs || []).filter((c) => ['texte', 'long', 'choix'].includes(c.type))), jetons = (k) => `<div class="jetons" role="group" aria-label="${T`Insérer un champ`}">${(t?.champs || []).map((c) => `<button data-geste="inserer" data-cle="${k}" data-champ="${esc(c.id)}">${esc(c.nom)}</button>`).join('')}</div>`;
   const avecChamps = (html, k) => html.replace(/<\/div>$/, `${jetons(k)}</div>`);
   let h = `<h2>${NOEUDS[n.type][0]}</h2>${f.problemes.filter((q) => q.processus === p.id && q.noeud === n.id).map((q) => `<p class="souci">${esc(q.quoi)}</p>`).join('')}`;
   if (n.type === 'depart') h += `<p class="aide">${T`Le dossier est enregistré avec le statut « Nouveau », puis les étapes s’enchaînent.`}</p>`;
-  if (n.type === 'tache') h += avecChamps(zone(T`Ce qu’il faut décider`, n, 'titre', '', 2), 'titre') + menu(T`Attribuée au profil`, n, 'role', Object.fromEntries(app().roles.map((x) => [x, x])), T`Le processus attend sa réponse, sans limite de temps.`);
+  if (n.type === 'tache') h += avecChamps(zone(T`Ce qu’il faut décider`, n, 'titre', '', 2), 'titre') + menu(T`Attribuée au profil`, n, 'role', Object.fromEntries(app().roles.map((x) => [x, x])), n.delai ? '' : T`Le processus attend sa réponse, sans limite de temps.`) + suiviTache(n);
   if (n.type === 'condition') h += menu(T`Champ`, n, 'champ', { ...champs, statut: T`Statut` }) + menu(T`Comparaison`, n, 'operateur', OPERATEURS) + (['vide', 'rempli'].includes(n.operateur) ? '' : ligne(T`Valeur`, n, 'valeur', t?.champs.find((c) => c.id === n.champ)?.type === 'ouinon' ? T`Écrivez oui ou non.` : ''));
   if (n.type === 'attente') h += ligne(T`Durée`, n, 'duree', '', 'number') + menu(T`Unité`, n, 'unite', UNITES);
   if (n.type === 'statut') h += ligne(T`Nouveau statut`, n, 'valeur', T`Visible dans les listes et le suivi.`);
@@ -481,12 +489,12 @@ racine.addEventListener('change', (ev) => {
     reglages();
   } else if (el.dataset.profil !== undefined) {
     const i = Number(el.dataset.profil), v = el.value.trim(), avant = app().roles[i]; if (!v || app().roles.includes(v)) { el.value = avant; return; }
-    changer((a) => { a.roles[i] = v; for (const e of a.ecrans) { e.roles = e.roles.map((x) => (x === avant ? v : x)); for (const r of e.regles) for (const c of r.si) if (c.sujet === 'profil' && c.valeur === avant) c.valeur = v; } for (const p of a.processus) for (const n of p.noeuds) if (n.role === avant) n.role = v; if (essai.role === avant) essai.role = v; });
+    changer((a) => { a.roles[i] = v; for (const e of a.ecrans) { e.roles = e.roles.map((x) => (x === avant ? v : x)); for (const r of e.regles) for (const c of r.si) if (c.sujet === 'profil' && c.valeur === avant) c.valeur = v; } for (const p of a.processus) for (const n of p.noeuds) { if (n.role === avant) n.role = v; if (n.remplacant === avant) n.remplacant = v; if (n.autres) n.autres = n.autres.map((x) => (x === avant ? v : x)); } if (essai.role === avant) essai.role = v; });
   } else if (el.dataset.r !== undefined && (el.type === 'checkbox' || el.tagName === 'SELECT')) {
     const { objet, cle, apres } = cibles[el.dataset.r];
-    changer(() => { if (el.dataset.dans !== undefined) { const v = el.dataset.dans; objet[cle] = el.checked ? [...objet[cle], v] : objet[cle].filter((x) => x !== v); } else objet[cle] = el.type === 'checkbox' ? el.checked : el.value; apres?.(); });
+    changer(() => { if (cle === 'prevenir' && el.checked && !objet.expediteur) objet.expediteur = app().processus.flatMap((p) => p.noeuds).find((x) => x.expediteur)?.expediteur || ''; if (el.dataset.dans !== undefined) { const v = el.dataset.dans; const l = objet[cle] || []; objet[cle] = el.checked ? [...l, v] : l.filter((x) => x !== v); } else objet[cle] = el.type === 'checkbox' ? el.checked : el.value; apres?.(); });
     if (id) document.getElementById(id)?.focus();
-  }
+  } else if ('refaire' in el.dataset) { const { objet } = cibles[el.dataset.r]; if (objet.delai && !objet.unite) objet.unite = 'days'; if (Number(el.defaultValue) > 0 !== objet.delai > 0) { reglages(); const c = $('.droite [data-refaire]'); (objet.delai ? c?.closest('.r').nextElementSibling?.querySelector('select') : c)?.focus(); } }
 });
 const deplacer = (l, x, d) => { const i = l.indexOf(x), j = i + d; if (j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; };
 racine.addEventListener('click', (ev) => {
@@ -504,7 +512,7 @@ racine.addEventListener('click', (ev) => {
     'ecran-haut': () => changer((a) => deplacer(a.ecrans, e, -1)), 'ecran-bas': () => changer((a) => deplacer(a.ecrans, e, 1)),
     'oter-ecran': () => changer((a) => { a.ecrans = a.ecrans.filter((x) => x !== e); sel = { ...sel, quoi: 'ecran', ecran: a.ecrans[0].id }; essai.ecran = sel.ecran; }),
     'plus-profil': () => changer((a) => { let v = T`Nouveau profil`, k = 2; while (a.roles.includes(v)) v = `${T`Nouveau profil`} ${k++}`; a.roles.push(v); }),
-    'oter-profil': () => changer((a) => { const [x] = a.roles.splice(i, 1); for (const y of a.ecrans) y.roles = y.roles.filter((k) => k !== x); }),
+    'oter-profil': () => changer((a) => { const [x] = a.roles.splice(i, 1); for (const y of a.ecrans) y.roles = y.roles.filter((k) => k !== x); for (const n of a.processus.flatMap((p) => p.noeuds)) { if (n.autres) n.autres = n.autres.filter((k) => k !== x); if (n.remplacant === x) n.remplacant = ''; } }),
     inserer: () => { const n = proc().noeuds.find((x) => x.id === sel.noeud), c = el.dataset.cle; changer(() => { n[c] = `${n[c]}${n[c] && !/\s$/.test(n[c]) ? ' ' : ''}{{${el.dataset.champ}}}`; }); },
   };
   G[geste]();
@@ -517,7 +525,7 @@ async function aller() {
     if (f && (f.sale || enCours)) await pousser();
     Object.assign(session, await api('session')); if (!session.compte || !session.relie) { quitter(); f = null; pageEntree(); return; }
     if (!suivis) { suivis = true; suivre({ appliquer: appliquerTravail, fini: travailFini, change: travailChange, ouverte: () => f?.app.id }); }
-    const id = decodeURIComponent(location.hash.slice(1)); quitter(); if (id.startsWith('/')) { f = null; const [, page, x, y] = id.split('/'); if (page === 'ia') await pageIA(); else if (page === 'outils') await pageOutils(); else if (page === 'importer') pageImporter({ schemaLu, galerie }); else if (page === 'catalogue') pageCatalogue(x, y, { schemaLu, galerie }); else if (['gain', 'utilisateurs'].includes(page) && x) { await ouvrir(x); history.replaceState(null, '', `#${x}`); ouvrirPage(page); } else if (page === 'versions' && x) await pageVersions(x); else location.hash = ''; } else if (id) await ouvrir(id); else { f = null; g = await api('etat'); pageAccueil(g, { galerie }); }
+    const id = decodeURIComponent(location.hash.slice(1)); quitter(); if (id.startsWith('/')) { f = null; const [, page, x, y] = id.split('/'); if (page === 'ia') await pageIA(); else if (page === 'outils') await pageOutils(); else if (page === 'importer') pageImporter({ schemaLu, galerie }); else if (page === 'catalogue') pageCatalogue(x, y, { schemaLu, galerie }); else if (['gain', 'utilisateurs'].includes(page) && x) { await ouvrir(x); history.replaceState(null, '', `#${x}`); ouvrirPage(page); } else if (page === 'versions' && x) await pageVersions(x); else if (page === 'suivi' && x) await pageSuivi(x); else location.hash = ''; } else if (id) await ouvrir(id); else { f = null; g = await api('etat'); pageAccueil(g, { galerie }); }
   } catch (e) { dire(e.message, true); if (location.hash) location.hash = ''; }
 }
 window.addEventListener('hashchange', aller);

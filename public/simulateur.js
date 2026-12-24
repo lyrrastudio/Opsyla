@@ -18,7 +18,11 @@ export function simulateur(donnees, trace) {
   function executer(p, n, ctx) {
     if (!n || ctx.pas++ > 200) return;
     const { l, t, T } = ctx, champ = t.champs.find((c) => c.id === n.champ); trace(p.id, n.id);
-    if (n.type === 'tache') { donnees.taches.push({ id: ++num, dossier_id: l.id, source: t.id, titre: remplir(n.titre, l), role: n.role, statut: 'a_traiter', p, n, ctx }); return; }
+    if (n.type === 'tache') {
+      const lot = [], echeance = n.delai ? new Date(Date.now() + n.delai * { minutes: 6e4, hours: 36e5, days: 864e5 }[n.unite]).toISOString() : '';
+      for (const role of [n.role, ...(n.autres || [])]) { const k = { id: ++num, dossier_id: l.id, source: t.id, titre: remplir(n.titre, l), role, statut: 'a_traiter', echeance, createdAt: new Date().toISOString(), p, n, ctx, lot }; lot.push(k); donnees.taches.push(k); if (n.prevenir) noter(l, t.id, T`Aperçu`, T`${role} : e-mail non envoyé dans l’aperçu`); }
+      return;
+    }
     if (n.type === 'condition') return suivre(p, n.id, test(n, l, champ) ? 'oui' : 'non', ctx);
     if (n.type === 'statut') { l.statut = remplir(n.valeur, l); noter(l, t.id, T`Processus`, T`Statut : ${l.statut}`); }
     if (n.type === 'modifier' && champ) { const v = remplir(n.valeur, l); l[n.champ] = champ.type === 'nombre' ? nombre(v) : champ.type === 'ouinon' ? oui(v) : v; }
@@ -44,7 +48,11 @@ export function simulateur(donnees, trace) {
     decider(id, decision, commentaire, role) {
       const k = donnees.taches.find((x) => x.id === id); if (!k) return; k.statut = decision;
       noter(k.ctx.l, k.source, role, decision === 'approuvee' ? k.ctx.T`${k.titre} : accord` : k.ctx.T`${k.titre} : refus`, commentaire); trace(k.p.id, k.n.id);
-      suivre(k.p, k.n.id, decision, k.ctx);
+      // Plusieurs réponses attendues : la suite ne part que lorsque la décision est acquise.
+      const dit = (s) => k.lot.filter((x) => x.statut === s).length, un = k.n.accord === 'un', reste = dit('a_traiter');
+      if (reste && !(un ? dit('approuvee') : dit('refusee'))) return;
+      for (const x of k.lot) if (x.statut === 'a_traiter') x.statut = 'sans_objet';
+      suivre(k.p, k.n.id, (un ? dit('approuvee') : !dit('refusee')) ? 'approuvee' : 'refusee', k.ctx);
     },
   };
 }

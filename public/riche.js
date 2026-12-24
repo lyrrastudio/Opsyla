@@ -1,5 +1,5 @@
 // Modèles élaborés : même application, même gestes que rendu.js, mais une mise en page composée (en-tête, tuiles, listes filtrables, fiche, états vides).
-import { esc, valeur, jourCourt, moment, nombreCourt, paysCourant, lignesDe, qui, mesTaches, statut, avis, proposition, saisie } from './rendu.js';
+import { esc, valeur, jourCourt, moment, nombreCourt, paysCourant, lignesDe, qui, mesTaches, statut, avis, proposition, saisie, limite } from './rendu.js';
 import { champsDe } from './regles.js';
 import { traduire } from './langue.js';
 import { graphique, trace } from './graphique.js';
@@ -90,7 +90,7 @@ function taches(b, app, e) {
   const T = traduire(app.langue), ts = mesTaches(e), titre = b.texte ? `<div class="a-barre"><h2>${esc(b.texte)}</h2>${ts.length ? `<span class="a-compteur">${ts.length}</span>` : ''}</div>` : ''; if (!ts.length) return `${titre}${vide(esc(T`Aucune décision n’attend le profil « ${e.role} ».`), true)}`;
   return `${titre}<ul class="a-decisions">${ts.map((k) => {
     const t = app.tables.find((x) => x.id === k.source), l = (e.donnees.tables[k.source] || []).find((x) => x.id === k.dossier_id), p = l?.auteur ? qui(e, l.auteur) : '';
-    return `<li class="a-tache"><div class="a-qui">${p ? `${avatar(p)}<span>${esc(p)}</span>` : ''}${l ? `<time>${esc(rel(l.createdAt))}</time>` : ''}</div><button class="a-titre" data-dossier="${k.dossier_id}" data-table="${esc(k.source)}">${esc(k.titre)}</button>
+    return `<li class="a-tache"><div class="a-qui">${p ? `${avatar(p)}<span>${esc(p)}</span>` : ''}${l ? `<time>${esc(rel(l.createdAt))}</time>` : ''}</div><button class="a-titre" data-dossier="${k.dossier_id}" data-table="${esc(k.source)}">${esc(k.titre)}</button>${limite(app, k)}
       ${l && t ? `<dl>${infos(t.champs, l).filter(([, v]) => v !== k.titre).slice(0, 6).map(([c, v]) => `<div>${mesure(c, v)}</div>`).join('')}</dl>` : ''}${avis(app, proposition(e, k.dossier_id, k.source))}
       <div class="a-trancher"><div class="a-champ"><label for="com-${k.id}">${T`Commentaire`} <span>(${T`facultatif`})</span></label><input id="com-${k.id}" data-commentaire="${k.id}" value="${esc(e.commentaires?.[k.id])}"></div><div class="a-choix"><button class="a-bouton" data-decision="approuvee" data-tache="${k.id}">${T`Accepter`}</button><button class="a-bouton second" data-decision="refusee" data-tache="${k.id}">${T`Refuser`}</button></div></div></li>`;
   }).join('')}</ul>`;

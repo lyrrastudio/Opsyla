@@ -23,6 +23,8 @@ module.exports = function comptes({ dossier, Erreur }) {
   return {
     liste: (racine) => lire(racine).utilisateurs.map(public_).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')),
     noms: (racine) => Object.fromEntries(lire(racine).utilisateurs.map((u) => [u.identifiant, u.nom])),
+    // À qui écrire pour chaque profil : les comptes actifs dont l'identifiant est une adresse e-mail.
+    destinataires(racine) { const r = {}; for (const u of lire(racine).utilisateurs) if (u.actif && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u.identifiant)) for (const x of u.roles) (r[x] ||= []).push(u.identifiant); return r; },
     async creer(racine, c, permis) {
       const identifiant = String(c.identifiant || '').trim().toLowerCase(), nom = nomPropre(c.nom), roles = rolesPropres(c.roles, permis);
       if (!/^[a-z0-9][a-z0-9._@+-]{1,79}$/.test(identifiant)) throw new Erreur(400, T`L’identifiant accepte une adresse e-mail, ou des lettres sans accent, des chiffres et . _ -`);

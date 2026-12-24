@@ -120,7 +120,7 @@ function regle(r, u, noms) {
 
 function parametres(n) {
   switch (n.type) {
-    case 'tache': return { titre: texte(n.titre, 120) || T`Valider la demande`, role: texte(n.role, 40) };
+    case 'tache': return { titre: texte(n.titre, 120) || T`Valider la demande`, role: texte(n.role, 40), ...suiviDe(n) };
     case 'condition': return { champ: ident(n.champ, ''), operateur: OPERATEURS.includes(n.operateur) ? n.operateur : 'egal', valeur: texte(n.valeur, 200) };
     case 'statut': return { valeur: texte(n.valeur, 60) || T`Traité` };
     case 'modifier': return { champ: ident(n.champ, ''), valeur: texte(n.valeur, 1000) };
@@ -131,6 +131,15 @@ function parametres(n) {
     case 'ia': return { consigne: texte(n.consigne, 4000), champs: mots(Array.isArray(n.champs) ? n.champs : [n.champ], 12, 40).map((c) => ident(c, '')).filter(Boolean), documents: n.documents === true, tables: mots(n.tables, 4, 40).map((c) => ident(c, '')).filter(Boolean) };
     default: return {};
   }
+}
+
+// Réglages facultatifs d'une tâche. Ceux qui ne servent pas ne sont pas écrits : une application d'avant garde exactement le même dessin.
+function suiviDe(n) {
+  const r = {}, delai = Math.round(borne(n.delai, 365)), autres = mots(n.autres, 8, 40).filter((x) => x !== n.role), remplacant = texte(n.remplacant, 40);
+  if (autres.length) { r.autres = autres; if (n.accord === 'un') r.accord = 'un'; }
+  if (delai) { r.delai = delai; r.unite = ['minutes', 'hours', 'days'].includes(n.unite) ? n.unite : 'days'; const f = Math.round(borne(n.relances, 10)); if (f) r.relances = f; if (remplacant) r.remplacant = remplacant; }
+  if (n.prevenir === true) { r.prevenir = true; r.expediteur = texte(n.expediteur, 200).trim(); }
+  return r;
 }
 
 const reperes = (s) => [...String(s || '').matchAll(/\{\{\s*([^{}]*?)\s*\}\}/g)].map((m) => m[1]);
@@ -171,6 +180,8 @@ function verifier(app) {
       if (n.type !== 'depart' && !p.liens.some((l) => l.vers === n.id)) dire(p.nom, T`Une étape n’est reliée à rien.`, cible);
       for (const s of [n.titre, n.valeur, n.message, n.a, n.objet, n.url, n.consigne]) for (const r of reperes(s)) if (!connus.includes(r)) dire(p.nom, T`« {{${r}}} » ne correspond à aucun champ.`, cible);
       if (n.type === 'tache' && !app.roles.includes(n.role)) dire(p.nom, T`La tâche « ${n.titre} » n’est attribuée à aucun profil.`, cible);
+      if (n.type === 'tache' && [...(n.autres || []), ...(n.remplacant ? [n.remplacant] : [])].some((r) => !app.roles.includes(r))) dire(p.nom, T`La tâche « ${n.titre} » cite un profil supprimé.`, cible);
+      if (n.type === 'tache' && n.prevenir && !/^[^\s@]+@[^\s@]+$/.test(n.expediteur)) dire(p.nom, T`Indiquez l’adresse qui envoie l’e-mail de la tâche « ${n.titre} ».`, cible);
       if (n.type === 'condition' && !champ(n.champ) && n.champ !== 'statut') dire(p.nom, T`Une condition ne porte sur aucun champ.`, cible);
       if (n.type === 'modifier' && !champ(n.champ)) dire(p.nom, T`Une modification ne vise aucun champ.`, cible);
       if (n.type === 'email' && (!n.a || !/@/.test(n.expediteur))) dire(p.nom, T`Un e-mail n’a pas d’expéditeur ou de destinataire.`, cible);

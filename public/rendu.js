@@ -55,6 +55,8 @@ export const lignesDe = (b, t, e) => (e.donnees.tables[t.id] || []).filter((l) =
 // Un compte est montré par son nom, un profil par le sien.
 export const qui = (e, x) => (Object.hasOwn(e.donnees.noms || {}, x) ? e.donnees.noms[x] : x);
 export const mesTaches = (e) => e.donnees.taches.filter((t) => t.statut === 'a_traiter' && t.role === e.role);
+// Échéance d'une décision, quand l'étape en a une.
+export const limite = (app, k) => { const d = k.echeance && new Date(k.echeance); if (!d || Number.isNaN(+d)) return ''; const T = tr(app), passe = d < Date.now(); return `<p class="a-limite${passe ? ' passee' : ''}">${passe ? T`En retard, à traiter avant le ${moment(d)}` : T`À traiter avant le ${moment(d)}`}</p>`; };
 export const ecransVisibles = (app, role) => app.ecrans.filter((x) => !x.roles.length || x.roles.includes(role));
 
 /* ---------- blocs ---------- */
@@ -105,7 +107,7 @@ function bloc(b, app, e, regles) {
     case 'taches': {
       const ts = mesTaches(e);
       if (!ts.length) return `${titre}<p class="a-vide">${esc(T`Aucune décision n’attend le profil « ${e.role} ».`)}</p>`;
-      return `${titre}<ul class="a-liste">${ts.map((k) => `<li class="a-tache"><button class="a-lien" data-dossier="${k.dossier_id}" data-table="${esc(k.source)}">${esc(k.titre)}</button>${avis(app, proposition(e, k.dossier_id, k.source))}
+      return `${titre}<ul class="a-liste">${ts.map((k) => `<li class="a-tache"><button class="a-lien" data-dossier="${k.dossier_id}" data-table="${esc(k.source)}">${esc(k.titre)}</button>${limite(app, k)}${avis(app, proposition(e, k.dossier_id, k.source))}
         <div class="a-champ"><label for="com-${k.id}">${T`Commentaire`} <span>(${T`facultatif`})</span></label><input id="com-${k.id}" data-commentaire="${k.id}" value="${esc(e.commentaires?.[k.id])}"></div>
         <div class="a-choix"><button class="a-bouton" data-decision="approuvee" data-tache="${k.id}">${T`Accepter`}</button><button class="a-bouton second" data-decision="refusee" data-tache="${k.id}">${T`Refuser`}</button></div></li>`).join('')}</ul>`;
     }

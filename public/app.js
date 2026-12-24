@@ -1,5 +1,5 @@
 // Application publiée : les données et les décisions passent par n8n. En intégration et en production, il faut un compte de l'application.
-import { dessiner, dessinerConnexion, brancher, montrerOnglet } from './rendu.js';
+import { dessiner, dessinerConnexion, brancher, montrerOnglet, mesTaches } from './rendu.js';
 import { traduire } from './langue.js';
 const base = `${location.pathname.replace(/\/$/, '')}/api`, racine = document.getElementById('app');
 let app = null, entree = null, arriver = null, minuterie; // « entree » : page de connexion affichée
@@ -9,12 +9,12 @@ async function api(chemin, corps) {
   try { r = await fetch(`${base}/${chemin}`, corps && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) }); j = await r.json(); } catch { throw new Error(T`Le studio ne répond pas. Vérifiez qu’il est démarré.`); }
   if (!r.ok) throw Object.assign(new Error(j.erreur), j); return j;
 }
-let donneesVues = '', enRetard = false;
+let donneesVues = '', enRetard = false, titrePage = '';
 const vierge = () => ({ role: '', ecran: '', donnees: { tables: {}, taches: [], journal: [] }, message: '', fichiers: `${base.slice(0, -3)}fichier/` });
 let e = vierge();
 const cleRole = `role:${base}`;
 function redessiner(haut) {
-  if (!app) return; sessionStorage.setItem(cleRole, e.role);
+  if (!app) return; sessionStorage.setItem(cleRole, e.role); const n = mesTaches(e).length; document.title = `${n ? `(${n}) ` : ''}${titrePage}`;
   const y = racine.querySelector('main')?.scrollTop || 0; racine.innerHTML = dessiner(app, e); racine.classList.toggle('arrive', !!haut); montrerOnglet(racine);
   const m = racine.querySelector('main'); if (haut) m.focus({ preventScroll: true }); else m.scrollTop = y;
   arriver?.();
@@ -28,7 +28,9 @@ function perdu(err) {
 async function rafraichir() {
   if (!app) return; let d; try { d = await api('donnees'); } catch (err) { if (perdu(err)) return; throw err; }
   if (!app) return; const t = JSON.stringify(d); if (t === donneesVues && !enRetard) return;
-  donneesVues = t; e.donnees = d; enRetard = true;
+  const avant = donneesVues && new Set(mesTaches(e).map((k) => k.id)); donneesVues = t; e.donnees = d; enRetard = true;
+  // Une décision qui arrive pendant que l'application est ouverte est annoncée, et le nombre à traiter se lit sur l'onglet du navigateur.
+  if (avant && !e.message && mesTaches(e).some((k) => !avant.has(k.id))) e.message = T`Une nouvelle décision vous attend.`;
   // On ne redessine pas sous les doigts de quelqu'un qui remplit un champ, ni quand son menu est ouvert.
   if (e.fenetre || e.envoi || racine.querySelector('.a-compte[open]')) return;
   if (!racine.querySelector('main')?.contains(document.activeElement) || document.activeElement.tagName === 'MAIN') { enRetard = false; redessiner(); }
@@ -72,7 +74,7 @@ racine.addEventListener('click', async (ev) => {
 async function ouvrir() {
   let m; try { m = await api('modele'); } catch (err) { if (perdu(err)) return; racine.innerHTML = '<p></p>'; racine.firstChild.textContent = err.message; return; }
   app = m.app; e = vierge(); e.compte = m.compte; bandeau(m);
-  document.title = m.branche ? `${app.nom} (${m.branche})` : app.nom; document.documentElement.lang = app.langue; racine.className = app.format === 'mobile' ? 'etroit' : '';
+  titrePage = document.title = m.branche ? `${app.nom} (${m.branche})` : app.nom; document.documentElement.lang = app.langue; racine.className = app.format === 'mobile' ? 'etroit' : '';
   const garde = sessionStorage.getItem(cleRole); e.role = app.roles.includes(garde) ? garde : app.roles[0];
   if (!arriver) {
     arriver = brancher(racine, () => ({ app, e }), redessiner, {
