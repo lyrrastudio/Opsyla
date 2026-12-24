@@ -83,6 +83,7 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `public/studio.js`, `public/studio.css` | Éditeur |
 | `public/rendu.js`, `public/riche.js`, `public/app.js` | Dessin des applications, dans l'aperçu et une fois publiées |
 | `public/regles.js`, `public/regles-editeur.js` | Moteur des règles, partagé avec le serveur, et son éditeur |
+| `public/catalogue.js`, `public/catalogue-apps.js` | Catalogue et applications prêtes à l'emploi |
 | `public/grille.js`, `public/tableau.js` | Grille, import et export |
 | `public/toile.js`, `public/disposition.js`, `public/simulateur.js` | Schéma, remise en forme, essai |
 | `public/en.js`, `public/langue.js` | Textes anglais et traduction |

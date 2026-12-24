@@ -50,6 +50,12 @@ Say who uses it, what they enter and who decides. The AI works in the background
 
 ![The home page while an application is being created](docs/images/ia-en-cours.webp)
 
+### Ready-made applications
+
+The catalogue holds 22 applications in English and French, sorted by industry (SaaS, real estate, construction, healthcare…) and by area (sales, marketing, video, HR…). Each comes with its screens, data, rules, roles and process. AI agents and emails are optional. These applications prepare, approve and track work: they do not place phone calls or post to social networks themselves.
+
+![The application catalogue](docs/images/catalogue.webp)
+
 ### Screens
 
 Eight blocks: title, text, form, record list, figure, chart, pending decisions and button. The preview is usable, and nothing is written to n8n while you try it.

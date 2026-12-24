@@ -3,7 +3,7 @@ import { esc } from './rendu.js';
 import { LOGO } from './marque.js';
 import { T, LANGUE, $, api, dire, racine, menuLangue, session, nombre, euros, tokens, prix, NOMS_IA } from './commun.js';
 
-export const entete = (ici) => `<header class="tete"><a class="enseigne" href="#">${LOGO}</a><nav aria-label="${T`Pages d’Opsyla`}">${[['', T`Applications`], ['/ia', T`Réglages de l’IA`], ['/outils', T`Outils`]].map(([h, n]) => `<a href="#${h}"${h === ici ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
+export const entete = (ici) => `<header class="tete"><a class="enseigne" href="#">${LOGO}</a><nav aria-label="${T`Pages d’Opsyla`}">${[['', T`Applications`], ['/catalogue', T`Catalogue`], ['/ia', T`Réglages de l’IA`], ['/outils', T`Outils`]].map(([h, n]) => `<a href="#${h}"${h === ici ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
   <details class="moi"><summary>${esc(session.compte?.prenom || '')}</summary><div><p>${esc(session.compte?.email || '')}<br><a href="${esc(session.n8n)}" target="_blank" rel="noopener">${T`Ouvrir n8n`}</a></p>${menuLangue()}${session.compte?.gestion ? `<button class="b" data-moi="detacher">${T`Rattacher un autre n8n`}</button>` : ''}<button class="b" data-moi="sortir">${T`Se déconnecter`}</button></div></details></header>`;
 const options = (l, v) => l.map(([k, n]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
 export async function occuper(bouton, texte, fn) { const avant = bouton.textContent; bouton.disabled = true; bouton.textContent = texte; try { return await fn(); } catch (e) { dire(e.message, true); } finally { bouton.disabled = false; bouton.textContent = avant; } }

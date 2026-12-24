@@ -15,9 +15,10 @@ Ce guide suit l'exemple « Demandes de formation » : un salarié demande une fo
 
 ## Commencer
 
-Sur l'accueil, trois chemins mènent à une application.
+Sur l'accueil, quatre chemins mènent à une application.
 
 - **La décrire.** Dites qui s'en sert, ce qu'on y saisit et qui décide. « Modèle visuel » fixe l'apparence, ou la laisse au choix de l'IA. « Dicter » apparaît si votre navigateur le permet.
+- **[Choisir une application prête à l'emploi](catalogue.md)**, par secteur ou par domaine.
 - **Partir d'une page vide.**
 - **[Importer un processus existant](importer.md).**
 

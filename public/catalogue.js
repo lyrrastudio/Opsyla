@@ -1,0 +1,75 @@
+// Catalogue : choisir un secteur ou un domaine, regarder une application prête à l'emploi, puis en faire la sienne.
+import { esc, dessiner, MODELES } from './rendu.js';
+import { donneesExemple } from './exemple.js';
+import { LANGUES } from './langue.js';
+import { T, LANGUE, $, api, dire, racine } from './commun.js';
+import { entete } from './pages.js';
+import { ic } from './icones.js';
+import { outils, poserPlan, oublierVues } from './toile.js';
+import { SECTEURS, DOMAINES, APPLICATIONS, construire, lire, avecAgent, mailDe } from './catalogue-apps.js';
+
+const L = (s) => lire(s, LANGUE), GROUPES = [[T`Secteurs`, SECTEURS], [T`Domaines d’application`, DOMAINES]], TOUS = [...SECTEURS, ...DOMAINES];
+const SOCIETES = ['Atelier Nord', 'Maison Lune', 'Groupe Sorel', 'Verger & Fils'], GENS = ['Alix Moreau', 'Lou Bernard', 'Sacha Petit', 'Maxime Garnier'], PETITS = { score: [82, 64, 91, 38, 73, 55, 47], jours: [5, 2, 10, 3, 1, 4, 8], retard: [25, 40, 15, 60, 35, 20, 45], duree: [60, 45, 90, 120, 60, 30, 75], heures: [6, 14, 3, 8, 5, 12, 4], effectif: [40, 12, 180, 25, 60, 8, 95], remise: [0, 5, 12, 0, 8, 0, 15], mots: [900, 1400, 700, 1100, 1600, 800, 1200] };
+// Des lignes inventées, plus parlantes que l'exemple commun à toutes les applications.
+function donnees(m, app) {
+  const d = donneesExemple(app), t = app.tables[0], ex = m.exemples.map((x) => lire(x, app.langue));
+  d.tables[t.id].forEach((l, i) => t.champs.forEach((c, k) => {
+    if (c.type === 'texte') l[c.id] = !k && ex.length ? ex[i % ex.length] : ['client', 'societe', 'adverse'].includes(c.id) ? SOCIETES[(i + 1) % 4] : ['contact', 'parrain', 'relais'].includes(c.id) ? GENS[(i + 2) % 4] : c.id === 'email' ? 'contact@example.com' : l[c.id];
+    if (PETITS[c.id]) l[c.id] = PETITS[c.id][i]; else if (c.type === 'nombre') l[c.id] *= m.echelle || 1;
+  }));
+  for (const f of app.tables.slice(1)) { for (const l of d.tables[f.id]) if (l.prix) l.prix *= m.echelle || 1; if (f.champs.some((c) => c.id === 'surface')) d.tables[f.id].forEach((l, i) => { l.surface = 45 + i * 18; }); t.champs.filter((c) => c.source === f.id).forEach((c) => d.tables[t.id].forEach((l, i) => { l[c.id] = `${f.nom} ${1 + (i % 3)}`; })); }
+  // Une décision en attente par profil, pour montrer l'écran « À traiter ».
+  const n = app.processus[0].noeuds, vues = d.tables[t.id].slice(-3);
+  d.taches = app.roles.flatMap((role, k) => n.filter((x) => x.type === 'tache' && x.role === role).slice(0, 2).map((x, i) => { const l = vues[(i + k) % 3]; return { id: 100 + k * 10 + i, source: t.id, dossier_id: l.id, role, titre: x.titre.replace(/\{\{(\w+)\}\}/g, (_, c) => l[c] ?? ''), statut: 'a_traiter', createdAt: l.createdAt }; }));
+  return d;
+}
+const vue = (m, app, ecran, modele) => { const e = app.ecrans.find((x) => x.id === ecran); return `<div class="vue ${app.format === 'mobile' ? 'mobile' : 'web'}" inert aria-hidden="true"><div class="mini"><div>${dessiner({ ...app, ...(modele ? { modele } : {}) }, { role: e.roles[0] || app.roles[0], ecran, donnees: donnees(m, app) })}</div></div></div>`; };
+
+export function pageCatalogue(suite, x, { schemaLu, galerie }) {
+  const m = suite === 'app' && APPLICATIONS.find((a) => a.id === x); if (m) { fiche(m, { schemaLu, galerie }); return; }
+  const choisi = TOUS.find(([id]) => id === suite), liste = choisi ? APPLICATIONS.filter((a) => a.dans.includes(choisi[0])).sort((a, b) => a.dans.indexOf(choisi[0]) - b.dans.indexOf(choisi[0])) : APPLICATIONS;
+  document.title = T`Catalogue`;
+  const lien = ([id, nom, icone]) => `<li><a href="#/catalogue/${id}"${id === suite ? ' aria-current="page"' : ''}>${ic(icone)}<span>${esc(L(nom))}</span></a></li>`;
+  const tuile = (a) => { const app = construire(a, { langue: LANGUE }); return `<li class="tuile" style="--teinte:${a.couleur}">${vue(a, app, 'accueil')}<h3><a href="#/catalogue/app/${a.id}">${esc(app.nom)}</a></h3><p>${esc(app.description)}</p>${avecAgent(a) ? `<div class="pied"><span class="avec-agent">${T`Avec un agent IA`}</span></div>` : ''}</li>`; };
+  racine.innerHTML = `<main class="accueil import catalogue">${entete('/catalogue')}<h1>${T`Des applications prêtes à l’emploi`}</h1>
+    <p class="chapo">${T`Choisissez votre secteur ou votre domaine. Chaque application arrive avec ses écrans, ses données, ses règles et son processus : vous l’adaptez, puis vous la publiez.`}</p>
+    <div class="rayonnage"><nav aria-label="${T`Secteurs et domaines`}"><a class="tout" href="#/catalogue"${choisi ? '' : ' aria-current="page"'}>${T`Toutes les applications`} <span>${APPLICATIONS.length}</span></a>${GROUPES.map(([t, l]) => `<div><h2>${t}</h2><ul>${l.map(lien).join('')}</ul></div>`).join('')}</nav>
+      <section aria-label="${T`Applications`}"><h2 tabindex="-1">${choisi ? esc(L(choisi[1])) : T`Toutes les applications`}</h2><ul class="tuiles">${liste.map(tuile).join('')}</ul>
+        <p class="autre">${choisi ? T`Il vous faut autre chose pour « ${esc(L(choisi[1]))} » ?` : T`Il vous faut autre chose ?`} <button type="button" class="b" data-decrire>${T`Décrire mon application à l’IA`}</button></p></section></div></main>`;
+  $('[data-decrire]').onclick = () => { if (choisi) sessionStorage.setItem('demande', T`Une application pour ${L(choisi[1])} : `); location.hash = ''; };
+  if (choisi) { $('.rayonnage section h2').focus({ preventScroll: true }); if (matchMedia('(max-width: 64rem)').matches) $('.rayonnage section').scrollIntoView(); }
+}
+
+function fiche(m, { schemaLu, galerie }) {
+  const c = { langue: LANGUE, agent: true, expediteur: '' }, envoi = mailDe(m); let nom = L(m.nom), modele = '', touche = false;
+  document.title = L(m.nom); racine.innerHTML = '<main class="accueil import"></main>'; const page = $('main'), retour = m.dans[0];
+  const app = () => construire(m, { ...c, expediteur: /@/.test(c.expediteur) ? c.expediteur.trim() : '' });
+  function montrer() {
+    const a = app(), p = a.processus[0], y = window.scrollY, actif = document.activeElement?.dataset?.c;
+    page.innerHTML = `${entete('/catalogue')}<p class="retour"><a class="b nu" href="#/catalogue/${retour}">${T`Retour au catalogue`}</a></p><h1>${esc(L(m.nom))}</h1><p class="chapo">${esc(L(m.description))}</p>
+      <div class="obtenu"><div class="apercus"><section class="etale"><div class="tete-plan"><h2>${T`Le processus`}</h2>${outils()}</div>${schemaLu(p, a.tables[0])}</section>
+        <section><h2>${T`Les écrans`}</h2><ul class="tuiles">${a.ecrans.map((e) => `<li class="tuile" style="--teinte:${a.couleur}">${vue(m, a, e.id, modele)}<h3>${esc(e.nom)}</h3></li>`).join('')}</ul></section>
+        <section class="contenu"><h2>${T`Les données et les profils`}</h2><dl>${a.tables.map((t) => `<div><dt>${esc(t.nom)}</dt><dd>${t.champs.map((x) => esc(x.nom)).join(', ')}</dd></div>`).join('')}<div><dt>${T`Profils`}</dt><dd>${a.roles.map(esc).join(', ')}</dd></div></dl></section></div>
+        <form class="finir"><label>${T`Nom de l’application`}<input data-c="nom" maxlength="60" required value="${esc(nom)}"></label>
+          <label>${T`Langue de l’application`}<select data-c="langue">${Object.entries(LANGUES).map(([k, n]) => `<option value="${k}"${k === c.langue ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+          ${avecAgent(m) ? `<div><label class="coche"><input type="checkbox" data-c="agent"${c.agent ? ' checked' : ''}>${T`Inclure l’agent IA`}</label><small>${c.agent ? T`Il demande un accès Anthropic, OpenAI ou une IA locale, à régler avant de publier.` : T`Sans agent, ses champs se remplissent à la main.`}</small></div>` : ''}
+          ${envoi ? `<label>${T`Expéditeur des e-mails (facultatif)`}<input type="email" data-c="expediteur" value="${esc(c.expediteur)}" autocomplete="off"><small>${T`Si vous l’indiquez, la réponse part par e-mail. Il faut un accès SMTP dans n8n.`}</small></label>` : ''}
+          <button type="button" class="b" data-c="modele">${T`Modèle visuel : ${T(MODELES[modele || m.modele][0])}`}</button>
+          <button class="b fort">${T`Créer l’application`}</button>${a.tables[1] ? `<small>${T`Après la publication, commencez par remplir « ${esc(a.tables[1].nom)} » : le formulaire y prend ses choix.`}</small>` : ''}<small>${T`Tout reste modifiable ensuite, à la main ou en le demandant à l’IA.`}</small></form></div>`;
+    oublierVues(); poserPlan(); window.scrollTo(0, y); if (actif) $(`[data-c="${actif}"]`, page)?.focus({ preventScroll: true });
+  }
+  montrer(); window.scrollTo(0, 0);
+  page.addEventListener('input', (ev) => { const k = ev.target.dataset.c; if (k === 'nom') { nom = ev.target.value; touche = true; } });
+  page.addEventListener('change', (ev) => {
+    const k = ev.target.dataset.c; if (!['langue', 'agent', 'expediteur'].includes(k)) return;
+    c[k] = k === 'agent' ? ev.target.checked : ev.target.value; if (k === 'langue' && !touche) nom = lire(m.nom, c.langue);
+    // L'adresse ne redessine qu'une fois le clic en cours terminé : sinon le bouton visé disparaît sous la souris.
+    if (k === 'expediteur') setTimeout(() => { if (page.isConnected && !page.dataset.envoi) montrer(); }, 250); else montrer();
+  });
+  page.addEventListener('click', (ev) => { if (ev.target.closest('[data-c="modele"]')) galerie(app(), modele || m.modele, (v) => { modele = v; montrer(); }); });
+  page.addEventListener('submit', async (ev) => {
+    ev.preventDefault(); const b = $('.finir .fort', page), a = app(); a.nom = nom.trim() || a.nom; if (modele) a.modele = modele;
+    b.disabled = true; page.dataset.envoi = '1';
+    try { const r = await api('apps', { app: a }); location.hash = r.app.id; dire(T`« ${a.nom} » est créée. Vérifiez-la, puis publiez.`); } catch (e) { dire(e.message, true); b.disabled = false; delete page.dataset.envoi; }
+  });
+}

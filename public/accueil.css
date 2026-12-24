@@ -132,7 +132,8 @@ dialog a.b { display: inline-grid; place-items: center; color: inherit; text-dec
 .moi a, .gens .chapo a, .versions .aide a, .retour a { color: var(--lien); }
 
 /* Importer depuis un autre système */
-.ailleurs { display: flex; align-items: center; gap: .8rem; padding: .85rem 1.25rem; border-top: 1px solid var(--trait); border-radius: 0 0 24px 24px; color: var(--second); text-decoration: none; }
+.ailleurs { display: flex; align-items: center; gap: .8rem; padding: .85rem 1.25rem; border-top: 1px solid var(--trait); color: var(--second); text-decoration: none; }
+.ailleurs:last-child { border-radius: 0 0 24px 24px; }
 .ailleurs .ico { color: var(--action); } .ailleurs b { display: block; color: var(--encre); font-weight: 600; }
 .ailleurs:hover { background: #faf8ff; } .ailleurs:hover b { color: var(--lien); }
 .accueil.import { max-width: 80rem; padding-top: 1.1rem; }
@@ -187,3 +188,25 @@ dialog a.b { display: inline-grid; place-items: center; color: inherit; text-dec
 .ignores { margin-top: 1rem; } .ignores li { margin-top: .4rem; overflow-wrap: anywhere; }
 @media (max-width: 64rem) { .obtenu, .trois { grid-template-columns: minmax(0, 1fr); } .finir { position: static; } }
 @media (max-width: 40rem) { .systemes > div { grid-template-columns: minmax(0, 1fr); } .systemes .ext { text-align: left; } }
+
+/* Catalogue */
+.rayonnage { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr); gap: 2.5rem; align-items: start; margin-top: 2rem; }
+.rayonnage > nav { display: grid; gap: 1.5rem; padding: 1rem; border-radius: 24px; background: var(--feuille); box-shadow: var(--ombre); }
+.rayonnage nav h2 { margin: 0 0 .4rem; padding: 0 .7rem; font-size: 1rem; font-weight: 600; }
+.rayonnage nav ul { margin: 0; padding: 0; list-style: none; }
+.rayonnage nav a { display: flex; align-items: center; gap: .7rem; min-height: 2.25rem; padding: .25rem .7rem; border-radius: 12px; color: var(--second); text-decoration: none; line-height: 1.25; }
+.rayonnage nav .ico { flex: none; color: var(--action); }
+.rayonnage nav a:hover { background: #f3f1fb; color: var(--encre); }
+.rayonnage nav [aria-current] { background: #ebe6fd; color: var(--encre); font-weight: 600; }
+.rayonnage .tout { justify-content: space-between; } .rayonnage .tout span { font-weight: 400; }
+.rayonnage section > h2 { font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; outline: 0; }
+.catalogue .tuiles { gap: 2.25rem 1.5rem; }
+.catalogue .tuile h3 { font-size: 1.125rem; }
+.catalogue .tuile > p { display: block; margin-bottom: 0; }
+.pied .avec-agent { background: #ffe9a6; }
+.rayonnage .autre { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--trait); }
+.contenu dl { margin: .9rem 0 0; } .contenu dl > div { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: .2rem 1.5rem; padding: .75rem 0; border-top: 1px solid var(--trait); }
+.contenu dt { font-weight: 600; } .contenu dd { margin: 0; color: var(--second); }
+.finir select { width: 100%; min-height: 2.5rem; } .finir > div small, .finir label small { display: block; margin-top: .3rem; font-weight: 400; }
+@media (max-width: 64rem) { .rayonnage { grid-template-columns: minmax(0, 1fr); } .rayonnage > nav { grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); } .rayonnage .tout { grid-column: 1 / -1; } }
+@media (max-width: 40rem) { .contenu dl > div { grid-template-columns: minmax(0, 1fr); } }

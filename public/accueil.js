@@ -6,6 +6,7 @@ import { entete } from './pages.js';
 import { dictee } from './voix.js';
 import { ic } from './icones.js';
 import { demander, creations } from './travaux.js';
+import { SECTEURS, DOMAINES } from './catalogue-apps.js';
 
 const EXEMPLES = [[T`Véhicules de service`, T`Réserver un véhicule de service, avec l’accord du responsable du parc`], [T`Idées des salariés`, T`Recueillir les idées des salariés, puis les faire trier par la direction`], [T`Visiteurs attendus`, T`Suivre les visiteurs attendus et prévenir l’accueil`]];
 const PRODUITS = [['personne', T`Écrans`, T`Formulaires, listes et décisions à prendre`], ['donnees', T`Données`, T`Tables et documents, gardés dans n8n`], ['regle', T`Processus`, T`Étapes, validations et agents, exécutés par n8n`]];
@@ -27,10 +28,12 @@ export function pageAccueil(g, { galerie }) {
       <textarea id="demande" placeholder="${T`Quelle application voulez-vous ? Dites qui s’en sert, ce qu’on y saisit et qui décide.`}"></textarea>
       <p class="idees">${T`Exemples :`} ${EXEMPLES.map(([n], i) => `<button type="button" data-idee="${i}">${n}</button>`).join(' ')}</p>
       <div class="bas"><button class="b fort">${T`Créer l’application`}</button><button type="button" class="b" id="modele"></button>${dictee() ? `<button type="button" class="b" data-dicter="demande" aria-pressed="false" title="${T`Le son est traité par votre navigateur.`}">${T`Dicter`}</button>` : ''}<button type="button" class="b nu" id="vide">${T`Partir d’une page vide`}</button><span class="etat-ia" role="status"></span></div>
+      <a class="ailleurs" href="#/catalogue">${ic('grille')}<span><b>${T`Choisir une application prête à l’emploi`}</b> ${T`Ventes, marketing, RH, immobilier, santé, construction et ${SECTEURS.length + DOMAINES.length - 6} autres rayons`}</span></a>
       <a class="ailleurs" href="#/importer">${ic('importer')}<span><b>${T`Importer un processus existant`}</b> Nintex for SharePoint, Nintex K2, Power Automate, BPMN, SharePoint Designer, InfoPath</span></a></form>
       <svg class="cordons" viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">${[50, 150, 250].map((y) => `<path d="M0 150C55 150 45 ${y} 100 ${y}"/>`).join('')}</svg>
       <ul class="produits">${PRODUITS.map(([k, n, t]) => `<li class="${k}"><b>${n}</b><span>${t}</span></li>`).join('')}</ul></div></section>
     ${rayon(g)}</main>`;
+  const debut = sessionStorage.getItem('demande'); if (debut) { sessionStorage.removeItem('demande'); const z = $('#demande'); z.value = debut; z.focus(); z.setSelectionRange(debut.length, debut.length); }
   $('.montage').classList.toggle('actif', !!creations().length);
   const nommer = () => { $('#modele').textContent = T`Modèle visuel : ${modeleVoulu ? T(MODELES[modeleVoulu][0]) : T`au choix de l’IA`}`; }; nommer();
   $('#modele').onclick = () => galerie(EXEMPLE, modeleVoulu, (m) => { modeleVoulu = m; nommer(); }, true);

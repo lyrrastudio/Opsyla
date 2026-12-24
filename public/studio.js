@@ -10,6 +10,7 @@ import { pageVersions } from './versions.js';
 import { panneauUtilisateurs } from './utilisateurs.js';
 import { pageAccueil, rayon } from './accueil.js';
 import { pageImporter } from './importer.js';
+import { pageCatalogue } from './catalogue.js';
 import { pageEntree } from './entree.js';
 import { dictee, dicter } from './voix.js';
 import { installer, dessinerRegles, voyants, eclair, designer, reglesDe, bougerCarte, rangerCartes } from './regles-editeur.js';
@@ -515,7 +516,7 @@ async function aller() {
     if (f && (f.sale || enCours)) await pousser();
     Object.assign(session, await api('session')); if (!session.compte || !session.relie) { quitter(); f = null; pageEntree(); return; }
     if (!suivis) { suivis = true; suivre({ appliquer: appliquerTravail, fini: travailFini, change: travailChange, ouverte: () => f?.app.id }); }
-    const id = decodeURIComponent(location.hash.slice(1)); quitter(); if (id.startsWith('/')) { f = null; const [, page, x] = id.split('/'); if (page === 'ia') await pageIA(); else if (page === 'outils') await pageOutils(); else if (page === 'importer') pageImporter({ schemaLu, galerie }); else if (['gain', 'utilisateurs'].includes(page) && x) { await ouvrir(x); history.replaceState(null, '', `#${x}`); ouvrirPage(page); } else if (page === 'versions' && x) await pageVersions(x); else location.hash = ''; } else if (id) await ouvrir(id); else { f = null; g = await api('etat'); pageAccueil(g, { galerie }); }
+    const id = decodeURIComponent(location.hash.slice(1)); quitter(); if (id.startsWith('/')) { f = null; const [, page, x, y] = id.split('/'); if (page === 'ia') await pageIA(); else if (page === 'outils') await pageOutils(); else if (page === 'importer') pageImporter({ schemaLu, galerie }); else if (page === 'catalogue') pageCatalogue(x, y, { schemaLu, galerie }); else if (['gain', 'utilisateurs'].includes(page) && x) { await ouvrir(x); history.replaceState(null, '', `#${x}`); ouvrirPage(page); } else if (page === 'versions' && x) await pageVersions(x); else location.hash = ''; } else if (id) await ouvrir(id); else { f = null; g = await api('etat'); pageAccueil(g, { galerie }); }
   } catch (e) { dire(e.message, true); if (location.hash) location.hash = ''; }
 }
 window.addEventListener('hashchange', aller);

@@ -41,6 +41,12 @@ Dites qui s'en sert, ce qu'on y saisit et qui décide. L'IA travaille en arrièr
 
 ![L'accueil pendant qu'une application est créée](docs/images/ia-en-cours.webp)
 
+### Partir d'une application prête à l'emploi
+
+Le catalogue contient 22 applications, rangées par secteur (SaaS, immobilier, construction, santé…) et par domaine (ventes, marketing, vidéo, RH…). Choisissez, adaptez, publiez.
+
+![Le catalogue d'applications](docs/images/catalogue.webp)
+
 ### Dessiner les écrans
 
 Huit blocs : titre, texte, formulaire, liste de dossiers, chiffre, graphique, décisions à prendre et bouton. Cliquez sur un élément de l'aperçu, ses réglages s'ouvrent à droite.
@@ -117,6 +123,7 @@ Le rapport compare le temps passé avec et sans l'application, d'après les doss
 | --- | --- |
 | [Installation](docs/installation.md) | Préparer n8n, démarrer, se connecter, choisir l'IA, mettre à jour, sauvegarder |
 | [Créer une application](docs/guide.md) | Écrans, blocs, processus, règles, apparence, profils et publication |
+| [Catalogue](docs/catalogue.md) | Les 22 applications prêtes à l'emploi, par secteur et par domaine |
 | [Données](docs/donnees.md) | Grille, raccourcis clavier, import et export |
 | [IA et agents](docs/ia.md) | Fournisseurs, clés, budget, agents, gain et outils |
 | [Versions et environnements](docs/versions.md) | Branches, fusions, modes, utilisateurs et dépôt distant |
