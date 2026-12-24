@@ -204,7 +204,7 @@
   .riche h1 { font-size: 2rem; }
   .riche .a-chiffre strong { font-size: 2.25rem; }
   .riche .t-formulaire.l12 { max-width: 52rem; padding: 1.6rem; } .riche .l12 form { max-width: none; }
-  .riche .l12 form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .riche .l12 form > :is([data-type=long], [data-type=fichier], .a-erreur, .a-envoi, [data-type=texte]:first-child) { grid-column: 1 / -1; }
+  .riche .l12 form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .riche .l12 form > :is([data-type=long], [data-type=fichier], [data-type=lignes], [data-type=signature], .a-erreur, .a-envoi, [data-type=texte]:first-child) { grid-column: 1 / -1; }
   .riche .l12 form .a-coche { align-self: end; min-height: 2.85rem; }
   .riche .a-puces { flex: 0 1 auto; order: 1; } .riche .a-cherche { order: 2; }
   .riche .l12 .rangs { display: grid; grid-template-columns: minmax(9rem, 1.6fr) minmax(0, 1.4fr) auto auto minmax(auto, 14rem); } .riche .l12 .rangs > li { grid-column: 1 / -1; grid-template-areas: "titre infos fort etat qui"; grid-template-rows: auto; grid-template-columns: subgrid; column-gap: 1.25rem; } .riche .l12 .rangs .a-fort { text-align: right; }

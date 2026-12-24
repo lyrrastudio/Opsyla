@@ -1,8 +1,9 @@
 // Modèles élaborés : même application, même gestes que rendu.js, mais une mise en page composée (en-tête, tuiles, listes filtrables, fiche, états vides).
-import { esc, valeur, jourCourt, moment, nombreCourt, paysCourant, lignesDe, qui, mesTaches, statut, avis, proposition, saisie, limite } from './rendu.js';
+import { esc, valeur, jourCourt, moment, nombreCourt, paysCourant, lignesDe, qui, mesTaches, statut, avis, proposition, saisie, limite, imageSignee } from './rendu.js';
 import { champsDe } from './regles.js';
 import { traduire } from './langue.js';
 import { graphique, trace } from './graphique.js';
+import { calendrier, tableLignes } from './vues.js';
 
 // duo : la fiche s'ouvre à côté de la liste. cartes : façon de montrer une liste en cartes. motif : dessin tiré du nom et de la couleur de l'application.
 export const RICHES = {
@@ -58,14 +59,15 @@ function chiffre(b, t, app, e) {
 // « Montant (€) » : l'unité passe à côté du nombre.
 const UNITE = /\s*\(([^)]{1,4})\)\s*$/, unite = (c) => UNITE.exec(c.nom)?.[1] || '';
 const mesure = (c, v) => (c.type === 'nombre' && unite(c) ? `<dt>${esc(c.nom.replace(UNITE, ''))}</dt><dd>${esc(v)} ${esc(unite(c))}</dd>` : `<dt>${esc(c.nom)}</dt><dd>${esc(v)}</dd>`);
-const infos = (cs, l) => cs.map((c) => [c, valeur(c, l[c.id])]).filter(([c, v]) => v && c.type !== 'long');
+const infos = (cs, l) => cs.map((c) => [c, valeur(c, l[c.id])]).filter(([c, v]) => v && c.type !== 'long' && !c.signature);
 function liste(b, t, app, e, genre) {
   const T = traduire(app.langue), cs = champsDe(b, t), tous = lignesDe(b, t, e), titre = esc(b.texte || t.nom), v = e.vues?.[b.id] || {};
   if (!tous.length) return `<div class="a-barre"><h2>${titre}</h2></div>${vide(T`Rien pour le moment. Les nouveaux dossiers apparaîtront ici.`)}`;
   const comptes = new Map(); for (const l of tous) comptes.set(l.statut, (comptes.get(l.statut) || 0) + 1);
-  const colonnes = b.vue !== 'tableau' && genre === 'colonnes', choisi = !colonnes && comptes.has(v.statut) ? v.statut : '', ls = choisi ? tous.filter((l) => l.statut === choisi) : [...tous], q = aplatir(v.cherche), tri = cs.find((c) => c.id === v.tri) || (v.tri === 'statut' && { id: 'statut', type: 'texte' });
+  const agenda = b.vue === 'calendrier', colonnes = b.vue === 'colonnes' || (b.vue === 'cartes' && genre === 'colonnes'), choisi = !colonnes && comptes.has(v.statut) ? v.statut : '', ls = choisi ? tous.filter((l) => l.statut === choisi) : [...tous], q = aplatir(v.cherche), tri = cs.find((c) => c.id === v.tri) || (v.tri === 'statut' && { id: 'statut', type: 'texte' });
   if (tri) ls.sort((x, y) => { const [m, n] = [x[tri.id], y[tri.id]]; if ((m ?? '') === '' || (n ?? '') === '') return ((m ?? '') === '') - ((n ?? '') === ''); return (v.sens === 'bas' ? -1 : 1) * (typeof m === 'number' && typeof n === 'number' ? m - n : String(m).localeCompare(String(n), paysCourant(), { numeric: true })); });
   const puce = (s, n) => `<button data-filtre="${esc(b.id)}" data-valeur="${esc(s)}" aria-pressed="${s === choisi}">${s ? esc(s) : T`Tous`} <b>${n}</b></button>`;
+  if (agenda) return calendrier(b, t, tous, app, e, { ton, titre: `<div class="a-barre"><h2>${titre}</h2><span class="a-compteur">${tous.length}</span></div>` });
   const barre = `<div class="a-barre"><h2>${titre}</h2>${comptes.size > 1 && !colonnes ? '' : `<span class="a-compteur">${tous.length}</span>`}${tous.length > 5 ? `<label class="a-cherche">${icone('loupe')}<input type="search" data-recherche="${esc(b.id)}" id="q-${esc(b.id)}" value="${esc(v.cherche)}" placeholder="${T`Rechercher`}" aria-label="${T`Rechercher`}"></label>` : ''}${comptes.size > 1 && !colonnes ? `<div class="a-puces" role="group" aria-label="${T`Statut`}">${puce('', tous.length)}${[...comptes].sort((x, y) => y[1] - x[1]).slice(0, 8).map(([s, n]) => puce(s, n)).join('')}</div>` : ''}</div>`;
   const attrs = (l) => { const x = chercheable(cs, l); return `data-ligne="${x}"${q && !x.includes(q) ? ' hidden' : ''}${e.dossier?.id === l.id && e.dossier.table === t.id ? ' data-ouvert' : ''}`; };
   const ouvrir = (l) => `data-dossier="${l.id}" data-table="${esc(t.id)}"`, nomDe = (l) => esc(cs[0] && valeur(cs[0], l[cs[0].id])) || T`Sans titre`;
@@ -77,14 +79,14 @@ function liste(b, t, app, e, genre) {
   }
   const carte = (l) => {
     const x = infos(cs.slice(1), l), fort = x.find(([c]) => c.type === 'nombre' && !/ann[ée]e|exercice/i.test(c.nom)), reste = x.filter((y) => y !== fort).slice(0, 4);
-    return `<li ${attrs(l)}>${genre === 'couvertures' ? `<span class="a-couverture">${motif('tuiles', `${t.id}${valeur(cs[0] || { type: 'texte' }, l[cs[0]?.id])}${l.id}`, 6, 3)}</span>` : ''}<button ${ouvrir(l)}><strong>${nomDe(l)}</strong></button>${fort ? `<span class="a-fort"><b>${esc(fort[1])}${unite(fort[0]) ? ` ${esc(unite(fort[0]))}` : ''}</b><small>${esc(fort[0].nom.replace(UNITE, ''))}</small></span>` : ''}${reste.length ? `<dl>${reste.map(([c, y]) => `<div><dt>${esc(c.nom)}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>` : ''}<span class="a-etat">${statut(l.statut)}</span>${personne(l)}</li>`;
+    return `<li ${attrs(l)}>${genre === 'couvertures' && !colonnes ? `<span class="a-couverture">${motif('tuiles', `${t.id}${valeur(cs[0] || { type: 'texte' }, l[cs[0]?.id])}${l.id}`, 6, 3)}</span>` : ''}<button ${ouvrir(l)}><strong>${nomDe(l)}</strong></button>${fort ? `<span class="a-fort"><b>${esc(fort[1])}${unite(fort[0]) ? ` ${esc(unite(fort[0]))}` : ''}</b><small>${esc(fort[0].nom.replace(UNITE, ''))}</small></span>` : ''}${reste.length ? `<dl>${reste.map(([c, y]) => `<div><dt>${esc(c.nom)}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>` : ''}<span class="a-etat">${statut(l.statut)}</span>${personne(l)}</li>`;
   };
   if (colonnes) return `${barre}<div class="a-colonnes">${[...comptes].sort((x, y) => rang(x[0]) - rang(y[0])).map(([s, n]) => `<section><h3>${statut(s)}<b>${n}</b></h3><ul class="a-cartes">${ls.filter((l) => l.statut === s).map(carte).join('')}</ul></section>`).join('')}</div>${rien}`;
   return `${barre}<ul class="a-cartes ${genre}">${ls.map(carte).join('')}</ul>${rien}`;
 }
 // Sens d'un statut, d'après ses mots : à faire, bon, mauvais, nouveau.
 export const ton = (s) => (/attente|en cours|à (valider|traiter|v[ée]rifier|compl[ée]ter)|pending|review|waiting|progress|to do/i.test(s) ? 'att' : /refus|rejet|annul|reject|declin|cancel|échou|échec|fail/i.test(s) ? 'non' : /accept|approuv|approv|valid|trait|termin|clos|r[ée]solu|r[ée]gl[ée]|done|closed|resolved|complete|enregistr|saved|pay[ée]|paid/i.test(s) ? 'ok' : /^(nouve|new)/i.test(s) ? 'neuf' : '');
-const rang = (s) => ({ neuf: 0, '': 1, att: 2, ok: 3, non: 4 })[ton(s)];
+export const rang = (s) => ({ neuf: 0, '': 1, att: 2, ok: 3, non: 4 })[ton(s)];
 
 function taches(b, app, e) {
   const T = traduire(app.langue), ts = mesTaches(e), titre = b.texte ? `<div class="a-barre"><h2>${esc(b.texte)}</h2>${ts.length ? `<span class="a-compteur">${ts.length}</span>` : ''}</div>` : ''; if (!ts.length) return `${titre}${vide(esc(T`Aucune décision n’attend le profil « ${e.role} ».`), true)}`;
@@ -115,7 +117,7 @@ export function dossier(app, e) {
   const T = traduire(app.langue), t = app.tables.find((x) => x.id === e.dossier.table), l = (e.donnees.tables[t?.id] || []).find((x) => x.id === e.dossier.id), retour = `<button class="a-retour" data-fermer>${icone('retour')}<span>${T`Retour`}</span></button>`;
   if (!l) return `${retour}${vide(T`Ce dossier n’existe plus.`)}`;
   const suivi = e.donnees.journal.filter((j) => j.dossier_id === l.id && j.source === t.id).sort((a, b) => a.id - b.id), auteur = qui(e, l.auteur || '');
-  const fait = (c, v) => `<div${c.type === 'long' || v.length > 60 ? ' class="long"' : c.type === 'nombre' ? ' class="nb"' : ''}>${c.type === 'fichier' && e.fichiers ? `<dt>${esc(c.nom)}</dt><dd><a href="${esc(e.fichiers + String(l[c.id]).split('/')[0])}" target="_blank" rel="noopener">${esc(v)}</a></dd>` : mesure(c, v)}</div>`;
+  const fait = (c, v) => `<div${c.type === 'long' || c.type === 'lignes' || v.length > 60 ? ' class="long"' : c.type === 'nombre' ? ' class="nb"' : ''}>${c.type === 'lignes' ? `<dt>${esc(c.nom)}</dt><dd>${tableLignes(c, l[c.id], T)}</dd>` : c.signature && e.fichiers ? `<dt>${esc(c.nom)}</dt><dd>${imageSignee(c, l, e)}</dd>` : c.type === 'fichier' && e.fichiers ? `<dt>${esc(c.nom)}</dt><dd><a href="${esc(e.fichiers + String(l[c.id]).split('/')[0])}" target="_blank" rel="noopener">${esc(v)}</a></dd>` : mesure(c, v)}</div>`;
   return `${retour}<div class="a-fiche"><div class="a-entete">${statut(l.statut)}<h1>${esc(valeur(t.champs[0], l[t.champs[0].id])) || T`Dossier`}</h1></div>
     <div class="a-faits"><dl>${t.champs.slice(1).map((c) => [c, valeur(c, l[c.id])]).filter(([, v]) => v).map(([c, v]) => fait(c, v)).join('')}</dl>${avis(app, proposition(e, l.id, t.id))}</div>
     <div class="a-cours"><h2>${T`Suivi`}</h2><ol class="a-suivi"><li>${avatar(auteur)}<strong>${esc(T`Envoyé par ${auteur}`)}</strong><span>${moment(l.createdAt)}</span></li>${suivi.map((j) => `<li>${avatar(qui(e, j.acteur))}<strong>${esc(j.action)}</strong><span>${esc(qui(e, j.acteur))}, ${moment(j.createdAt)}</span>${j.detail ? `<q>${esc(j.detail)}</q>` : ''}</li>`).join('')}</ol></div></div>`;
@@ -124,7 +126,7 @@ export function dossier(app, e) {
 /* ---------- composition d'un écran ---------- */
 // Largeur de chaque bloc sur une grille de douze : les chiffres se partagent une ligne, un formulaire ou un graphique se place à côté de la liste qui le suit.
 function largeurs(bs) {
-  const w = {}, large = (b) => b.type === 'liste' && b.vue === 'tableau' && (!b.champs.length || b.champs.length > 4);
+  const w = {}, large = (b) => b.type === 'liste' && (['colonnes', 'calendrier'].includes(b.vue) || (b.vue === 'tableau' && (!b.champs.length || b.champs.length > 4)));
   for (let i = 0; i < bs.length; i++) {
     const b = bs[i], s = bs[i + 1];
     if (b.type === 'chiffre') { let n = i; while (bs[n]?.type === 'chiffre') n++; const c = n - i, par = c <= 4 ? c : c % 3 ? 4 : 3; for (let k = i; k < n; k++) w[bs[k].id] = 12 / par; i = n - 1; continue; }

@@ -1,8 +1,9 @@
 // Modèle d'une application : tables, écrans, processus. Tout ce qui entre (éditeur ou IA) passe par normaliser().
 const { disposer } = require('../public/disposition.js');
 const { ETATS, COMPARAISONS, PERMIS, saisiesDe, nombre } = require('../public/regles.js');
+const { lireFormule, champsFormule, dependants } = require('../public/calculs.js');
 const { MODELES } = require('../public/rendu.js'), { T, langue } = require('./langue'), { traduire } = require('../public/langue.js');
-const TYPES_CHAMP = ['texte', 'long', 'nombre', 'date', 'choix', 'fiche', 'ouinon', 'fichier'];
+const TYPES_CHAMP = ['texte', 'long', 'nombre', 'date', 'choix', 'fiche', 'ouinon', 'fichier', 'lignes'];
 const REMPLIS_PAR_IA = ['texte', 'long', 'nombre', 'date', 'choix', 'ouinon'];
 const TYPES_BLOC = ['titre', 'texte', 'formulaire', 'liste', 'chiffre', 'graphique', 'taches', 'bouton'];
 const OPERATEURS = ['egal', 'different', 'superieur', 'inferieur', 'contient', 'vide', 'rempli'];
@@ -41,7 +42,7 @@ function normaliser(brut, id) {
       id: uTable(ident(t.id || t.nom, 'table')), nom: texte(t.nom, 60).trim() || T`Table`,
       champs: liste(t.champs, 40).map((c) => {
         let cid = ident(c.id || c.nom, 'champ'); if (RESERVES.includes(cid)) cid += '_saisi';
-        const champ = { id: uChamp(cid), nom: texte(c.nom, 60).trim() || T`Champ`, type: TYPES_CHAMP.includes(c.type) ? c.type : 'texte', requis: !!c.requis };
+        const { type, plus } = genre(c), champ = { id: uChamp(cid), nom: texte(c.nom, 60).trim() || T`Champ`, type, requis: !!c.requis && !plus.formule, ...plus };
         if (champ.type === 'choix') champ.options = mots(c.options, 40, 80);
         if (champ.type === 'fiche') champ.source = ident(c.source, '');
         return champ;
@@ -63,6 +64,16 @@ function normaliser(brut, id) {
   const uProc = uniques();
   app.processus = liste(a.processus, 20).map((p) => processus(p, uProc));
   return app;
+}
+
+// Un calcul est un nombre avec une formule, une signature est un document dessiné : le reste du studio n'a pas à les distinguer.
+function genre(c) {
+  const formule = texte(c.formule, 300).trim();
+  if ((c.type === 'nombre' || c.type === 'calcul') && formule) return { type: 'nombre', plus: { formule } }; if (c.type === 'calcul') return { type: 'nombre', plus: {} };
+  if (c.type === 'signature' || (c.type === 'fichier' && c.signature === true)) return { type: 'fichier', plus: { signature: true } };
+  if (c.type !== 'lignes') return { type: TYPES_CHAMP.includes(c.type) ? c.type : 'texte', plus: {} };
+  const u = uniques(), colonnes = liste(c.colonnes, 10).map((k) => { const g = genre({ type: ['nombre', 'calcul', 'date'].includes(k.type) ? k.type : 'texte', formule: k.formule }); return { id: u(ident(k.id || k.nom, 'colonne')), nom: texte(k.nom, 40).trim() || T`Colonne`, type: g.type, ...g.plus }; });
+  const total = ident(c.total, ''); return { type: 'lignes', plus: { colonnes, total: colonnes.some((k) => k.id === total && k.type === 'nombre') ? total : '' } };
 }
 
 function processus(p, uProc) {
@@ -93,7 +104,7 @@ function bloc(b, u) {
   if (['formulaire', 'liste', 'chiffre', 'graphique'].includes(b.type)) r.table = ident(b.table, '');
   if (b.type === 'formulaire') { r.processus = ident(b.processus, ''); r.action = texte(b.action, 40) || T`Envoyer`; }
   if (['formulaire', 'liste'].includes(b.type)) r.champs = mots(b.champs, 40, 40).map((c) => ident(c, '')).filter((c) => c && !RESERVES.includes(c));
-  if (b.type === 'liste') { r.vue = b.vue === 'tableau' ? 'tableau' : 'cartes'; r.miens = !!b.miens; }
+  if (b.type === 'liste') { r.vue = ['tableau', 'colonnes', 'calendrier'].includes(b.vue) ? b.vue : 'cartes'; r.miens = !!b.miens; if (r.vue === 'calendrier') r.date = ident(b.date, ''); }
   if (['liste', 'chiffre', 'graphique'].includes(b.type)) r.filtre = texte(b.filtre, 60);
   if (b.type === 'graphique') { r.vue = ['barres', 'parts', 'courbe'].includes(b.vue) ? b.vue : 'barres'; r.groupe = ident(b.groupe, '') || 'statut'; }
   if (['chiffre', 'graphique'].includes(b.type)) { r.calcul = ['nombre', 'somme', 'moyenne'].includes(b.calcul) ? b.calcul : 'nombre'; r.champ = ident(b.champ, ''); r.unite = texte(b.unite, 10); }
@@ -120,6 +131,7 @@ function regle(r, u, noms) {
 
 function parametres(n) {
   switch (n.type) {
+    case 'depart': return horaire(n);
     case 'tache': return { titre: texte(n.titre, 120) || T`Valider la demande`, role: texte(n.role, 40), ...suiviDe(n) };
     case 'condition': return { champ: ident(n.champ, ''), operateur: OPERATEURS.includes(n.operateur) ? n.operateur : 'egal', valeur: texte(n.valeur, 200) };
     case 'statut': return { valeur: texte(n.valeur, 60) || T`Traité` };
@@ -131,6 +143,17 @@ function parametres(n) {
     case 'ia': return { consigne: texte(n.consigne, 4000), champs: mots(Array.isArray(n.champs) ? n.champs : [n.champ], 12, 40).map((c) => ident(c, '')).filter(Boolean), documents: n.documents === true, tables: mots(n.tables, 4, 40).map((c) => ident(c, '')).filter(Boolean) };
     default: return {};
   }
+}
+
+// Un départ à heure fixe : quand, et sur quoi. Sans « chaque », le processus part à l'envoi d'un formulaire.
+function horaire(n) {
+  if (!['jour', 'semaine', 'mois'].includes(n.chaque)) return {}; const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(n.heure || '');
+  const r = { chaque: n.chaque, heure: m ? `${m[1].padStart(2, '0')}:${m[2]}` : '08:00' };
+  if (n.chaque === 'semaine') { r.jours = [...new Set((Array.isArray(n.jours) ? n.jours : []).map(Number))].filter((x) => x >= 1 && x <= 7 && Number.isInteger(x)).sort(); if (!r.jours.length) r.jours = [1]; }
+  if (n.chaque === 'mois') r.jour = Math.min(Math.max(Math.round(Number(n.jour)) || 1, 1), 28);
+  r.sur = n.sur === 'nouveau' ? 'nouveau' : 'dossiers'; if (r.sur === 'dossiers') r.filtre = texte(n.filtre, 60).trim();
+  if (n.fuseau) try { r.fuseau = new Intl.DateTimeFormat('fr', { timeZone: texte(n.fuseau, 60) }).resolvedOptions().timeZone; } catch { /* fuseau inconnu : celui du studio */ }
+  return r;
 }
 
 // Réglages facultatifs d'une tâche. Ceux qui ne servent pas ne sont pas écrits : une application d'avant garde exactement le même dessin.
@@ -152,6 +175,10 @@ function verifier(app) {
   for (const t of app.tables) {
     if (!t.champs.length) dire(t.nom, T`Cette table n’a aucun champ.`, { table: t.id });
     for (const c of t.champs) if (c.type === 'choix' && !c.options.length) dire(t.nom, T`Le champ « ${c.nom} » n’a aucun choix.`, { table: t.id });
+    for (const c of t.champs) {
+      if (c.formule) verifierFormule(t.champs, c, (quoi) => dire(t.nom, quoi, { table: t.id })); if (c.type !== 'lignes') continue;
+      if (!c.colonnes.length) dire(t.nom, T`Le champ « ${c.nom} » n’a aucune colonne.`, { table: t.id }); for (const k of c.colonnes) if (k.formule) verifierFormule(c.colonnes, k, (quoi) => dire(t.nom, quoi, { table: t.id }));
+    }
     for (const c of t.champs) if (c.type === 'fiche' && !table(c.source)?.champs.length) dire(t.nom, T`Le champ « ${c.nom} » doit indiquer la table où prendre ses choix.`, { table: t.id });
   }
   for (const e of app.ecrans) for (const b of e.blocs) {
@@ -162,9 +189,11 @@ function verifier(app) {
       const p = app.processus.find((x) => x.id === b.processus);
       // Sans processus, un formulaire enregistre simplement sa réponse : voir processusDirects.
       if (!p) { if (b.processus) dire(e.nom, T`Le formulaire « ${nom} » lance un processus supprimé. Choisissez-en un autre, ou « Enregistrer seulement ».`, cible); }
+      else if (p.noeuds.some((n) => n.chaque)) dire(e.nom, T`Le formulaire « ${nom} » est relié à un processus qui part à heure fixe. Choisissez-en un autre, ou « Enregistrer seulement ».`, cible);
       else if (p.table !== b.table) dire(e.nom, T`Le formulaire « ${nom} » et son processus n’utilisent pas la même table.`, cible);
     }
     if (b.type === 'bouton' && !app.ecrans.some((x) => x.id === b.vers) && (b.vers || !e.regles.some((r) => r.active && r.quand.type === 'clic' && r.quand.element === b.id))) dire(e.nom, T`Le bouton « ${nom} » ne mène à aucun écran.`, cible);
+    if (b.vue === 'calendrier' && table(b.table).champs.find((c) => c.id === b.date)?.type !== 'date') dire(e.nom, T`Le calendrier « ${nom} » doit indiquer le champ qui donne la date.`, cible);
     if (b.type === 'graphique' && b.vue !== 'courbe' && b.groupe !== 'statut' && !table(b.table).champs.some((c) => c.id === b.groupe)) dire(e.nom, T`Le graphique « ${nom} » doit indiquer comment regrouper les dossiers.`, cible);
     if (b.type === 'graphique' && b.calcul !== 'nombre' && table(b.table).champs.find((c) => c.id === b.champ)?.type !== 'nombre') dire(e.nom, T`Le graphique « ${nom} » doit porter sur un champ de type nombre.`, cible);
     if (b.type === 'chiffre' && b.calcul !== 'nombre' && table(b.table).champs.find((c) => c.id === b.champ)?.type !== 'nombre') dire(e.nom, T`Le chiffre « ${nom} » doit porter sur un champ de type nombre.`, cible);
@@ -184,19 +213,29 @@ function verifier(app) {
       if (n.type === 'tache' && n.prevenir && !/^[^\s@]+@[^\s@]+$/.test(n.expediteur)) dire(p.nom, T`Indiquez l’adresse qui envoie l’e-mail de la tâche « ${n.titre} ».`, cible);
       if (n.type === 'condition' && !champ(n.champ) && n.champ !== 'statut') dire(p.nom, T`Une condition ne porte sur aucun champ.`, cible);
       if (n.type === 'modifier' && !champ(n.champ)) dire(p.nom, T`Une modification ne vise aucun champ.`, cible);
+      if (n.type === 'modifier' && (champ(n.champ)?.formule || champ(n.champ)?.type === 'lignes')) dire(p.nom, T`« ${champ(n.champ).nom} » ne peut pas être modifié par une étape.`, cible);
       if (n.type === 'email' && (!n.a || !/@/.test(n.expediteur))) dire(p.nom, T`Un e-mail n’a pas d’expéditeur ou de destinataire.`, cible);
       if (n.type === 'http' && !/^https?:\/\/[^\s{}/]+/.test(n.url)) dire(p.nom, T`Un appel web n’a pas d’adresse valable (http ou https).`, cible);
       if (n.type === 'ia' && !n.consigne) dire(p.nom, T`Un agent IA n’a pas de consigne.`, cible);
       if (n.type === 'ia') {
-        if (n.champs.some((c) => !REMPLIS_PAR_IA.includes(champ(c)?.type))) dire(p.nom, T`L’agent IA doit remplir un champ qui n’existe plus ou qu’il ne sait pas remplir.`, cible);
+        if (n.champs.some((c) => !REMPLIS_PAR_IA.includes(champ(c)?.type) || champ(c).formule)) dire(p.nom, T`L’agent IA doit remplir un champ qui n’existe plus ou qu’il ne sait pas remplir.`, cible);
         if (n.tables.some((x) => !table(x))) dire(p.nom, T`L’agent IA consulte une table supprimée.`, cible);
         if (n.documents && !t.champs.some((c) => c.type === 'fichier')) dire(p.nom, T`L’agent IA doit lire des documents, mais la table n’a aucun champ « Document ».`, cible);
+        if (n.documents && p.noeuds.some((x) => x.chaque)) dire(p.nom, T`Un processus à heure fixe ne peut pas lire les documents joints.`, cible);
         if (!p.liens.some((l) => l.de === n.id && l.sortie === 'echec')) dire(p.nom, T`Choisissez l’étape qui prend le relais si l’agent IA ne répond pas, par exemple une tâche humaine.`, cible);
       }
       if (n.type === 'http' && n.champ && !['texte', 'long', 'choix'].includes(champ(n.champ)?.type)) dire(p.nom, T`La réponse d’une étape doit aller dans un champ de texte.`, cible);
     }
   }
   return pb;
+}
+function verifierFormule(champs, c, dire) {
+  const x = lireFormule(c.formule); if (!x) { dire(T`Le calcul de « ${c.nom} » est mal écrit. Utilisez des nombres, des champs, + - * / et des parenthèses.`); return; }
+  for (const id of new Set(champsFormule(x))) {
+    const k = champs.find((y) => y.id === id); if (!k) dire(T`Le calcul de « ${c.nom} » utilise un champ qui n’existe pas.`);
+    else if (k.type === 'lignes' ? !k.total : k.type !== 'nombre') dire(k.type === 'lignes' ? T`Choisissez la colonne à additionner dans « ${k.nom} » : le calcul de « ${c.nom} » s’en sert.` : T`Le calcul de « ${c.nom} » utilise « ${k.nom} », qui n’est pas un nombre.`);
+    else if (k === c || (k.formule && dependants(champs, [c.id]).includes(k))) dire(T`Le calcul de « ${c.nom} » tourne en rond.`);
+  }
 }
 function verifierRegle(app, e, r, dire) {
   const champs = saisiesDe(app, e), bloc = (id) => e.blocs.find((b) => b.id === id), perdu = () => dire(T`Une règle utilise un élément qui n’est pas sur cet écran.`), q = r.quand;

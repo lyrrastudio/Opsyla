@@ -2,7 +2,9 @@
 import { traduire, PAYS } from './langue.js';
 import { dictee, ecoute, dicter, lire } from './voix.js';
 import { graphique } from './graphique.js';
-import { RICHES, composer, enDuo, filtrer, iconeEcran, initiales, motif, ton } from './riche.js';
+import { RICHES, composer, enDuo, filtrer, iconeEcran, initiales, motif, rang, ton } from './riche.js';
+import { lignesDeValeur, pleines, resultat, totalLignes, verifierLignes } from './calculs.js';
+import { calendrier, gesteLignes, installerSignature, recompter, remettreSignatures, saisieLignes, signer, tableLignes } from './vues.js';
 import { champsDe, etatRegles, derouler, memoriser, remplacer, aDesRegles, estOui } from './regles.js';
 const langueDe = (app) => (app.langue === 'en' ? 'en' : 'fr'), tr = (app) => traduire(langueDe(app));
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -37,13 +39,14 @@ export function variables(couleur) {
 
 /* ---------- valeurs ---------- */
 // Nombres, dates et « Oui / Non » suivent la langue de l'application dessinée.
-let pays = PAYS.fr, nb, oui = 'Oui', non = 'Non';
-function parler(app) { const T = tr(app); pays = PAYS[langueDe(app)]; nb = new Intl.NumberFormat(pays, { maximumFractionDigits: 2 }); oui = T`Oui`; non = T`Non`; }
+let pays = PAYS.fr, nb = new Intl.NumberFormat(PAYS.fr, { maximumFractionDigits: 2 }), oui = 'Oui', non = 'Non', signe = 'Signé', compter = (n) => `${n} ligne${n > 1 ? 's' : ''}`;
+function parler(app) { const T = tr(app); pays = PAYS[langueDe(app)]; nb = new Intl.NumberFormat(pays, { maximumFractionDigits: 2 }); oui = T`Oui`; non = T`Non`; signe = T`Signé`; compter = (n) => (n > 1 ? T`${n} lignes` : T`${n} ligne`); }
 export const nombreCourt = (v) => nb.format(v), paysCourant = () => pays;
 export const jourCourt = (v) => { const d = new Date(v); return Number.isNaN(+d) ? '' : d.toLocaleDateString(pays, { day: 'numeric', month: 'short' }); };
 const jour = (v) => { const d = new Date(`${v}T12:00:00`); return Number.isNaN(+d) ? v : d.toLocaleDateString(pays, { day: 'numeric', month: 'long', year: 'numeric' }); };
 export const moment = (v) => { const d = new Date(v); return Number.isNaN(+d) ? '' : d.toLocaleString(pays, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
-export const valeur = (c, v) => (v === null || v === undefined || v === '' ? '' : c.type === 'nombre' ? (/ann[ée]e|exercice/i.test(c.nom) ? String(v) : nb.format(v)) : c.type === 'date' ? jour(v) : c.type === 'ouinon' ? (v ? oui : non) : c.type === 'fichier' ? String(v).replace(/^[^/]*\//, '') : String(v));
+const resumer = (c, v) => { const n = pleines(c, v).length, t = totalLignes(c, v); return n ? `${compter(n)}${t === null ? '' : ` (${nb.format(t)})`}` : ''; };
+export const valeur = (c, v) => (v === null || v === undefined || v === '' ? '' : c.type === 'lignes' ? resumer(c, v) : c.signature ? signe : c.type === 'nombre' ? (/ann[ée]e|exercice/i.test(c.nom) ? String(v) : nb.format(v)) : c.type === 'date' ? jour(v) : c.type === 'ouinon' ? (v ? oui : non) : c.type === 'fichier' ? String(v).replace(/^[^/]*\//, '') : String(v));
 // Choix d'un champ « fiche » : le premier champ de chaque ligne de sa table, précisé par le deuxième quand deux lignes portent le même nom.
 export function choixFiche(app, c, tables) {
   parler(app); const t = app.tables.find((x) => x.id === c.source), lignes = tables?.[c.source] || []; if (!t?.champs.length) return [];
@@ -64,6 +67,10 @@ export function saisie(b, c, v, app, e, regles) {
   const T = tr(app), id = `${b.id}-${c.id}`, ref = `${b.id}.${c.id}`, requis = regles.requis.has(ref), el = ` data-el="${esc(ref)}"${regles.caches.has(ref) ? ' hidden' : ''}`;
   const a = `id="${esc(id)}" name="${esc(c.id)}"${requis ? ' required' : ''}${regles.bloques.has(ref) ? ' disabled' : ''}`;
   if (c.type === 'ouinon') return `<label class="a-coche"${el}><input type="checkbox" ${a}${v ? ' checked' : ''}><span>${esc(c.nom)}</span></label>`;
+  const facultatif = `<span${requis ? ' hidden' : ''}>(${T`facultatif`})</span>`, clos = regles.bloques.has(ref) ? ' disabled' : '';
+  if (c.formule) { const s = resultat(app.tables.find((x) => x.id === b.table).champs, c, e.saisies?.[b.id]); return `<div class="a-champ" data-type="calcul"${el}><span class="a-nom-champ" id="${esc(id)}">${esc(c.nom)}</span><output class="a-calcul" data-calcul="${esc(ref)}" aria-labelledby="${esc(id)}">${s === null ? '' : nb.format(s)}</output></div>`; }
+  if (c.type === 'lignes') return `<div class="a-champ" data-type="lignes"${el}><fieldset class="a-lignes"${clos}><legend>${esc(c.nom)} ${facultatif}</legend>${saisieLignes(ref, c, v, T)}</fieldset></div>`;
+  if (c.signature) return `<div class="a-champ" data-type="signature"${el}><fieldset${clos}><legend>${esc(c.nom)} ${facultatif}</legend>${signer(ref, T)}</fieldset></div>`;
   const options = c.type === 'choix' ? c.options : c.type === 'fiche' ? choixFiche(app, c, e.donnees.tables) : null;
   const champ = c.type === 'fichier' ? `<input ${a} type="file" accept=".pdf,.png,.jpg,.jpeg,.webp">${v?.nom ? `<p class="a-detail">${esc(T`Choisi : ${v.nom}`)}</p>` : `<p class="a-detail">${T`PDF ou image, 8 Mo au plus.`}</p>`}`
     : c.type === 'long' ? `<textarea ${a} rows="3">${esc(v)}</textarea>`
@@ -101,8 +108,11 @@ function bloc(b, app, e, regles) {
       if (!ls.length) return `${titre}<p class="a-vide">${T`Rien pour le moment. Les nouveaux dossiers apparaîtront ici.`}</p>`;
       const ouvrir = (l) => `data-dossier="${l.id}" data-table="${esc(t.id)}"`;
       if (b.vue === 'tableau') return `${titre}<div class="a-defile"><table><thead><tr>${cs.map((c) => `<th${c.type === 'nombre' ? ' class="n"' : ''}>${esc(c.nom)}</th>`).join('')}<th>${T`Statut`}</th></tr></thead><tbody>${ls.map((l) => `<tr>${cs.map((c, i) => `<td${c.type === 'nombre' ? ' class="n"' : ''}>${i ? esc(valeur(c, l[c.id])) : `<button class="a-lien" ${ouvrir(l)}>${esc(valeur(c, l[c.id])) || T`Sans titre`}</button>`}</td>`).join('')}<td>${statut(l.statut)}</td></tr>`).join('')}</tbody></table></div>`;
-      const [premier, ...reste] = cs;
-      return `${titre}<ul class="a-liste">${ls.map((l) => `<li><button ${ouvrir(l)}><span class="a-haut"><strong>${esc(premier && valeur(premier, l[premier.id])) || T`Sans titre`}</strong>${statut(l.statut)}</span>${reste.map((c) => [c, valeur(c, l[c.id])]).filter(([, v]) => v).map(([c, v]) => `<span class="a-detail">${esc(c.nom)} : ${esc(v)}</span>`).join('')}</button></li>`).join('')}</ul>`;
+      if (b.vue === 'calendrier') return calendrier(b, t, ls, app, e, { ton, titre });
+      const [premier, ...reste] = cs.filter((c, i) => !i || !c.signature);
+      const cartes = (x) => `<ul class="a-liste">${x.map((l) => `<li><button ${ouvrir(l)}><span class="a-haut"><strong>${esc(premier && valeur(premier, l[premier.id])) || T`Sans titre`}</strong>${statut(l.statut)}</span>${reste.map((c) => [c, valeur(c, l[c.id])]).filter(([, v]) => v).map(([c, v]) => `<span class="a-detail">${esc(c.nom)} : ${esc(v)}</span>`).join('')}</button></li>`).join('')}</ul>`;
+      if (b.vue !== 'colonnes') return `${titre}${cartes(ls)}`; const etats = [...new Set(ls.map((l) => l.statut))].sort((x, y) => rang(x) - rang(y));
+      return `${titre}<div class="a-colonnes">${etats.map((s) => { const x = ls.filter((l) => l.statut === s); return `<section><h3>${statut(s)}<b>${x.length}</b></h3>${cartes(x)}</section>`; }).join('')}</div>`;
     }
     case 'taches': {
       const ts = mesTaches(e);
@@ -115,13 +125,14 @@ function bloc(b, app, e, regles) {
   }
 }
 
+export const imageSignee = (c, l, e) => `<img class="a-signee" src="${esc(e.fichiers + String(l[c.id]).split('/')[0])}" alt="${esc(c.nom)}">`;
 function dossier(app, e) {
   const T = tr(app);
   const t = app.tables.find((x) => x.id === e.dossier.table), l = (e.donnees.tables[t?.id] || []).find((x) => x.id === e.dossier.id);
   if (!l) return `<button class="a-lien" data-fermer>${T`Retour`}</button><p class="a-vide">${T`Ce dossier n’existe plus.`}</p>`;
   const suivi = e.donnees.journal.filter((j) => j.dossier_id === l.id && j.source === t.id).sort((a, b) => a.id - b.id);
   return `<button class="a-lien" data-fermer>${T`Retour`}</button><h1>${esc(valeur(t.champs[0], l[t.champs[0].id])) || T`Dossier`}</h1><p>${statut(l.statut)}</p>
-    <dl>${t.champs.slice(1).map((c) => [c, valeur(c, l[c.id])]).filter(([, v]) => v).map(([c, v]) => `<div><dt>${esc(c.nom)}</dt><dd>${c.type === 'fichier' && e.fichiers ? `<a href="${esc(e.fichiers + String(l[c.id]).split('/')[0])}" target="_blank" rel="noopener">${esc(v)}</a>` : esc(v)}</dd></div>`).join('')}</dl>${avis(app, proposition(e, l.id, t.id))}
+    <dl>${t.champs.slice(1).map((c) => [c, valeur(c, l[c.id])]).filter(([, v]) => v).map(([c, v]) => `<div><dt>${esc(c.nom)}</dt><dd>${c.type === 'lignes' ? tableLignes(c, l[c.id], T) : c.signature && e.fichiers ? imageSignee(c, l, e) : c.type === 'fichier' && e.fichiers ? `<a href="${esc(e.fichiers + String(l[c.id]).split('/')[0])}" target="_blank" rel="noopener">${esc(v)}</a>` : esc(v)}</dd></div>`).join('')}</dl>${avis(app, proposition(e, l.id, t.id))}
     <h2>${T`Suivi`}</h2><ol class="a-suivi"><li><strong>${esc(T`Envoyé par ${qui(e, l.auteur)}`)}</strong><span>${moment(l.createdAt)}</span></li>${suivi.map((j) => `<li><strong>${esc(j.action)}</strong><span>${esc(qui(e, j.acteur))}, ${moment(j.createdAt)}</span>${j.detail ? `<q>${esc(j.detail)}</q>` : ''}</li>`).join('')}</ol>`;
 }
 
@@ -143,7 +154,7 @@ function ajuster(racine, app, e, edition) {
   const ecran = ecranDe(app, e, edition); if (!ecran?.regles?.length || e.dossier) return; const r = etatRegles(app, ecran, e);
   for (const el of racine.querySelectorAll('.a [data-el]')) {
     const ref = el.dataset.el; el.hidden = r.caches.has(ref); if (!ref.includes('.')) continue;
-    const c = el.querySelector('input, select, textarea'), q = r.requis.has(ref), s = el.querySelector('label > span'); c.disabled = r.bloques.has(ref); c.required = q; if (s && el.tagName !== 'LABEL') s.hidden = q;
+    const c = el.querySelector('fieldset, input, select, textarea'), q = r.requis.has(ref), s = el.querySelector('label > span, legend > span'); if (!c) continue; c.disabled = r.bloques.has(ref); c.required = q; if (s && el.tagName !== 'LABEL') s.hidden = q;
   }
 }
 // Page de connexion, dans le style de l'application. Elle ne dit jamais quels comptes existent.
@@ -158,7 +169,8 @@ export function dessinerConnexion(app, { provisoire, change, ferme, message, rec
 export function montrerOnglet(racine) { const n = racine.querySelector('.a > nav'), b = n?.querySelector('[aria-current]'); if (b) n.scrollLeft = b.offsetLeft - n.offsetLeft - (n.clientWidth - b.offsetWidth) / 2; }
 export function lireFormulaire(app, b, form, saisies, regles) {
   const t = app.tables.find((x) => x.id === b.table), r = {};
-  for (const c of champsDe(b, t)) { const el = form.elements[c.id]; r[c.id] = regles.caches.has(`${b.id}.${c.id}`) ? (c.type === 'ouinon' ? false : ['nombre', 'fichier'].includes(c.type) ? null : '') : c.type === 'fichier' ? saisies?.[c.id] || null : c.type === 'ouinon' ? el.checked : c.type === 'nombre' ? (el.value === '' ? null : Number(el.value)) : el.value; }
+  for (const c of champsDe(b, t)) { const el = form.elements[c.id]; r[c.id] = regles.caches.has(`${b.id}.${c.id}`) ? (c.type === 'ouinon' ? false : ['nombre', 'fichier'].includes(c.type) ? null : '') : c.formule ? null : c.type === 'lignes' ? verifierLignes(c, saisies?.[c.id]) || pleines(c, saisies?.[c.id]) : c.type === 'fichier' ? saisies?.[c.id] || null : c.type === 'ouinon' ? el.checked : c.type === 'nombre' ? (el.value === '' ? null : Number(el.value)) : el.value; }
+  for (const c of champsDe(b, t)) if (c.formule && !regles.caches.has(`${b.id}.${c.id}`)) r[c.id] = resultat(t.champs, c, r);
   return r;
 }
 export function manque(app, b, d, regles) {
@@ -178,7 +190,16 @@ function joindre({ app, e }, el) {
 // Rend « arriver », à appeler après chaque dessin : c'est lui qui déroule les règles d'ouverture d'un écran.
 export function brancher(racine, etat, redessiner, agir) {
   const ici = () => { const { app, e } = etat(); return { app, e, ecran: app && ecranDe(app, e, agir.edition) }; };
-  const suivre = () => { const { app, e } = ici(); if (app) ajuster(racine, app, e, agir.edition); agir.observer?.(); };
+  const trouver = (ref) => { const { app, e } = etat(), [id, champ] = ref.split('.'), b = app.ecrans.flatMap((x) => x.blocs).find((x) => x.id === id), champs = app.tables.find((t) => t.id === b?.table)?.champs, c = champs?.find((x) => x.id === champ); return c && { b, c, champs, saisies: ((e.saisies ||= {})[id] ||= {}) }; };
+  const compter2 = () => { const { app } = etat(); if (app) { parler(app); recompter(racine, trouver); } };
+  const suivre = () => { const { app, e } = ici(); if (app) { ajuster(racine, app, e, agir.edition); compter2(); } agir.observer?.(); };
+  const change = (ref) => enchainer(async () => { await new Promise((s) => setTimeout(s)); const r = await jouer('change', ref); if (r.vers) aller(r.vers); });
+  // Ajouter ou retirer une ligne ne redessine que ces lignes ; la main passe à la ligne utile.
+  function lignes(ref, ls, rang) {
+    const x = trouver(ref), z = racine.querySelector(`[data-el="${CSS.escape(ref)}"] fieldset`); x.saisies[x.c.id] = ls; const l = z.querySelector('legend').outerHTML; parler(etat().app); z.innerHTML = l + saisieLignes(ref, x.c, ls, tr(etat().app));
+    z.querySelector(`[data-saisie][data-rang="${Math.min(rang, Math.max(ls.length, 1) - 1)}"]`)?.focus(); suivre(); change(ref);
+  }
+  installerSignature(racine, (ref, v) => { const x = trouver(ref); if (!x) return; x.saisies[x.c.id] = v; suivre(); change(ref); });
   const formulaire = (id) => racine.querySelector(`[data-formulaire="${id}"]`);
   // Une fenêtre se pose sur l'application, puis rend la main au champ quitté.
   function fenetre(e, v) {
@@ -196,19 +217,20 @@ export function brancher(racine, etat, redessiner, agir) {
     const { app, e, ecran } = ici(); if (!ecran || !aDesRegles(ecran, type, source)) return {};
     const T = tr(app), champs = ecran.blocs.filter((b) => b.type === 'formulaire').sort((a, b) => (source.startsWith(b.id) ? 1 : 0) - (source.startsWith(a.id) ? 1 : 0));
     const vues = saisies ? { ...e, saisies } : e; let ecrit = false;
-    const dire = (id) => { for (const b of champs) { const c = champsDe(b, app.tables.find((x) => x.id === b.table) || { champs: [] }).find((k) => k.id === id); if (c) { const v = vues.saisies?.[b.id]?.[id]; return valeur(c, c.type === 'fichier' ? v?.nom : c.type === 'nombre' && v !== '' && v !== undefined && v !== null ? Number(v) : v); } } return ''; };
+    const dire = (id) => { for (const b of champs) { const c = champsDe(b, app.tables.find((x) => x.id === b.table) || { champs: [] }).find((k) => k.id === id); if (c) { const v = c.formule ? resultat(app.tables.find((x) => x.id === b.table).champs, c, vues.saisies?.[b.id]) : vues.saisies?.[b.id]?.[id]; return valeur(c, c.type === 'fichier' ? v?.nom : c.type === 'nombre' && v !== '' && v !== undefined && v !== null ? Number(v) : v); } } return ''; };
     const r = await derouler(app, ecran, vues, type, source, {
       trace: agir.trace, seulement,
       fenetre: (v) => { parler(app); return fenetre(e, { ...v, texte: remplacer(v.texte, dire) || T`À vérifier.` }); },
       geste: (ref, t) => { const g = (e.gestes ||= {}), oppose = { afficher: 'masquer', masquer: 'afficher', obligatoire: 'facultatif', facultatif: 'obligatoire' }[t]; g[ref] = [...(g[ref] || []).filter((x) => x !== oppose && x !== t), t]; ecrit = true; },
-      ecrire: (ref, v) => { const [b, c] = ref.split('.'), champ = app.tables.find((t) => t.id === ecran.blocs.find((x) => x.id === b)?.table)?.champs.find((x) => x.id === c); if (!champ || champ.type === 'fichier') return; const x = champ.type === 'ouinon' ? estOui(v) : v ?? '', el = formulaire(b)?.elements[c]; ((e.saisies ||= {})[b] ||= {})[c] = x; if (el?.type === 'checkbox') el.checked = x; else if (el) el.value = x; ecrit = true; },
+      ecrire: (ref, v) => { const [b, c] = ref.split('.'), champ = app.tables.find((t) => t.id === ecran.blocs.find((x) => x.id === b)?.table)?.champs.find((x) => x.id === c); if (!champ || champ.formule || ['fichier', 'lignes'].includes(champ.type)) return; const x = champ.type === 'ouinon' ? estOui(v) : v ?? '', el = formulaire(b)?.elements[c]; ((e.saisies ||= {})[b] ||= {})[c] = x; if (el?.type === 'checkbox') el.checked = x; else if (el) el.value = x; ecrit = true; },
     });
     if (r.arret) { parler(app); r.texte = remplacer(r.texte, dire) || (type === 'envoi' ? T`Cet envoi n’est pas possible.` : ''); }
-    if (ecrit && !r.vers) ajuster(racine, app, e, agir.edition); agir.observer?.(); return r;
+    if (ecrit && !r.vers) { ajuster(racine, app, e, agir.edition); compter2(); } agir.observer?.(); return r;
   }
   const enchainer = (fn) => { const { e } = etat(); e.file = (e.file || Promise.resolve()).then(fn).catch((err) => console.error(err)); return e.file; };
   // L'écran affiché a changé : ses règles d'ouverture se déroulent une fois.
   function arriver() {
+    remettreSignatures(racine, (ref) => trouver(ref)?.saisies[ref.split('.')[1]]);
     const { app, e, ecran } = ici(); if (!app || !ecran || e.dossier || e.fenetre) return; const cle = `${ecran.id}|${e.role}`; if (e.ouvert === cle) return;
     e.ouvert = cle; if (Object.keys(e.gestes || {}).length) { e.gestes = {}; ajuster(racine, app, e, agir.edition); }
     memoriser(app, ecran, e); if (aDesRegles(ecran, 'ouverture', '')) enchainer(async () => {
@@ -220,7 +242,9 @@ export function brancher(racine, etat, redessiner, agir) {
   racine.addEventListener('click', async (ev) => {
     const b = ev.target.closest('button'); if (!b || !racine.contains(b)) return;
     const { app, e } = etat(); if (!app) return; const T = tr(app), d = b.dataset;
-    if ('fenetre' in d) e.fenetre?.fermer(d.fenetre === 'oui');
+    if ('lignePlus' in d || 'ligneMoins' in d) { const ref = d.lignePlus ?? d.ligneMoins, x = trouver(ref), ls = x && gesteLignes(b, 'click', x.saisies[x.c.id]); if (ls) lignes(ref, ls, 'lignePlus' in d ? ls.length : Number(d.rang)); }
+    else if ('mois' in d || 'jour' in d) { const id = d.mois ?? d.jour, v = ((e.vues ||= {})[id] ||= {}), avant = b.getAttribute('aria-label'); if ('mois' in d) { v.mois = d.versMois; v.jour = ''; } else v.jour = d.quand; redessiner(); (racine.querySelector('mois' in d ? `[data-mois="${CSS.escape(id)}"][aria-label="${CSS.escape(avant || '')}"]` : `.a-jours time[datetime="${d.quand}"] + ul button`) || racine.querySelector(`[data-mois="${CSS.escape(id)}"]`))?.focus({ preventScroll: true }); }
+    else if ('fenetre' in d) e.fenetre?.fermer(d.fenetre === 'oui');
     else if ('bouton' in d) enchainer(async () => { const r = await jouer('clic', d.bouton); if (r.arret) { if (r.texte) await fenetre(e, { texte: r.texte }); } else if (r.vers || d.vers) aller(r.vers || d.vers); });
     else if ('vers' in d) { e.ecran = d.vers; e.dossier = null; e.message = ''; redessiner(true); }
     else if ('dossier' in d) {
@@ -244,7 +268,8 @@ export function brancher(racine, etat, redessiner, agir) {
   });
   racine.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && etat().e?.fenetre) { ev.stopPropagation(); const f = etat().e.fenetre; f.fermer(!f.confirmer); } });
   racine.addEventListener('input', (ev) => {
-    const { e } = etat(), el = ev.target, f = el.closest('[data-formulaire]'); if (el.type === 'file') return;
+    const { e } = etat(), el = ev.target, f = el.closest('[data-formulaire]'); if (el.type === 'file' || el.dataset.signe) return;
+    if (el.dataset.saisie) { const x = trouver(el.dataset.saisie); if (x) { x.saisies[x.c.id] = gesteLignes(el, 'input', x.saisies[x.c.id]); suivre(); } return; }
     if (el.dataset.recherche) { ((e.vues ||= {})[el.dataset.recherche] ||= {}).cherche = el.value; filtrer(el.closest('.a-bloc'), el.value); return; }
     if (f) { const s = ((e.saisies ||= {})[f.dataset.formulaire] ||= {}); s[el.name] = el.type === 'checkbox' ? el.checked : el.value; suivre(); }
     else if (el.dataset.commentaire) (e.commentaires ||= {})[el.dataset.commentaire] = el.value;
@@ -252,6 +277,7 @@ export function brancher(racine, etat, redessiner, agir) {
   racine.addEventListener('change', async (ev) => {
     const el = ev.target, { e } = etat(), f = el.closest('[data-formulaire]');
     if ('role' in el.dataset) { e.role = el.value; e.dossier = null; e.message = ''; redessiner(true); racine.querySelector('[data-role]')?.focus(); return; }
+    if (el.dataset.saisie) { change(el.dataset.saisie); return; }
     if (!f || !el.name) return; const ref = `${f.dataset.formulaire}.${el.name}`;
     if (el.type === 'file') { joindre(etat(), el); await e.lecture; suivre(); }
     // Un tour d'attente : le champ suivant a pris la main, on saura où revenir après une fenêtre.
@@ -260,7 +286,7 @@ export function brancher(racine, etat, redessiner, agir) {
   racine.addEventListener('submit', async (ev) => {
     const id = ev.target.dataset.formulaire; if (!id) return; ev.preventDefault();
     const { app, e } = etat(), { ecran } = ici(), b = app.ecrans.flatMap((x) => x.blocs).find((x) => x.id === id), vues = e.fenetres || 0; if (e.fenetre || e.envoi) return;
-    const refuser = (texte, champ) => { const f = formulaire(id); if (!f) return; f.querySelector('.a-erreur').textContent = texte; if (champ) f.elements[champ].focus(); else f.querySelector('.a-erreur').scrollIntoView({ block: 'nearest' }); };
+    const refuser = (texte, champ) => { const f = formulaire(id); if (!f) return; f.querySelector('.a-erreur').textContent = texte; if (champ) (f.elements[champ] || f.querySelector(`[data-el="${CSS.escape(`${id}.${champ}`)}"] input`))?.focus(); else f.querySelector('.a-erreur').scrollIntoView({ block: 'nearest' }); };
     e.envoi = true;
     try {
       await e.lecture; await e.file; if (e.fenetre || (e.fenetres || 0) !== vues) return; // une règle vient de parler : la personne relit avant d'envoyer

@@ -13,7 +13,7 @@ const ACTIONS = {
   message: T`Ouvrir une fenêtre`, naviguer: T`Aller vers l’écran`, remplir: T`Remplir`, confirmer: T`Demander une confirmation`, arreter: T`Empêcher l’envoi`,
 };
 const nomAction = (k, type) => (k === 'arreter' && type === 'clic' ? T`Ne pas aller plus loin` : ACTIONS[k]);
-const comparaisons = (type) => (type === 'ouinon' ? ['egal'] : type === 'fichier' ? ['rempli', 'vide'] : type === 'profil' ? ['egal', 'different'] : ['nombre', 'date'].includes(type) ? ['superieur', 'au_moins', 'inferieur', 'au_plus', 'egal', 'different', 'vide', 'rempli'] : ['egal', 'different', 'contient', 'vide', 'rempli']);
+const comparaisons = (type) => (type === 'ouinon' ? ['egal'] : ['fichier', 'lignes'].includes(type) ? ['rempli', 'vide'] : type === 'profil' ? ['egal', 'different'] : ['nombre', 'date'].includes(type) ? ['superieur', 'au_moins', 'inferieur', 'au_plus', 'egal', 'different', 'vide', 'rempli'] : ['egal', 'different', 'contient', 'vide', 'rempli']);
 const sansValeur = (o) => ['vide', 'rempli'].includes(o);
 
 let C; // ce que l'éditeur principal fournit : app, ecran, sel, essai, problemes, changer, choisir, apercu, nomBloc
@@ -68,7 +68,7 @@ function champValeur(r, c, i) {
   const type = typeDe(c.sujet), s = saisiesDe(C.app(), C.ecran()), k = `si.${i}`, t = T`Valeur`;
   if (type === 'profil') return menu(`${k}.valeur`, C.app().roles.map((x) => opt(x, x, c.valeur)).join(''), c.valeur, t, T`Choisir le profil`);
   if (type === 'ouinon') return menu(`${k}.valeur`, opt('oui', T`Oui`, c.valeur) + opt('non', T`Non`, c.valeur), c.valeur, t, T`Choisir`);
-  const memes = Object.entries(s).filter(([q, x]) => q !== c.sujet && (['nombre', 'date'].includes(type) ? x.champ.type === type : !['nombre', 'date', 'ouinon', 'fichier'].includes(x.champ.type)));
+  const memes = Object.entries(s).filter(([q, x]) => q !== c.sujet && (['nombre', 'date'].includes(type) ? x.champ.type === type : !['nombre', 'date', 'ouinon', 'fichier', 'lignes'].includes(x.champ.type)));
   const autre = memes.length ? `<select id="q-${k}.mode" data-mode="${i}" aria-label="${T`Comparer avec`}">${opt('', T`la valeur`, c.autre ? 'x' : '')}${opt('x', T`le champ`, c.autre ? 'x' : '')}</select>` : '';
   if (c.autre) return `${autre}${menu(`${k}.autre`, memes.map(([q, x]) => opt(q, x.champ.nom, c.autre)).join(''), c.autre, T`Champ`)}`;
   if (type === 'choix' && c.operateur !== 'contient') return `${autre}${menu(`${k}.valeur`, s[c.sujet].champ.options.map((x) => opt(x, x, c.valeur)).join(''), c.valeur, t, T`Choisir`)}`;
@@ -87,7 +87,7 @@ function carteActions(r, cote) {
     if (a.type === 'naviguer') h = `<div class="ligne">${menu(`${k}.ecran`, C.app().ecrans.filter((x) => x.id !== C.ecran().id).map((x) => opt(x.id, x.nom, a.ecran)).join(''), a.ecran, T`Écran`, T`Choisir l’écran`)}</div>`;
     else if ('texte' in a) h = `<textarea id="q-${k}.texte" data-q="${k}.texte" rows="2" aria-label="${T`Message`}" placeholder="${type === 'clic' && a.type === 'arreter' ? T`Message facultatif` : T`Message à montrer`}">${esc(a.texte)}</textarea>${Object.keys(s).length ? `<details class="reprendre"><summary>${T`Reprendre une saisie`}</summary><div class="jetons">${Object.values(s).map(({ champ }) => `<button type="button" data-jeton="${k}.texte" data-champ="${esc(champ.id)}">${esc(champ.nom)}</button>`).join('')}</div></details>` : ''}`;
     else {
-      const blocs = ['afficher', 'masquer'].includes(a.type), garde = (c) => (a.type === 'remplir' ? c.type !== 'fichier' : ['obligatoire', 'facultatif'].includes(a.type) ? c.type !== 'ouinon' : true);
+      const blocs = ['afficher', 'masquer'].includes(a.type), garde = (c) => (a.type === 'remplir' ? !c.formule && !['fichier', 'lignes'].includes(c.type) : ['obligatoire', 'facultatif'].includes(a.type) ? !c.formule && c.type !== 'ouinon' : true);
       h = `<div class="ligne">${menu(`${k}.cible`, elements(blocs ? 'champs blocs' : 'champs', a.cible, garde), a.cible, T`Élément`, T`Choisir l’élément`)}${mire(`${k}.cible`, blocs ? 'champs blocs' : 'champs')}</div>`;
       if (a.type === 'remplir' && a.cible) {
         const c = s[a.cible]?.champ, autres = Object.entries(s).filter(([q]) => q !== a.cible).map(([q, x]) => opt(q, x.champ.nom, a.depuis)).join('');

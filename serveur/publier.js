@@ -9,6 +9,7 @@ const operations = (w, existants) => [
   ...w.noeuds.filter((n) => n.settings).map((n) => ({ type: 'setNodeSettings', nodeName: n.name, settings: n.settings })),
   ...w.liens.map((l) => ({ type: 'addConnection', source: l.source, sourceIndex: l.sourceIndex, target: l.target, targetIndex: 0 })),
   { type: 'setWorkflowMetadata', name: w.nom },
+  ...(w.reglages ? [{ type: 'setWorkflowSettings', settings: w.reglages }] : []),
   { type: 'setNodeGroups', nodeGroups: w.groupes || [] },
 ];
 // Un workflow neuf naît avec un seul nœud provisoire, puis suit le même chemin qu'une mise à jour.

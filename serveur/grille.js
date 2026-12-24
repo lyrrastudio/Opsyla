@@ -2,6 +2,7 @@
 // Chaque branche a ses propres tables. Le petit workflow n8n qui écrit n'est installé qu'à la première modification.
 const { T } = require('./langue');
 const { grille, typeDe } = require('./compilateur'), { installer, dossierStudio } = require('./publier');
+const { completer, dependants, verifierLignes } = require('../public/calculs.js');
 const { choixFiche } = require('../public/rendu.js'), { traduire } = require('../public/langue.js');
 
 const VERSION = 2, PAR_ENVOI = 200; // 2 : plusieurs lignes par envoi
@@ -44,7 +45,8 @@ module.exports = ({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, 
       const c = t.champs.find((x) => x.id === k), p = publiee.champs.find((x) => x.id === k); if (!c) throw new Erreur(404, T`Ce champ n’existe plus.`);
       if (!p || typeDe(p) !== typeDe(c)) throw new Erreur(409, T`Publiez l’application pour remplir « ${c.nom} ».`);
       const mauvais = () => new Erreur(400, T`Vérifiez « ${c.nom} ».`); let v = brut;
-      if (c.type === 'ouinon') { propre[k] = v === true; continue; }
+      if (c.formule) throw new Erreur(400, T`« ${c.nom} » se calcule tout seul.`); if (c.type === 'ouinon') { propre[k] = v === true; continue; }
+      if (c.type === 'lignes') { v = verifierLignes(c, v); if (!v) throw mauvais(); propre[k] = v.length ? JSON.stringify(v) : null; continue; }
       if (v === null || v === undefined || String(v).trim() === '') { propre[k] = null; continue; }
       if (c.type === 'nombre') { v = Number(v); if (!Number.isFinite(v)) throw mauvais(); }
       else if (c.type === 'date') { if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) throw mauvais(); }
@@ -55,6 +57,11 @@ module.exports = ({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, 
       propre[k] = v;
     }
     return propre;
+  }
+  // Les calculs qui dépendent des valeurs reçues sont refaits, si leur colonne existe déjà dans n8n.
+  async function recalculer(f, t, valeurs, ligne) {
+    const publies = f.publie.tables.find((x) => x.id === t.id).champs, touches = dependants(t.champs, Object.keys(valeurs)).filter((c) => publies.some((p) => p.id === c.id && p.type === 'nombre')); if (!touches.length) return valeurs;
+    const tout = completer(t.champs, { ...await ligne(), ...valeurs }); return { ...valeurs, ...Object.fromEntries(touches.map((c) => [c.id, tout[c.id] ?? null])) };
   }
   async function modifier(id, idTable, c, q) {
     const { f, mode, prete } = entrer(id, q), t = f.brouillon.tables.find((x) => x.id === idTable);
@@ -73,9 +80,9 @@ module.exports = ({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, 
     let lues; const tables = () => (lues ||= donneesDe(f).then((d) => d.tables)), rendre = async (lignes) => { const r = (await envoyer(id, { action: c.action, table: t.id, lignes })).lignes; return plusieurs ? { lignes: r } : { ligne: r[0] }; };
     if (c.action === 'ajouter') {
       const base = { ...Object.fromEntries(t.champs.filter((x) => x.type === 'ouinon' && f.publie.tables.find((y) => y.id === t.id).champs.some((y) => y.id === x.id && y.type === 'ouinon')).map((x) => [x.id, false])), statut: traduire(f.publie.langue)`Enregistré`, auteur: 'Studio' };
-      const lignes = []; for (const v of recues) lignes.push({ ...base, ...await verifier(f, t, v, tables), statut: base.statut, auteur: base.auteur }); return rendre(lignes);
+      const lignes = []; for (const v of recues) lignes.push({ ...base, ...await recalculer(f, t, await verifier(f, t, v, tables), () => ({})), statut: base.statut, auteur: base.auteur }); return rendre(lignes);
     }
-    const lignes = []; for (const x of recues) { const valeurs = await verifier(f, t, x?.valeurs, tables); if (!Object.keys(valeurs).length) throw new Erreur(400, T`Modification inconnue.`); lignes.push({ id: entier(x.id), valeurs }); }
+    const lignes = []; for (const x of recues) { const valeurs = await verifier(f, t, x?.valeurs, tables); if (!Object.keys(valeurs).length) throw new Erreur(400, T`Modification inconnue.`); const n = entier(x.id); lignes.push({ id: n, valeurs: await recalculer(f, t, valeurs, async () => (await tables())[t.id]?.find((l) => l.id === n)) }); }
     const r = await rendre(lignes); if (!plusieurs && !r.ligne) throw new Erreur(404, T`Cette ligne n’existe plus. Actualisez la table.`);
     return r;
   }

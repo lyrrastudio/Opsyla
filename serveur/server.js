@@ -97,12 +97,15 @@ function document(v, nom) {
   return { octets: o, type: s[0], nom: `${base}.${s[1]}`, contenu: o.toString('base64') };
 }
 function ranger(id, d) { const j = `${crypto.randomBytes(18).toString('hex')}.${d.nom.split('.').pop()}`, c = path.join(FICHIERS, id); fs.mkdirSync(c, { recursive: true, mode: 0o700 }); fs.writeFileSync(path.join(c, j), d.octets, { mode: 0o600 }); return `${j}/${d.nom}`; }
+const { completer, verifierLignes } = require('../public/calculs.js');
 function controler(app, bloc, saisie, tables, documents, regles) {
   const t = app.tables.find((x) => x.id === bloc.table), propre = {};
   for (const c of t.champs.filter((k) => !bloc.champs.length || bloc.champs.includes(k.id))) {
     // Un champ que les règles masquent n'est pas enregistré ; un champ qu'elles rendent obligatoire est exigé.
     const ref = `${bloc.id}.${c.id}`; let v = regles.caches.has(ref) ? undefined : saisie?.[c.id]; const mauvais = () => new Erreur(400, T`Vérifiez « ${c.nom} ».`);
+    if (c.formule) continue; // calculé plus bas, jamais reçu
     if (c.type === 'ouinon') { propre[c.id] = v === true; continue; }
+    if (c.type === 'lignes') { v = verifierLignes(c, v); if (!v) throw mauvais(); if (!v.length && regles.requis.has(ref)) throw new Erreur(400, T`Remplissez « ${c.nom} ».`); propre[c.id] = v; continue; }
     if (c.type === 'fichier' && v && typeof v === 'object') { documents[c.id] = document(v, c.nom); continue; }
     if (c.type === 'fichier') v = '';
     if (v === undefined || v === null || String(v).trim() === '') { if (regles.requis.has(ref)) throw new Erreur(400, T`Remplissez « ${c.nom} ».`); continue; }
@@ -113,7 +116,7 @@ function controler(app, bloc, saisie, tables, documents, regles) {
     else v = String(v).trim().slice(0, c.type === 'long' ? 5000 : 300);
     propre[c.id] = v;
   }
-  return propre;
+  return completer(t.champs, propre, (c) => regles.caches.has(`${bloc.id}.${c.id}`));
 }
 // Un usage par mois et le nombre de dossiers réellement passés par un processus : la base du calcul du gain.
 async function mesurer(f) {

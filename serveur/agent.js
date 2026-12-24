@@ -61,7 +61,7 @@ const C = ${JSON.stringify(C)};
 const tables = {};
 ${consultes.map(([id, nom]) => `tables[${JSON.stringify(id)}] = $(${JSON.stringify(nom)}).all().map((i) => i.json);`).join('\n')}
 const depense = $(${JSON.stringify(depense)}).all().reduce((s, i) => s + (Number(i.json.cout) || 0), 0);
-const { autorise, raison, entetes, corps } = preparerAgent(C, $(${JSON.stringify(source)}).first().json, $(${JSON.stringify(recu)}).first().json.body.fichiers, tables, depense);
+const { autorise, raison, entetes, corps } = preparerAgent(C, $(${JSON.stringify(source)}).first().json, ${recu ? `$(${JSON.stringify(recu)}).first().json.body.fichiers` : '{}'}, tables, depense);
 return [{ json: { autorise, raison, entetes, corps } }];`;
 const codeConclure = (C, source, preparer, appel) => `${parole(C, lireIA, conclureAgent)}\n${lireIA}\n${conclureAgent}
 const C = ${JSON.stringify(C)};

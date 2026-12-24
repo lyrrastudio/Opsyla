@@ -5,12 +5,14 @@ import { T, LANGUE, $, api, dire, dialogue, nombre, racine } from './commun.js';
 import { PAYS } from './langue.js';
 import { ic } from './icones.js';
 import { exporter, importer } from './tableau.js';
+import { cellule as calculer, champsFormule, dependants, lignesDeValeur, lireFormule, pleines, verifierLignes } from './calculs.js';
+import { gesteLignes, recompter, saisieLignes } from './vues.js';
 
-const ICONES = { texte: 'titre', long: 'texte', nombre: 'chiffre', date: 'calendrier', choix: 'choix', fiche: 'table', ouinon: 'coche', fichier: 'trombone' };
-const GENRE = (type) => ({ nombre: 'n', ouinon: 'b' }[type] || 's'); // ce que n8n range dans la colonne : il ne peut pas en changer
+const ICONES = { texte: 'titre', long: 'texte', nombre: 'chiffre', date: 'calendrier', choix: 'choix', fiche: 'table', ouinon: 'coche', fichier: 'trombone', calcul: 'calcul', lignes: 'lignes', signature: 'signature' }, sorte = (c) => ('formule' in c ? 'calcul' : c.signature ? 'signature' : c.type);
+const GENRE = (type) => ({ nombre: 'n', calcul: 'n', ouinon: 'b' }[type] || 's'); // ce que n8n range dans la colonne : il ne peut pas en changer
 const LARGEURS = { long: 260, nombre: 170, ouinon: 120, date: 150 }, PAQUET = 200;
 const OPS = { contient: T`contient`, egal: T`est égal à`, different: T`est différent de`, superieur: T`est supérieur à`, inferieur: T`est inférieur à`, vide: T`est vide`, rempli: T`est rempli` };
-const opsDe = (type) => (type === 'ouinon' ? ['egal'] : type === 'fichier' ? ['rempli', 'vide'] : ['nombre', 'date'].includes(type) ? ['egal', 'different', 'superieur', 'inferieur', 'vide', 'rempli'] : ['contient', 'egal', 'different', 'vide', 'rempli']);
+const opsDe = (type) => (type === 'ouinon' ? ['egal'] : ['fichier', 'lignes'].includes(type) ? ['rempli', 'vide'] : ['nombre', 'date'].includes(type) ? ['egal', 'different', 'superieur', 'inferieur', 'vide', 'rempli'] : ['contient', 'egal', 'different', 'vide', 'rempli']);
 const sansValeur = (op) => ['vide', 'rempli'].includes(op);
 
 let avantClic = null; // cellule choisie avant l'appui : un second clic sur elle ouvre la saisie
@@ -59,6 +61,7 @@ function demanderPermis() {
 function possible(c) {
   if (D?.etat !== 'ok') { dire(D?.erreur || T`Les lignes arrivent de n8n…`, !!D?.erreur); return false; }
   if (!tableEnBase()) { dire(T`Publiez l’application pour saisir des lignes dans cette table.`, true); return false; }
+  if (c && 'formule' in c) { dire(T`« ${c.nom} » se calcule tout seul.`); return false; }
   if (fermee()) { demanderPermis(); return false; }
   if (c && !remplissable(c)) { dire(T`Publiez l’application pour remplir « ${c.nom} ».`, true); return false; }
   return true;
@@ -67,9 +70,9 @@ const poster = (corps, t = table()) => api(`apps/${D.app}/donnees/${t.id}`, { ..
 // Les écritures d'une même ligne se suivent, dans l'ordre des frappes.
 async function ecrire(l, c, v, sansPile) {
   const avant = l[c.id] ?? null, base = D, t = table(), k = `${t.id}/${l.id}`; if (typeof v !== 'object' && (v ?? null) === avant) return; if (v === null && vide(avant)) return;
-  const jeton = {}; (l.attente ||= {})[c.id] = jeton; const provisoire = v && typeof v === 'object' ? `/${v.nom}` : v; l[c.id] = provisoire; if (!sansPile && !(v && typeof v === 'object') && c.type !== 'fichier') { pile.push({ base, t: t.id, l, c: c.id, avant }); if (pile.length > 60) pile.shift(); } corps();
+  const jeton = {}; (l.attente ||= {})[c.id] = jeton; const provisoire = Array.isArray(v) ? JSON.stringify(v) : v && typeof v === 'object' ? `/${v.nom}` : v; l[c.id] = provisoire; if (!sansPile && !(v && typeof v === 'object') && c.type !== 'fichier') { pile.push({ base, t: t.id, l, c: c.id, avant }); if (pile.length > 60) pile.shift(); } corps();
   const suite = (attentes.get(k) || Promise.resolve()).then(() => poster({ action: 'modifier', id: l.id, valeurs: { [c.id]: v } }, t)); attentes.set(k, suite.catch(() => {}));
-  try { const r = await suite; if (l.attente[c.id] === jeton) { l[c.id] = r.ligne[c.id]; delete l.attente[c.id]; } l.updatedAt = r.ligne.updatedAt; }
+  try { const r = await suite; if (l.attente[c.id] === jeton) { l[c.id] = r.ligne[c.id]; delete l.attente[c.id]; } for (const k of dependants(t.champs, [c.id])) l[k.id] = r.ligne[k.id] ?? null; l.updatedAt = r.ligne.updatedAt; }
   catch (e) { if (l.attente[c.id] === jeton) { l[c.id] = avant; delete l.attente[c.id]; } dire(e.message, true); }
   if (D === base && ouverte()) corps();
 }
@@ -84,24 +87,30 @@ function supprimerLignes() {
 }
 
 /* ---------- import et export ---------- */
+const importable = (c) => remplissable(c) && !('formule' in c) && !['fichier', 'lignes'].includes(c.type);
+const enTexte = (c, v) => pleines(c, v).map((l) => c.colonnes.map((k) => valeur(k, calculer(c, k, l))).filter(Boolean).join(', ')).join('\n');
 const aExporter = () => (coches.size ? visibles().filter((l) => coches.has(l.id)) : visibles());
 function sortir(format, lignes = aExporter(), modele) {
-  const t = table(), oui = T`Oui`, non = T`Non`, champs = modele ? t.champs.filter((c) => remplissable(c) && c.type !== 'fichier') : t.champs;
+  const t = table(), oui = T`Oui`, non = T`Non`, champs = modele ? t.champs.filter(importable) : t.champs;
   const cols = [...champs.map((c) => ({ nom: c.nom, genre: { long: 'long', nombre: 'nombre', date: 'date' }[c.type] || 'texte' })), ...(modele ? [] : [{ nom: T`Statut` }, { nom: T`Auteur` }, { nom: T`Créée le`, genre: 'moment' }])];
-  exporter(format, t.nom, cols, lignes.map((l) => [...champs.map((c) => { const v = l[c.id]; return c.type === 'ouinon' ? (v ? oui : non) : vide(v) ? null : c.type === 'fichier' ? texteDe(c, v) : v; }), l.statut, D.noms?.[l.auteur] || l.auteur, l.createdAt]));
+  exporter(format, t.nom, cols, lignes.map((l) => [...champs.map((c) => { const v = l[c.id]; return c.type === 'ouinon' ? (v ? oui : non) : vide(v) ? null : c.type === 'lignes' ? enTexte(c, v) : c.type === 'fichier' ? texteDe(c, v) : v; }), l.statut, D.noms?.[l.auteur] || l.auteur, l.createdAt]));
 }
 function importerLignes() {
   if (!possible()) return; const t = table(), base = D, ici = C.app().id;
   importer({
-    table: t, tous: t.champs, champs: t.champs.filter((c) => remplissable(c) && c.type !== 'fichier'), lignes: () => base.tables[t.id] || [], choix: choixDe, traite: C.app().processus.some((p) => p.table === t.id),
+    table: t, tous: t.champs, champs: t.champs.filter(importable), lignes: () => base.tables[t.id] || [], choix: choixDe, traite: C.app().processus.some((p) => p.table === t.id),
     lieu: T`sur la branche « ${branche()} » (${MODE[base.mode]})`, poster: (corps) => api(`apps/${ici}/donnees/${t.id}`, { ...corps, ...(base.mode === 'production' ? { production: true } : {}) }), modele: () => sortir('xlsx', [], true),
     async fini(ids, message, erreur) { if (C.app().id === ici) { await charger(true); if (ouverte() && table().id === t.id) { coches = new Set(ids); dessiner(); } } if (message) dire(message, erreur); },
   });
 }
 
 /* ---------- colonnes ---------- */
-function changerType(c, type) {
-  C.changer((a) => { c.type = type; if (type === 'choix') c.options ||= []; else delete c.options; if (type === 'fiche') c.source ||= a.tables.find((x) => x !== table())?.id || table().id; else delete c.source; if (type === 'ouinon') c.requis = false; });
+// Un calcul est un nombre avec une formule, une signature est un document : seul le menu en fait des types à part.
+function changerType(c, sorte) {
+  const type = { calcul: 'nombre', signature: 'fichier' }[sorte] || sorte;
+  C.changer((a) => { c.type = type; for (const k of ['formule', 'signature']) delete c[k]; if (sorte === 'calcul') { const n = table().champs.find((x) => x !== c && x.type === 'nombre' && !x.formule); c.formule = n ? `{{${n.id}}}` : '0'; c.requis = false; } if (sorte === 'signature') c.signature = true;
+    if (type === 'lignes') Object.assign(c, { colonnes: c.colonnes || [{ id: 'article', nom: T`Article`, type: 'texte' }, { id: 'quantite', nom: T`Quantité`, type: 'nombre' }, { id: 'prix', nom: T`Prix unitaire`, type: 'nombre' }, { id: 'total', nom: T`Total`, type: 'nombre', formule: '{{quantite}} * {{prix}}' }], total: c.total ?? 'total' }); else { delete c.colonnes; delete c.total; }
+    if (type === 'choix') c.options ||= []; else delete c.options; if (type === 'fiche') c.source ||= a.tables.find((x) => x !== table())?.id || table().id; else delete c.source; if (type === 'ouinon') c.requis = false; });
 }
 function ajouterChamp() { const t = table(); C.changer(() => { t.champs.push({ id: C.libre('champ', t.champs.map((c) => c.id)), nom: T`Nouveau champ`, type: 'texte', requis: false }); }); const c = t.champs.at(-1), g = $('.cadre-grille', z()); g.scrollLeft = g.scrollWidth; ouvrirBulle('champ', $(`[data-champ="${c.id}"]`, z()), { champ: c.id }); const i = $('.bulle input'); i.focus(); i.select(); }
 function oterChamp(id) {
@@ -117,7 +126,7 @@ const pastel = (s) => { let h = 7; for (const x of String(s)) h = (h * 31 + x.co
 const puce = (v) => `<span class="puce p${pastel(v)}">${esc(v)}</span>`;
 function contenu(c, l) {
   const v = l[c.id]; if (c.type === 'ouinon') return `<span class="case${v ? ' oui' : ''}">${v ? ic('valide') : ''}</span>`; if (vide(v)) return '';
-  if (['choix', 'fiche'].includes(c.type)) return puce(v); if (c.type === 'fichier') return `<span class="piece">${ic('trombone')}${esc(texteDe(c, v))}</span>`; if (c.type === 'date') return esc(/^\d{4}-\d\d-\d\d$/.test(v) ? new Date(`${v}T12:00:00`).toLocaleDateString(PAYS[LANGUE]) : v);
+  if (['choix', 'fiche'].includes(c.type)) return puce(v); if (c.type === 'lignes') return esc(texteDe(c, v)); if (c.type === 'fichier') return `<span class="piece">${ic(c.signature ? 'signature' : 'trombone')}${esc(texteDe(c, v))}</span>`; if (c.type === 'date') return esc(/^\d{4}-\d\d-\d\d$/.test(v) ? new Date(`${v}T12:00:00`).toLocaleDateString(PAYS[LANGUE]) : v);
   if (c.type === 'nombre') return esc(/ann[ée]e|exercice|year/i.test(c.nom) ? String(v) : nombre(v, 2)); return esc(v);
 }
 const lireVal = (c, l) => (c.type === 'ouinon' ? texteDe(c, l[c.id]) : vide(l[c.id]) ? T`vide` : texteDe(c, l[c.id]));
@@ -141,7 +150,7 @@ function corps() {
   actif.l = Math.min(actif.l, Math.max(vus.length - 1, 0)); actif.c = Math.min(actif.c, Math.max(t.champs.length - 1, 0));
   const tri = (c) => { const s = v.tris.find((k) => k.champ === c.id); return s ? ic(s.sens === 'desc' ? 'descend' : 'monte') : ''; }, traite = C.app().processus.some((p) => p.table === t.id);
   g.innerHTML = `<div class="grille" role="grid" aria-label="${esc(t.nom)}" aria-rowcount="${ls.length + 1}" style="grid-template-columns:4rem ${t.champs.map((c) => `${largeurDe(c)}px`).join(' ')} 3rem 9.5rem 10rem minmax(9rem,1fr)">
-    <div role="row" class="rangee tetes"><div role="columnheader" class="num"><input type="checkbox" data-toutes aria-label="${T`Choisir toutes les lignes`}"${vus.length && vus.every((l) => coches.has(l.id)) ? ' checked' : ''}${vus.length ? '' : ' disabled'}></div>${t.champs.map((c, i) => `<div role="columnheader" class="col${i ? '' : ' fixe'}${remplissable(c) || D?.etat !== 'ok' ? '' : ' attendue'}"${v.tris.some((k) => k.champ === c.id) ? ` aria-sort="${v.tris.find((k) => k.champ === c.id).sens === 'desc' ? 'descending' : 'ascending'}"` : ''}><button data-champ="${esc(c.id)}" aria-haspopup="dialog" title="${esc(c.nom)} - ${C.types[c.type]}">${ic(ICONES[c.type])}<span>${esc(c.nom)}</span>${c.requis ? `<em title="${T`Obligatoire dans les formulaires`}">*</em>` : ''}${tri(c)}${ic('chevron')}</button><i class="poignee" data-largeur="${esc(c.id)}"></i></div>`).join('')}
+    <div role="row" class="rangee tetes"><div role="columnheader" class="num"><input type="checkbox" data-toutes aria-label="${T`Choisir toutes les lignes`}"${vus.length && vus.every((l) => coches.has(l.id)) ? ' checked' : ''}${vus.length ? '' : ' disabled'}></div>${t.champs.map((c, i) => `<div role="columnheader" class="col${i ? '' : ' fixe'}${remplissable(c) || D?.etat !== 'ok' ? '' : ' attendue'}"${v.tris.some((k) => k.champ === c.id) ? ` aria-sort="${v.tris.find((k) => k.champ === c.id).sens === 'desc' ? 'descending' : 'ascending'}"` : ''}><button data-champ="${esc(c.id)}" aria-haspopup="dialog" title="${esc(c.nom)} - ${C.types[c.type]}">${ic(ICONES[sorte(c)])}<span>${esc(c.nom)}</span>${c.requis ? `<em title="${T`Obligatoire dans les formulaires`}">*</em>` : ''}${tri(c)}${ic('chevron')}</button><i class="poignee" data-largeur="${esc(c.id)}"></i></div>`).join('')}
       <div role="columnheader" class="col plus-col"><button data-d="champ-plus" title="${T`Ajouter un champ`}" aria-label="${T`Ajouter un champ`}">${ic('plus')}</button></div>${[T`Statut`, T`Auteur`, T`Créée le`].map((n) => `<div role="columnheader" class="col auto" title="${T`Rempli automatiquement`}">${ic('cadenas')}<span>${n}</span></div>`).join('')}</div>
     ${vus.map((l, i) => `<div role="row" class="rangee${coches.has(l.id) ? ' cochee' : ''}" data-ligne="${l.id}" aria-rowindex="${i + 2}"><div role="rowheader" class="num"><span>${i + 1}</span><input type="checkbox" data-coche="${l.id}" aria-label="${T`Choisir la ligne ${i + 1}`}"${coches.has(l.id) ? ' checked' : ''}></div>${t.champs.map((c, j) => `<div role="gridcell" class="cel ${c.type}${j ? '' : ' fixe'}${remplissable(c) ? '' : ' attendue'}${c.requis && vide(l[c.id]) && remplissable(c) ? ' manque' : ''}${l.attente?.[c.id] ? ' envoi' : ''}" data-l="${i}" data-c="${j}" tabindex="${i === actif.l && j === actif.c ? 0 : -1}" aria-label="${esc(`${c.nom} : ${lireVal(c, l)}`)}">${contenu(c, l)}</div>`).join('')}<div class="cel creux"></div><div role="gridcell" class="cel auto">${vide(l.statut) ? '' : puce(l.statut)}</div><div role="gridcell" class="cel auto">${esc(D.noms?.[l.auteur] || l.auteur || '')}</div><div role="gridcell" class="cel auto" title="${esc(moment(l.createdAt))}">${esc(moment(l.createdAt))}</div></div>`).join('')}
     ${tableEnBase() ? `<div class="ligne-plus"><button data-d="ligne-plus">${ic('plus')}${T`Ajouter une ligne`}</button>${traite ? `<small>${T`Une ligne ajoutée ici ne lance pas le processus.`}</small>` : ''}${ls.length > montrees ? `<button data-d="suite">${T`Afficher ${Math.min(PAQUET, ls.length - montrees)} lignes de plus`}</button>` : ''}</div>` : ''}</div>
@@ -176,7 +185,7 @@ const ici = () => ({ l: visibles()[actif.l], c: table().champs[actif.c] });
 function editer(debut) {
   const { l, c } = ici(), el = cellule(); if (!l || !c || !el || edite || !possible(c)) return;
   if (c.type === 'ouinon') { ecrire(l, c, !l[c.id]); return; }
-  if (['choix', 'fiche', 'fichier'].includes(c.type)) { ouvrirBulle(c.type === 'fichier' ? 'fichier' : 'valeurs', el, { champ: c.id, ligne: l.id, q: debut || '' }); return; }
+  if (['choix', 'fiche', 'fichier', 'lignes'].includes(c.type)) { ouvrirBulle(['fichier', 'lignes'].includes(c.type) ? c.type : 'valeurs', el, { champ: c.id, ligne: l.id, q: debut || '' }); return; }
   const v = l[c.id]; el.classList.add('en-saisie'); el.innerHTML = c.type === 'long' ? `<textarea rows="5" aria-label="${esc(c.nom)}"></textarea>` : `<input aria-label="${esc(c.nom)}" type="${c.type === 'date' ? 'date' : 'text'}"${c.type === 'nombre' ? ' inputmode="decimal"' : ''}${c.type === 'texte' ? ' maxlength="300"' : ''}>`;
   const i = el.firstElementChild; i.value = debut && c.type !== 'date' ? debut : vide(v) ? '' : c.type === 'nombre' && LANGUE !== 'en' ? String(v).replace('.', ',') : v; edite = { l, c, i }; i.focus(); if (!debut && c.type !== 'date') i.select(); if (c.type === 'date') try { i.showPicker(); } catch { /* le navigateur demande un geste */ }
   i.addEventListener('blur', () => { if (edite?.i === i) finir(true); });
@@ -190,18 +199,30 @@ function annulerCellule() { const p = pile.pop(); if (!p) return; if (p.base !==
 function lireColle(c, s) {
   if (s === '') return null; if (c.type === 'nombre') { const v = enNombre(s); return Number.isFinite(v) ? v : undefined; } if (c.type === 'ouinon') return /^(oui|yes|true|vrai|1|x)$/i.test(s);
   if (c.type === 'date') { const m = /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/.exec(s), [j, k] = LANGUE === 'en' ? [2, 1] : [1, 2]; const v = m ? `${m[3]}-${m[k].padStart(2, '0')}-${m[j].padStart(2, '0')}` : s; return /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : undefined; }
-  if (['choix', 'fiche'].includes(c.type)) return choixDe(c).find((x) => x.toLowerCase() === s.toLowerCase()); return c.type === 'fichier' ? undefined : s;
+  if (['choix', 'fiche'].includes(c.type)) return choixDe(c).find((x) => x.toLowerCase() === s.toLowerCase()); return ['fichier', 'lignes'].includes(c.type) ? undefined : s;
 }
 const choixDe = (c) => (c.type === 'choix' ? c.options || [] : choixFiche(C.app(), c, D?.tables || {}));
 
 /* ---------- bulles : champ, valeurs, filtres, tris ---------- */
 const optionsHtml = (o, v, hors = () => false) => Object.entries(o).map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}${hors(k) ? ' disabled' : ''}>${esc(t)}</option>`).join('');
 const parNom = (l) => Object.fromEntries(l.map((x) => [x.id, x.nom]));
+// Une formule, avec les champs à y insérer et ce qui ne va pas.
+function reglageFormule(o, champs, rang) {
+  const x = lireFormule(o.formule), dispo = champs.filter((k) => k !== o && (k.type === 'nombre' || (k.type === 'lignes' && k.total))), faux = !x ? T`Ce calcul est mal écrit.` : champsFormule(x).some((id) => !dispo.some((k) => k.id === id)) ? T`Ce calcul utilise un champ qui n’est pas un nombre.` : '';
+  return `<label class="r"><span>${T`Calcul`}</span><input data-formule="${rang}" maxlength="300" spellcheck="false" value="${esc(o.formule)}" placeholder="{{quantite}} * {{prix}}"></label>${faux ? `<p class="souci">${faux}</p>` : ''}${dispo.length ? `<div class="jetons" role="group" aria-label="${T`Insérer un champ`}">${dispo.map((k) => `<button data-b="formule" data-rang="${rang}" data-id="${esc(k.id)}">${esc(k.type === 'lignes' ? T`Total de ${k.nom}` : k.nom)}</button>`).join('')}</div>` : ''}`;
+}
+const TYPES_COLONNE = { texte: T`Texte court`, nombre: T`Nombre`, date: T`Date`, calcul: T`Calcul` };
+const reglageLignes = (c) => `<fieldset class="colonnes-l"><legend>${T`Colonnes de chaque ligne`}</legend>${c.colonnes.map((k, i) => `<div class="colonne-l"><input data-col-nom="${i}" maxlength="40" value="${esc(k.nom)}" aria-label="${T`Nom de la colonne`}"><select data-col-type="${i}" aria-label="${T`Type de la colonne`}">${optionsHtml(TYPES_COLONNE, sorte(k))}</select><button data-b="oter-col" data-rang="${i}" aria-label="${esc(T`Retirer la colonne ${k.nom}`)}"${c.colonnes.length > 1 ? '' : ' disabled'}>${ic('fermer')}</button>${'formule' in k ? `<div class="formule-l">${reglageFormule(k, c.colonnes, i)}</div>` : ''}</div>`).join('')}<button class="b" data-b="plus-col"${c.colonnes.length < 10 ? '' : ' disabled'}>${T`Ajouter une colonne`}</button></fieldset>
+  <label class="r"><span>${T`Colonne à additionner`}</span><select data-col-total>${optionsHtml({ '': T`Aucune`, ...parNom(c.colonnes.filter((k) => k.type === 'nombre')) }, c.total)}</select><small>${T`Le total s’affiche sous les lignes et peut servir dans un calcul.`}</small></label>`;
 const BULLES = {
+  lignes() {
+    const c = table().champs.find((x) => x.id === bulle.champ), l = lignes().find((x) => x.id === bulle.ligne); if (!c || !l) return null; bulle.v ??= lignesDeValeur(l[c.id]);
+    return `<h3>${esc(c.nom)}</h3><div class="a-champ a-lignes">${saisieLignes(`x.${c.id}`, c, bulle.v, T)}</div><button class="b fort" data-b="garder-lignes">${T`Enregistrer`}</button>`;
+  },
   champ() {
     const t = table(), i = t.champs.findIndex((c) => c.id === bulle.champ), c = t.champs[i]; if (!c) return null; const b = enBase(c), act = (a, ico, nom, k = '') => `<button data-b="${a}"${k}>${ic(ico)}${nom}</button>`;
-    return `<label class="r"><span>${T`Nom du champ`}</span><input data-champ-nom maxlength="60" value="${esc(c.nom)}"></label><label class="r"><span>${T`Type`}</span><select data-champ-type>${optionsHtml(C.types, c.type, (k) => b && GENRE(k) !== GENRE(b))}</select>${b ? `<small>${T`Ce champ contient déjà des données : certains types demandent un nouveau champ.`}</small>` : ''}</label>
-      ${c.type === 'choix' ? `<label class="r"><span>${T`Choix possibles, un par ligne`}</span><textarea rows="5" data-champ-options>${esc((c.options || []).join('\n'))}</textarea></label>` : ''}${c.type === 'fiche' ? `<label class="r"><span>${T`Proposer les lignes de`}</span><select data-champ-source>${optionsHtml(parNom(C.app().tables), c.source)}</select><small>${T`Le premier champ de cette table sert de libellé.`}</small></label>` : ''}${c.type === 'ouinon' ? '' : `<label class="coche"><input type="checkbox" data-champ-requis${c.requis ? ' checked' : ''}>${T`Obligatoire dans les formulaires`}</label>`}
+    return `<label class="r"><span>${T`Nom du champ`}</span><input data-champ-nom maxlength="60" value="${esc(c.nom)}"></label><label class="r"><span>${T`Type`}</span><select data-champ-type>${optionsHtml(C.types, sorte(c), (k) => b && GENRE(k) !== GENRE(b))}</select>${b ? `<small>${T`Ce champ contient déjà des données : certains types demandent un nouveau champ.`}</small>` : ''}</label>
+      ${c.type === 'choix' ? `<label class="r"><span>${T`Choix possibles, un par ligne`}</span><textarea rows="5" data-champ-options>${esc((c.options || []).join('\n'))}</textarea></label>` : ''}${c.type === 'fiche' ? `<label class="r"><span>${T`Proposer les lignes de`}</span><select data-champ-source>${optionsHtml(parNom(C.app().tables), c.source)}</select><small>${T`Le premier champ de cette table sert de libellé.`}</small></label>` : ''}${'formule' in c ? reglageFormule(c, t.champs, '') : ''}${c.type === 'lignes' ? reglageLignes(c) : ''}${c.type === 'ouinon' || 'formule' in c ? '' : `<label class="coche"><input type="checkbox" data-champ-requis${c.requis ? ' checked' : ''}>${T`Obligatoire dans les formulaires`}</label>`}
       <div class="gestes-d">${act('croissant', 'monte', T`Trier du plus petit au plus grand`)}${act('decroissant', 'descend', T`Trier du plus grand au plus petit`)}${act('filtre', 'filtre', T`Filtrer sur ce champ`)}${act('gauche', 'versgauche', T`Déplacer à gauche`, i ? '' : ' disabled')}${act('droite', 'versdroite', T`Déplacer à droite`, i < t.champs.length - 1 ? '' : ' disabled')}${act('oter', 'corbeille', T`Supprimer le champ`, t.champs.length > 1 ? ' class="rouge"' : ' disabled')}</div>`;
   },
   valeurs() {
@@ -225,9 +246,9 @@ const BULLES = {
   'plus-table': () => `<div class="gestes-d">${`<button data-b="largeurs">${ic('versdroite')}${T`Remettre les largeurs d’origine`}</button>`}<button class="rouge" data-b="oter-table">${ic('corbeille')}${T`Supprimer la table`}</button></div><p class="aide">${T`Le statut, l’auteur et la date sont remplis automatiquement.`}</p>`,
 };
 function ouvrirBulle(type, ancre, plus = {}) {
-  fermerBulle(); if (!ancre) return; const el = document.createElement('div'); el.className = `bulle ${type}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', { champ: T`Réglages du champ`, valeurs: T`Choisir une valeur`, fichier: T`Document`, filtrer: T`Filtrer`, trier: T`Trier`, exporter: T`Exporter les lignes` }[type] || T`Autres actions`); bulle = { type, el, ...plus };
+  fermerBulle(); if (!ancre) return; const el = document.createElement('div'); el.className = `bulle ${type}`; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', { champ: T`Réglages du champ`, valeurs: T`Choisir une valeur`, fichier: T`Document`, lignes: T`Lignes du dossier`, filtrer: T`Filtrer`, trier: T`Trier`, exporter: T`Exporter les lignes` }[type] || T`Autres actions`); bulle = { type, el, ...plus };
   const h = BULLES[type](); if (h === null) { bulle = null; return; } el.innerHTML = h; z().append(el); const a = ancre.getBoundingClientRect(), s = z().getBoundingClientRect(), L = el.offsetWidth, M = 8;
-  bulle.retour = type === 'champ' ? `[data-champ="${plus.champ}"]` : ['valeurs', 'fichier'].includes(type) ? null : `[data-d="${type}"]`; el.style.left = `${Math.max(M, Math.min(a.left - s.left, s.width - L - M))}px`; const dessous = a.bottom - s.top + 4, H = el.offsetHeight; el.style.top = `${dessous + H > s.height - M ? Math.max(M, H < a.top - s.top - M ? a.top - s.top - H - 4 : s.height - H - M) : dessous}px`; el.style.maxHeight = `calc(100% - ${M * 2}px)`;
+  bulle.retour = type === 'champ' ? `[data-champ="${plus.champ}"]` : ['valeurs', 'fichier', 'lignes'].includes(type) ? null : `[data-d="${type}"]`; el.style.left = `${Math.max(M, Math.min(a.left - s.left, s.width - L - M))}px`; const dessous = a.bottom - s.top + 4, H = el.offsetHeight; el.style.top = `${dessous + H > s.height - M ? Math.max(M, H < a.top - s.top - M ? a.top - s.top - H - 4 : s.height - H - M) : dessous}px`; el.style.maxHeight = `calc(100% - ${M * 2}px)`;
   const i = $('input, select, button', el); i?.focus({ preventScroll: true }); if (i?.matches('[data-valeur-q]')) i.setSelectionRange(i.value.length, i.value.length); choisi();
 }
 function redessinerBulle() {
@@ -252,16 +273,21 @@ export function installerDonnees(contexte) {
     if (d.l !== undefined) { if (edite) return; const l = Number(d.l), c = Number(d.c), meme = avantClic === b; actif = { l, c }; viser(); if (meme || ici().c.type === 'ouinon' || (ev.detail > 1)) editer(); return; }
     if (d.champ && !b.closest('.bulle')) { if (!deja) ouvrirBulle('champ', b, { champ: d.champ }); return; }
     if (d.valeur !== undefined) { prendre(Number(d.valeur)); return; }
-    if (d.b) gestesBulle(d.b, Number(d.i)); if (!d.d) return;
+    if (bulle && ('lignePlus' in d || 'ligneMoins' in d)) { bulle.v = gesteLignes(b, 'click', bulle.v); bulle.force = true; redessinerBulle(); const x = bulle.el.querySelectorAll('.a-rang'); x[Math.min('lignePlus' in d ? x.length : Number(d.rang), x.length - 1)]?.querySelector('input')?.focus(); return; }
+    if (d.b) gestesBulle(d.b, Number(d.i), d); if (!d.d) return;
     ({ publier: () => C.publier(), permis: demanderPermis, actualiser: () => charger(), importer: importerLignes, exporter: () => { if (deja) return; if (D?.etat !== 'ok') { possible(); return; } ouvrirBulle('exporter', b); }, 'champ-plus': ajouterChamp, 'ligne-plus': ajouterLigne, supprimer: supprimerLignes, suite: () => { montrees += PAQUET; corps(); }, filtrer: () => { if (deja) return; if (!vueDe().filtres.length) { vueDe().filtres.push(nouveauFiltre(table().champs[0])); garderVue(); $('.haut-d', z()).innerHTML = tete(); } ouvrirBulle('filtrer', $('[data-d="filtrer"]', z())); }, trier: () => { if (!deja) ouvrirBulle('trier', b); }, 'plus-table': () => { if (!deja) ouvrirBulle('plus-table', b); } })[d.d]?.();
   });
-  function gestesBulle(g, i) {
+  function gestesBulle(g, i, d) {
     const t = table(), id = bulle.champ, tri = (sens) => { fermerBulle(true); changerVue((v) => { v.tris = [{ champ: id, sens }]; }); };
     ({
       croissant: () => tri('asc'), decroissant: () => tri('desc'), filtre: () => { fermerBulle(); changerVue((v) => { v.filtres.push(nouveauFiltre(t.champs.find((c) => c.id === id))); }); ouvrirBulle('filtrer', $('[data-d="filtrer"]', z())); $('.regle-d:last-of-type [data-f="valeur"]', bulle.el)?.focus(); },
       gauche: () => { fermerBulle(); deplacerChamp(id, -1); }, droite: () => { fermerBulle(); deplacerChamp(id, 1); }, oter: () => oterChamp(id),
       'plus-filtre': () => changerVue((v) => { v.filtres.push(nouveauFiltre(t.champs[0])); }, true), 'oter-filtre': () => changerVue((v) => { v.filtres.splice(i, 1); }, true),
       'plus-tri': () => changerVue((v) => { v.tris.push({ champ: t.champs.find((c) => !v.tris.some((x) => x.champ === c.id)).id, sens: 'asc' }); }, true), 'oter-tri': () => changerVue((v) => { v.tris.splice(i, 1); }, true),
+      formule: () => { const c = t.champs.find((x) => x.id === id), o = d.rang === '' ? c : c.colonnes[d.rang], q = `[data-formule="${d.rang}"]`, z1 = $(q, bulle.el), p = z1.selectionStart ?? o.formule.length, j = `{{${d.id}}}`; C.changer(() => { o.formule = o.formule.slice(0, p) + j + o.formule.slice(p); }); bulle.force = true; redessinerBulle(); const n = $(q, bulle.el); n.focus(); n.setSelectionRange(p + j.length, p + j.length); },
+      'plus-col': () => { const c = t.champs.find((x) => x.id === id); C.changer(() => { c.colonnes.push({ id: C.libre('colonne', c.colonnes.map((x) => x.id)), nom: T`Colonne`, type: 'texte' }); }); bulle.force = true; redessinerBulle(); const n = [...bulle.el.querySelectorAll('[data-col-nom]')].at(-1); n.focus(); n.select(); },
+      'oter-col': () => { const c = t.champs.find((x) => x.id === id); C.changer(() => { const [k] = c.colonnes.splice(d.rang, 1); if (c.total === k.id) c.total = ''; }); bulle.force = true; redessinerBulle(); $('[data-b="plus-col"]', bulle.el).focus(); },
+      'garder-lignes': () => { const c = t.champs.find((x) => x.id === id), l = lignes().find((x) => x.id === bulle.ligne), v = verifierLignes(c, bulle.v); if (!v) { dire(T`Une valeur de ces lignes ne convient pas.`, true); return; } fermerBulle(true); ecrire(l, c, v); },
       'oter-fichier': () => { const c = t.champs.find((x) => x.id === id), l = lignes().find((x) => x.id === bulle.ligne); fermerBulle(true); ecrire(l, c, null); },
       xlsx: () => { sortir('xlsx'); fermerBulle(true); }, csv: () => { sortir('csv'); fermerBulle(true); },
       largeurs: () => { fermerBulle(true); changerVue((v) => { v.largeurs = {}; }); },
@@ -277,6 +303,10 @@ export function installerDonnees(contexte) {
     if (!bulle) return; const c = t.champs.find((x) => x.id === bulle.champ);
     if ('champNom' in d) C.changer(() => { c.nom = el.value; }, { cle: `champ-${t.id}-${c.id}`, reglages: false });
     if ('champOptions' in d) C.changer(() => { c.options = el.value.split('\n').map((x) => x.trim()).filter(Boolean); }, { cle: `options-${t.id}-${c.id}`, reglages: false });
+    const col = (i) => (i === '' ? c : c.colonnes[i]);
+    if ('formule' in d) { C.changer(() => { col(d.formule).formule = el.value; }, { cle: `formule-${t.id}-${c.id}-${d.formule}`, reglages: false }); bulle.force = true; redessinerBulle(); }
+    if ('colNom' in d) C.changer(() => { col(d.colNom).nom = el.value; }, { cle: `col-${t.id}-${c.id}-${d.colNom}`, reglages: false });
+    if (d.saisie) { bulle.v = gesteLignes(el, 'input', bulle.v); recompter(bulle.el, () => ({ champs: t.champs, c, saisies: { [c.id]: bulle.v } })); }
     if ('valeurQ' in d) { bulle.q = el.value; bulle.i = undefined; bulle.force = true; redessinerBulle(); }
     if (d.f === 'valeur' && el.tagName === 'INPUT') changerVue((v) => { v.filtres[d.i].valeur = el.value; });
   });
@@ -285,7 +315,8 @@ export function installerDonnees(contexte) {
     if ('toutes' in d) { const vus = visibles().slice(0, montrees); coches = el.checked ? new Set(vus.map((l) => l.id)) : new Set(); dessiner(); $('[data-toutes]', z())?.focus(); return; }
     if (d.coche) { const id = Number(d.coche); if (el.checked) coches.add(id); else coches.delete(id); dessiner(); $(`[data-coche="${id}"]`, z())?.focus({ preventScroll: true }); return; }
     if (!bulle) return; const c = t.champs.find((x) => x.id === bulle.champ);
-    if ('champType' in d) { changerType(c, el.value); return; } if ('champSource' in d) C.changer(() => { c.source = el.value; }); if ('champRequis' in d) C.changer(() => { c.requis = el.checked; });
+    if ('champType' in d) { changerType(c, el.value); return; } if ('colTotal' in d) C.changer(() => { c.total = el.value; });
+    if ('colType' in d) C.changer(() => { const k = c.colonnes[d.colType]; delete k.formule; k.type = el.value === 'calcul' ? 'nombre' : el.value; if (el.value === 'calcul') k.formule = c.colonnes.filter((x) => x !== k && x.type === 'nombre' && !x.formule).slice(0, 2).map((x) => `{{${x.id}}}`).join(' * ') || '0'; if (c.total === k.id && k.type !== 'nombre') c.total = ''; }); if ('champSource' in d) C.changer(() => { c.source = el.value; }); if ('champRequis' in d) C.changer(() => { c.requis = el.checked; });
     if ('fichier' in d && el.files[0]) { const l = lignes().find((x) => x.id === bulle.ligne); let v; try { v = await lireFichier(el.files[0]); } catch (e) { dire(e.message, true); return; } fermerBulle(true); ecrire(l, c, v); }
     if (d.f && !(d.f === 'valeur' && el.tagName === 'INPUT')) changerVue((v) => { const x = v.filtres[d.i]; if (d.f === 'champ') Object.assign(x, nouveauFiltre(t.champs.find((k) => k.id === el.value))); else x[d.f] = el.value; }, true);
     if (d.t) changerVue((v) => { v.tris[d.i][d.t] = el.value; }, true);

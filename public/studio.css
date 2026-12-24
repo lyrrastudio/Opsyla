@@ -454,3 +454,11 @@ dialog.import-d { width: min(54rem, calc(100vw - 2rem)); max-height: calc(100dvh
 .poignee-b .ico { stroke: #fff; color: #fff; }
 .droite .b + .aide { margin-top: .8rem; }
 dialog { background: var(--feuille); }
+
+/* Calcul, colonnes de lignes et jours, dans les réglages. */
+.bulle.champ:has(.colonnes-l) { width: 25rem; } .bulle.lignes { width: 40rem; max-width: calc(100% - 16px); --r: 8px; --texte: var(--encre); --accent: var(--lien); }
+.bulle .souci { margin: 0; }
+.colonnes-l { display: grid; gap: .4rem; min-width: 0; margin: 0; padding: 0; border: 0; } .colonnes-l legend { margin-bottom: .35rem; } .colonnes-l > .b { justify-self: start; }
+.colonne-l { display: grid; grid-template-columns: minmax(0, 1fr) 8.5rem 2rem; gap: .35rem; align-items: center; } .colonne-l > button { display: grid; place-items: center; width: 2rem; height: 2rem; border: 0; border-radius: 50%; background: none; color: var(--second); } .colonne-l > button:hover { background: var(--etabli); }
+.formule-l { grid-column: 1 / -1; display: grid; gap: .35rem; padding: 0 0 .5rem .8rem; }
+.jours { display: grid; grid-template-columns: 1fr 1fr; } .jours .coche::first-letter { text-transform: uppercase; }

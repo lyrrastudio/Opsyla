@@ -1,5 +1,6 @@
 // Règles d'un écran : quand, si, alors, sinon. Le même code sert à l'aperçu, à l'application publiée et au contrôle du serveur.
 // Un élément est désigné par « bloc » ou « bloc.champ ».
+import { resultat } from './calculs.js';
 export const ETATS = ['afficher', 'masquer', 'obligatoire', 'facultatif', 'verrouiller'];
 export const COMPARAISONS = ['egal', 'different', 'superieur', 'au_moins', 'inferieur', 'au_plus', 'contient', 'vide', 'rempli'];
 const UTILES = [...ETATS, 'remplir', 'message', 'naviguer'];
@@ -18,7 +19,7 @@ export function saisiesDe(app, ecran) {
 const actives = (ecran) => (ecran?.regles || []).filter((r) => r.active);
 export const nombre = (v) => { const s = String(v ?? '').replace(/[\s\u00a0\u202f]/g, '').replace(',', '.'); return s === '' ? NaN : Number(s); };
 export const estOui = (v) => v === true || ['oui', 'yes', 'true', '1'].includes(String(v ?? '').trim().toLowerCase());
-const vide = (v) => v === undefined || v === null || v === false || (typeof v !== 'object' && String(v).trim() === '');
+const vide = (v) => v === undefined || v === null || v === false || (Array.isArray(v) && !v.length) || (typeof v !== 'object' && String(v).trim() === '');
 
 export function comparer(type, v, operateur, attendu) {
   if (operateur === 'vide') return vide(v); if (operateur === 'rempli') return !vide(v);
@@ -33,7 +34,7 @@ export function comparer(type, v, operateur, attendu) {
 
 const contexte = (app, ecran, e, caches = new Set()) => {
   const champs = saisiesDe(app, ecran);
-  return { champs, role: e.role, lire: (ref) => { const s = champs[ref]; if (!s || caches.has(ref) || caches.has(s.bloc.id)) return s?.champ.type === 'ouinon' ? false : ''; return e.saisies?.[s.bloc.id]?.[s.champ.id]; } };
+  return { champs, role: e.role, lire: (ref) => { const s = champs[ref]; if (!s || caches.has(ref) || caches.has(s.bloc.id)) return s?.champ.type === 'ouinon' ? false : ''; if (s.champ.formule) return resultat(app.tables.find((t) => t.id === s.bloc.table).champs, s.champ, e.saisies?.[s.bloc.id]) ?? ''; return e.saisies?.[s.bloc.id]?.[s.champ.id]; } };
 };
 export function verifie(c, x) {
   if (!c.autre && !['vide', 'rempli'].includes(c.operateur) && !String(c.valeur).trim()) return false; // condition pas encore remplie
@@ -62,7 +63,7 @@ export function etatRegles(app, ecran, e, seul) {
     for (const [ref, { bloc, champ }] of Object.entries(champs)) {
       if (n.has(bloc.id)) n.add(ref); if (a(ref, 'verrouiller') || g(ref, 'verrouiller')) bloques.add(ref);
       const force = g(ref, 'obligatoire', 'facultatif'), oblige = a(ref, 'obligatoire') || force === 'obligatoire' || (champ.requis && !a(ref, 'facultatif') && force !== 'facultatif');
-      if (champ.type !== 'ouinon' && oblige && !n.has(ref) && !doute.has(ref) && !doute.has(bloc.id)) requis.add(ref);
+      if (champ.type !== 'ouinon' && !champ.formule && oblige && !n.has(ref) && !doute.has(ref) && !doute.has(bloc.id)) requis.add(ref);
     }
     r = { caches: n, requis, bloques, vraies, x }; if (n.size === caches.size && [...n].every((k) => caches.has(k))) break; caches = n;
   }
