@@ -61,6 +61,12 @@ module.exports = function comptes({ dossier, Erreur, groupeDe = () => '' }) {
       if (estGroupe(ref)) u.acces = accesPropres(c.acces, permis); else if (partage(ref)) donner(u, ref, garder(c.roles, permis)); else u.roles = rolesPropres(c.roles, permis);
       u.actif = c.actif !== false; if (!u.actif) oublier(u); ecrire(ref, d); return public_(u, ref);
     },
+    // A new application of the group: people get the profiles they already have, under the same name, in another one.
+    reprendre(ref, roles) {
+      const d = lire(ref), plat = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim(); let n = 0;
+      for (const u of d.utilisateurs) { const siens = new Set(Object.values(u.acces || {}).flat().map(plat)), l = roles.filter((r) => siens.has(plat(r))); if (l.length) { donner(u, ref, l); n++; } }
+      if (n) ecrire(ref, d); return n;
+    },
     // Only the profiles in this application: the account itself belongs to the group.
     donner(ref, id, roles, permis) { const d = lire(ref), u = trouver(d, id); donner(u, ref, garder(roles, permis)); ecrire(ref, d); return public_(u, ref); },
     async reinitialiser(ref, id) { trouver(lire(ref), id); const mdp = provisoire(), secret = await nouveau(mdp), d = lire(ref), u = trouver(d, id); Object.assign(u, secret, { provisoire: true }); oublier(u); ecrire(ref, d); return { utilisateur: public_(u, ref), motDePasse: mdp }; },

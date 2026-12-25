@@ -28,9 +28,9 @@ The AI carries on if you change pages or close the tab. A notification at the bo
 
 ![The notification when the application is ready](../images/ia-terminee.webp)
 
-Your applications are listed under the request, each shown as it really is, with its mode and links. The "…" menu lets you duplicate, [share](team.md) or archive. An archived application is found under "Archived". Deletion is final in the studio; a copy stays in `donnees/corbeille`, and the tables stay in n8n.
+Your applications are listed under the request, each shown as it really is, with its mode, its group and its "Open", "Activity" and "Users" buttons. The "…" menu lets you duplicate, [share](team.md) or archive. An archived application is found under "Archived". Deletion is final in the studio; a copy stays in `donnees/corbeille`, and the tables stay in n8n.
 
-To file them in folders, or bring together those that have the same users, see [Folders, groups and passwords](groups.md).
+To file them in folders, or bring together those that have the same users, see [Folders, groups and passwords](groups.md). An application can also be [born in a group](groups.md#creating-an-application-in-the-group).
 
 Dark mode is chosen in your account menu.
 

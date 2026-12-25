@@ -16,7 +16,7 @@
 .a-groupe .a-portes li { margin: 0; padding: 0; }
 .a-groupe .a-porte { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; overflow: hidden; border: 1px solid var(--trait); border-radius: var(--rc); background: var(--carte); color: var(--texte); text-decoration: none; }
 .a-groupe .a-porte .a-image { display: block; position: relative; inset: auto; flex: none; width: 100%; height: 8.5rem; border-radius: 0; opacity: 1; background-color: oklch(from var(--cf) .27 min(c, .075) h); overflow: hidden; } .a-groupe .a-porte .a-image::after { content: none; }
-.a-groupe .a-porte:hover { border-color: var(--c); } .a-groupe .a-porte:hover strong { text-decoration: underline; text-underline-offset: .2em; }
+.a-groupe .a-porte:hover { border-color: var(--c); } .a-groupe .a-porte:hover strong { color: var(--accent); }
 .a-groupe .a-porte:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .a-groupe .a-porte-dit { display: flex; gap: .85rem; padding: 1.1rem; } .a-groupe .a-porte-dit > span { display: grid; gap: .25rem; min-width: 0; align-content: start; }
 .a-groupe .a-porte .a-marque { background: var(--c); color: var(--ct); } .a-groupe .a-porte strong { font-size: 1.125rem; line-height: 1.25; overflow-wrap: anywhere; } .a-groupe .a-porte small { color: var(--second); font-size: .9375rem; line-height: 1.4; }

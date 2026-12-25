@@ -22,11 +22,26 @@ Les applications d'un groupe partagent les mêmes comptes. Une page parent les p
 ![La page parent, une fois connecté](images/groupe-parent.webp)
 
 1. Ouvrez « Groupes », puis « Créer un groupe ».
-2. Ajoutez les applications.
+2. [Créez des applications dans le groupe](#créer-une-application-dans-le-groupe), ou cliquez sur « Ajouter une application existante ».
 3. Donnez à chaque personne ses profils, application par application.
 4. Transmettez l'adresse de la page parent.
 
-![Les réglages d'un groupe](images/groupe-reglages.webp)
+![La page d'un groupe dans le studio](images/groupe-reglages.webp)
+
+### Créer une application dans le groupe
+
+La page du groupe propose les mêmes départs que l'accueil : la décrire à l'IA, choisir dans le [catalogue](catalogue.md), [importer un processus](importer.md) ou partir d'une page vide. L'application naît dans le groupe.
+
+| Départ | Ce que l'application reçoit |
+| --- | --- |
+| Description à l'IA | L'IA réutilise les sources partagées utiles à votre demande au lieu de les recréer, et reprend les noms de profils du groupe. |
+| Catalogue, import, page vide | L'application garde ses propres tables. Les sources du groupe vous attendent dans l'éditeur, sous « Partagées par le groupe ». |
+
+**Les utilisateurs.** Les comptes du groupe valent aussitôt pour la nouvelle application. Avec « Donner aux personnes du groupe les profils du même nom », une personne « Responsable » dans une autre application du groupe l'est aussi dans celle-ci. Décochez la case pour donner les profils vous-même.
+
+**Ce que l'IA reçoit.** Le nom du groupe, le nom, la description et les profils de ses applications, le nom et les champs des sources partagées. Aucune personne et aucune ligne ne lui sont envoyées.
+
+Le catalogue et l'import rappellent le groupe en haut de la page. « Créer hors du groupe » l'oublie. Il faut le droit « Gérer » sur toutes les applications du groupe.
 
 ### Ce qui est commun, ce qui ne l'est pas
 

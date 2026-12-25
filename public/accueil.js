@@ -1,17 +1,15 @@
 // Home: the request is plugged into what it produces, and each application is shown as it really is.
-import { esc, dessiner, MODELES } from './rendu.js';
-import { EXEMPLE, donneesExemple } from './exemple.js';
+import { esc, dessiner } from './rendu.js';
+import { donneesExemple } from './exemple.js';
 import { T, LANGUE, $, api, dire, racine, dialogue, MODES } from './commun.js';
 import { entete } from './pages.js';
-import { dictee } from './voix.js';
 import { ic } from './icones.js';
-import { demander, creations } from './travaux.js';
-import { SECTEURS, DOMAINES } from './catalogue-apps.js';
+import { creations } from './travaux.js';
+import { formulaireCreation, brancherCreation } from './creation.js';
 import { creerGroupe } from './groupes.js';
 
-const EXEMPLES = [[T`Véhicules de service`, T`Réserver un véhicule de service, avec l’accord du responsable du parc`], [T`Idées des salariés`, T`Recueillir les idées des salariés, puis les faire trier par la direction`], [T`Visiteurs attendus`, T`Suivre les visiteurs attendus et prévenir l’accueil`]];
 const PRODUITS = [['personne', T`Écrans`, T`Formulaires, listes et décisions à prendre`], ['donnees', T`Données`, T`Tables et documents, gardés dans n8n`], ['regle', T`Processus`, T`Étapes, validations et agents, exécutés par n8n`]];
-let modeleVoulu = '', cherche = '', montre = 'toutes', ici = sessionStorage.getItem('dossier') || ''; // "ici": the open folder
+let cherche = '', montre = 'toutes', ici = sessionStorage.getItem('dossier') || ''; // "ici": the open folder
 export const sansAccent = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const VUES = { toutes: [T`Toutes`, (a) => !a.archivee], publiees: [T`Publiées`, (a) => a.publiee && !a.archivee], brouillons: [T`Brouillons`, (a) => !a.publiee && !a.archivee], archivees: [T`Archivées`, (a) => a.archivee] };
 const menu = (a) => `<details class="plus-app"><summary aria-label="${T`Actions pour « ${esc(a.nom)} »`}" title="${T`Actions`}">${ic('points')}</summary><div>${a.archivee && a.droit === 'gerer' ? `<button type="button" data-ranger="remettre">${ic('annuler')}${T`Remettre en service`}</button>` : ''}<button type="button" data-ranger="dupliquer">${ic('copier')}${T`Dupliquer`}</button>${a.droit === 'consulter' ? '' : `<button type="button" data-ranger="deplacer">${ic('dossier')}${T`Ranger dans un dossier`}</button>`}${a.droit === 'gerer' && !a.groupe && !a.archivee ? `<button type="button" data-ranger="grouper">${ic('groupes')}${T`Ajouter à un groupe`}</button>` : ''}${a.droit === 'gerer' ? `<a href="#/equipe/${esc(a.id)}">${ic('equipe')}${T`Partager`}</a>` : ''}${a.archivee || a.droit !== 'gerer' ? '' : `<button type="button" data-ranger="archiver">${ic('archive')}${T`Archiver`}</button>`}${a.droit === 'gerer' && (a.archivee || !a.publiee) ? `<button type="button" class="danger" data-ranger="supprimer">${ic('corbeille')}${T`Supprimer`}</button>` : ''}</div></details>`;
@@ -20,7 +18,7 @@ function tuile(a) {
   const app = { ...a.apercu, processus: [] }, e = { role: app.roles[0], ecran: app.ecrans[0].id, donnees: donneesExemple(app) };
   return `<li class="tuile${a.archivee ? ' archivee' : ''}" data-app="${esc(a.id)}"${a.droit === 'consulter' ? '' : ' draggable="true"'} style="--teinte:${esc(a.couleur)}"><div class="vue ${app.format === 'mobile' ? 'mobile' : 'web'}" inert aria-hidden="true"><div class="mini"><div>${dessiner(app, e)}</div></div></div>
     <div class="nom-app"><h3><a href="#${esc(a.id)}">${esc(a.nom)}</a></h3>${menu(a)}</div>${a.description ? `<p>${esc(a.description)}</p>` : ''}
-    <div class="pied"><span class="mode-${a.publiee && !a.archivee ? a.mode : 'brouillon'}">${a.archivee ? T`Archivée` : a.publiee ? MODES[a.mode] : T`Brouillon`}</span>${a.groupe ? `<a href="#/groupes/${esc(a.groupe.id)}">${T`Groupe ${esc(a.groupe.nom)}`}</a>` : ''}${a.branches ? `<a href="#/versions/${esc(a.id)}">${a.branches === 1 ? T`1 autre branche` : T`${a.branches} autres branches`}</a>` : ''}${a.publiee && !a.archivee ? `<a href="/app/${esc(a.id)}" target="_blank" rel="noopener">${T`Ouvrir`}</a>` : ''}${a.publiee && a.droit !== 'consulter' ? `<a href="#/suivi/${esc(a.id)}">${T`Suivi`}</a>` : ''}${a.droit === 'gerer' ? `<a href="#/utilisateurs/${esc(a.id)}">${T`Utilisateurs`}</a>` : ''}</div></li>`;
+    <div class="pied"><p class="etats"><span class="etat mode-${a.publiee && !a.archivee ? a.mode : 'brouillon'}">${a.archivee ? T`Archivée` : a.publiee ? MODES[a.mode] : T`Brouillon`}</span>${a.groupe ? `<a class="puce" href="#/groupes/${esc(a.groupe.id)}" title="${T`Groupe ${esc(a.groupe.nom)}`}" aria-label="${T`Groupe ${esc(a.groupe.nom)}`}">${ic('groupes')}<span>${esc(a.groupe.nom)}</span></a>` : ''}${a.branches ? `<a class="puce" href="#/versions/${esc(a.id)}">${ic('branche')}<span>${a.branches === 1 ? T`1 autre branche` : T`${a.branches} autres branches`}</span></a>` : ''}</p>${(a.publiee && (!a.archivee || a.droit !== 'consulter')) || a.droit === 'gerer' ? '<p class="acces-t">' : ''}${a.publiee && !a.archivee ? `<a class="b petit doux" href="/app/${esc(a.id)}" target="_blank" rel="noopener">${ic('ouvrir')}${T`Ouvrir`}</a>` : ''}${a.publiee && a.droit !== 'consulter' ? `<a class="b petit" href="#/suivi/${esc(a.id)}">${ic('graphique')}${T`Suivi`}</a>` : ''}${a.droit === 'gerer' ? `<a class="b petit" href="#/utilisateurs/${esc(a.id)}">${ic('utilisateurs')}${T`Utilisateurs`}</a>` : ''}${(a.publiee && (!a.archivee || a.droit !== 'consulter')) || a.droit === 'gerer' ? '</p>' : ''}</div></li>`;
 }
 
 // Folders: a tree, opened one level at a time. A search looks through all of them.
@@ -100,24 +98,9 @@ export function pageAccueil(g, { galerie }) {
   document.title = 'Opsyla';
   racine.innerHTML = `<main class="maison${g.apps.length ? ' connue' : ''}">${entete('')}<section class="etabli">
     <h1>${T`Décrivez l’application, Opsyla la construit`}</h1>
-    <div class="montage"><form id="creer"><label for="demande">${T`Votre demande`}</label>
-      <textarea id="demande" placeholder="${T`Quelle application voulez-vous ? Dites qui s’en sert, ce qu’on y saisit et qui décide.`}"></textarea>
-      <p class="idees">${T`Exemples :`} ${EXEMPLES.map(([n], i) => `<button type="button" data-idee="${i}">${n}</button>`).join(' ')}</p>
-      <div class="bas"><button class="b fort">${T`Créer l’application`}</button><button type="button" class="b" id="modele"></button>${dictee() ? `<button type="button" class="b" data-dicter="demande" aria-pressed="false" title="${T`Le son est traité par votre navigateur.`}">${T`Dicter`}</button>` : ''}<button type="button" class="b nu" id="vide">${T`Partir d’une page vide`}</button><span class="etat-ia" role="status"></span></div>
-      <a class="ailleurs" href="#/catalogue">${ic('grille')}<span><b>${T`Choisir une application prête à l’emploi`}</b> ${T`Ventes, marketing, RH, immobilier, santé, construction et ${SECTEURS.length + DOMAINES.length - 6} autres rayons`}</span></a>
-      <a class="ailleurs" href="#/importer">${ic('importer')}<span><b>${T`Importer un processus existant`}</b> Nintex for SharePoint, Nintex K2, Power Automate, BPMN, SharePoint Designer, InfoPath</span></a></form>
+    <div class="montage">${formulaireCreation()}
       <svg class="cordons" viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">${[50, 150, 250].map((y) => `<path d="M0 150C55 150 45 ${y} 100 ${y}"/>`).join('')}</svg>
       <ul class="produits">${PRODUITS.map(([k, n, t]) => `<li class="${k}"><b>${n}</b><span>${t}</span></li>`).join('')}</ul></div></section>
     <section class="rayon"></section></main>`; poserRayon(g);
-  const debut = sessionStorage.getItem('demande'); if (debut) { sessionStorage.removeItem('demande'); const z = $('#demande'); z.value = debut; z.focus(); z.setSelectionRange(debut.length, debut.length); }
-  $('.montage').classList.toggle('actif', !!creations().length);
-  const nommer = () => { $('#modele').textContent = T`Modèle visuel : ${modeleVoulu ? T(MODELES[modeleVoulu][0]) : T`au choix de l’IA`}`; }; nommer();
-  $('#modele').onclick = () => galerie(EXEMPLE, modeleVoulu, (m) => { modeleVoulu = m; nommer(); }, true);
-  $('.idees').onclick = (ev) => { const i = ev.target.dataset.idee; if (i) { $('#demande').value = EXEMPLES[i][1]; $('#demande').focus(); } };
-  $('#creer').onsubmit = async (ev) => {
-    ev.preventDefault(); const demande = $('#demande').value.trim(); if (!demande) { $('#demande').focus(); return; }
-    const b = $('#creer .fort'), z = $('.etat-ia'); b.disabled = true;
-    try { await demander({ demande, modele: modeleVoulu }); if (b.isConnected) { $('#demande').value = ''; z.textContent = T`C’est parti. Vous pouvez continuer à naviguer, une notification vous préviendra.`; } } catch (e) { dire(e.message, true); } finally { b.disabled = false; }
-  };
-  $('#vide').onclick = async () => { try { const r = await api('apps', { app: { langue: LANGUE, nom: T`Nouvelle application`, modele: modeleVoulu || 'cockpit', tables: [{ id: 'demandes', nom: T`Demandes`, champs: [{ id: 'objet', nom: T`Objet`, type: 'texte', requis: true }] }] } }); location.hash = r.app.id; } catch (e) { dire(e.message, true); } };
+  $('.montage').classList.toggle('actif', !!creations().length); brancherCreation($('.montage'), { galerie });
 }

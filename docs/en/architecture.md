@@ -91,6 +91,7 @@ The server is written in JavaScript for Node.js, without dependencies. The inter
 | `serveur/importer/` | Reading exports, one file per system |
 | `public/studio.js`, `public/studio.css` | Editor |
 | `public/rendu.js`, `public/riche.js`, `public/app.js` | Drawing applications, in the preview and once published |
+| `public/creation.js` | Creation form, on the home page and in a group |
 | `public/groupe.js`, `public/guichet.js` | Parent page of a group; signing in and forgotten password |
 | `public/groupes.js`, `public/utilisateurs.js`, `public/motdepasse.js`, `public/images.js`, `public/depublier.js` | In the studio: groups, users, password requests, choice of pictures |
 | `public/modeles.css`, `public/scenes.js`, `public/polices/` | Character of each visual template, drawn pictures, fonts |

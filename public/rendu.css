@@ -36,7 +36,7 @@
 .a-bouton { min-height: 2.9rem; padding: .5rem 1.25rem; border: 1px solid var(--plein); border-radius: var(--r); background: var(--plein); color: var(--plein-t) !important; font-weight: 600; }
 .a-bouton.second { background: transparent; color: var(--accent) !important; }
 .a-bouton:disabled { opacity: .55; cursor: default; }
-.a-lien { padding: .3rem 0; border: 0; background: none; color: var(--accent) !important; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: .2em; }
+.a-lien { display: inline-flex; align-items: center; justify-self: start; gap: .5rem; width: fit-content; max-width: 100%; min-height: 2.5rem; padding: .35rem 1rem; border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-radius: var(--r); background: color-mix(in srgb, var(--accent) 6%, transparent); color: var(--accent) !important; font-weight: 600; text-align: left; text-decoration: none; overflow-wrap: anywhere; } .a-lien:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); } .a-lien .ic { flex: none; }
 .a-liste > li { border-top: 1px solid var(--trait); }
 .a-liste > li:last-child { border-bottom: 1px solid var(--trait); }
 .a-liste > li > button:not(.a-lien) { display: grid; gap: .1rem; width: 100%; padding: .85rem 0; border: 0; background: none; text-align: left; }

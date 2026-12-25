@@ -65,6 +65,14 @@ module.exports = function sources({ fichier, Erreur, lire, fiches, modeDe, group
       environnements: Object.fromEntries(ENVIRONNEMENTS.map((env) => [env, membres.filter((f) => modeDe(f) === env && voit(f, q)).map((f) => ({ app: lire(racineDe(f)).brouillon.nom, branche: brancheDe(f), publiee: !!f.publie && !decalee(f) && memes(f, f.publie) }))])) };
   }
   return {
+    // A new application starts with its own data, or with the open sources of the group it is born in.
+    reprendre(brut, g) {
+      if (!Array.isArray(brut?.tables)) return brut; const app = { ...brut, tables: brut.tables.filter((t) => t && typeof t === 'object').map((t) => ({ ...t })) }, pris = new Set();
+      for (const t of app.tables) { if (g && !pris.has(t.partage) && liste.some((s) => s.id === t.partage && s.ouverte && g.apps.includes(s.app))) pris.add(t.partage); else delete t.partage; }
+      for (const t of app.tables) if (t.partage) { const s = liste.find((x) => x.id === t.partage); t.nom = s.nom; t.champs = champsPour(s, 'test', app); }
+      return app;
+    },
+    pourIA: (g) => liste.filter((s) => s.ouverte && g.apps.includes(s.app)).map((s) => ({ partage: s.id, nom: s.nom, application: lire(s.app).brouillon.nom, champs: (s.champs.test || s.champs[s.env]).map((c) => (c.type === 'fiche' ? { ...c, source: mienne(s.app, c.source)?.id || '' } : c)) })),
     accorder, carte, memes, decalee, suivre, coffreDe, coffres,
     // What the editor needs: the sources of this application, and those the group offers.
     montrer(id, q) {

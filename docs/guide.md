@@ -28,9 +28,9 @@ L'IA continue si vous changez de page ou fermez l'onglet. Une notification en ba
 
 ![La notification quand l'application est prête](images/ia-terminee.webp)
 
-Vos applications sont rangées sous la demande, chacune montrée telle qu'elle est, avec son mode et ses liens. Le menu « … » permet de dupliquer, [partager](equipe.md) ou archiver. Une application archivée se retrouve dans « Archivées ». La suppression est définitive dans le studio ; une copie reste dans `donnees/corbeille`, et les tables restent dans n8n.
+Vos applications sont rangées sous la demande, chacune montrée telle qu'elle est, avec son mode, son groupe et ses boutons « Ouvrir », « Suivi » et « Utilisateurs ». Le menu « … » permet de dupliquer, [partager](equipe.md) ou archiver. Une application archivée se retrouve dans « Archivées ». La suppression est définitive dans le studio ; une copie reste dans `donnees/corbeille`, et les tables restent dans n8n.
 
-Pour les ranger dans des dossiers, ou réunir celles qui ont les mêmes utilisateurs, voir [Dossiers, groupes et mots de passe](groupes.md).
+Pour les ranger dans des dossiers, ou réunir celles qui ont les mêmes utilisateurs, voir [Dossiers, groupes et mots de passe](groupes.md). Une application peut aussi [naître dans un groupe](groupes.md#créer-une-application-dans-le-groupe).
 
 Le mode sombre se choisit dans le menu de votre compte.
 

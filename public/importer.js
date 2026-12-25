@@ -3,6 +3,7 @@ import { esc, dessiner, MODELES } from './rendu.js';
 import { donneesExemple } from './exemple.js';
 import { T, $, api, dire, racine } from './commun.js';
 import { entete } from './pages.js';
+import { creerApp, rappelGroupe, reglageGroupe } from './creation.js';
 import { ic } from './icones.js';
 import { outils, poserPlan, oublierVues } from './toile.js';
 
@@ -31,7 +32,7 @@ export function pageImporter({ schemaLu, galerie }) {
 
   function accueillir() {
     r = null;
-    page.innerHTML = `${entete('')}<h1>${T`Importez un processus existant`}</h1>
+    page.innerHTML = `${entete('')}${rappelGroupe()}<h1>${T`Importez un processus existant`}</h1>
       <p class="chapo">${T`Le studio lit le fichier exporté de votre outil actuel et en tire les écrans, les données et les processus. Vous voyez le résultat avant de créer l’application.`}</p>
       <div class="depot"><input type="file" id="fichiers" multiple accept=".nwf,.kspx,.kprx,.zip,.json,.bpmn,.xml,.xoml,.rules,.xaml,.xsn"><label for="fichiers">${ic('importer')}<strong>${T`Déposez vos fichiers ici`}</strong><span class="b fort">${T`Choisir des fichiers`}</span></label><p class="etat-import" role="status"></p></div>
       <h2>${T`Où trouver le fichier`}</h2>
@@ -67,14 +68,14 @@ export function pageImporter({ schemaLu, galerie }) {
 
   function montrer() {
     const gardes = r.flux.filter((x) => x.garde), sys = [...new Set(gardes.map((x) => x.systeme))], qs = demandes();
-    page.innerHTML = `${entete('')}<p class="retour"><button type="button" class="b nu" data-i="autre">${T`Choisir d’autres fichiers`}</button></p>
+    page.innerHTML = `${entete('')}<p class="retour"><button type="button" class="b petit" data-i="autre">${ic('versgauche')}${T`Choisir d’autres fichiers`}</button></p>${rappelGroupe()}
       <h1>${T`Voici l’application obtenue`}</h1><p class="chapo">${gardes.length === 1 ? T`Un processus lu, de ${esc(enumerer(sys))}.` : T`${gardes.length} processus lus, de ${esc(enumerer(sys))}.`} ${T`Rien n’est encore créé.`}</p>
       <div class="obtenu"><div class="apercus"><section class="etale">${schemas()}</section><section><h2>${T`Les écrans`}</h2><ul class="tuiles">${r.app.ecrans.slice(0, 6).map(ecranVu).join('')}</ul></section></div>
         <form class="finir"><label>${T`Nom de l’application`}<input data-r="nom" maxlength="60" required value="${esc(nom)}"></label>
           ${r.flux.length > 1 ? `<fieldset><legend>${T`Processus à reprendre`}</legend>${r.flux.map((x, i) => `<label class="coche"><input type="checkbox" data-flux="${i}"${x.garde ? ' checked' : ''}>${esc(x.nom)}</label>`).join('')}<small>${T`${r.max} au plus dans une même application.`}</small></fieldset>` : ''}
           ${qs.length ? `<fieldset class="adresses"><legend>${T`Adresses e-mail à préciser`}</legend>${qs.map((q) => `<label>${q.genre === 'expediteur' ? T`Expéditeur des e-mails` : q.nom ? T`Adresse de « ${esc(q.nom)} »` : T`Destinataire de « ${esc(q.objet || T`E-mail`)} »`}<input type="email" data-q="${esc(q.cle)}" value="${esc(reponses[q.cle] || '')}" autocomplete="off"></label>`).join('')}<small>${T`Facultatif ici, mais nécessaire avant de publier.`}</small></fieldset>` : ''}
           <button type="button" class="b" data-i="modele">${T`Modèle visuel : ${T(MODELES[modele || r.app.modele]?.[0] || '')}`}</button>
-          <button class="b fort">${T`Créer l’application`}</button></form></div>
+          ${reglageGroupe()}<button class="b fort">${T`Créer l’application`}</button></form></div>
       <section class="bilan"><div class="titre-bilan"><h2>${T`Bilan de l’import`}</h2><button type="button" class="b petit" data-i="bilan">${T`Télécharger le bilan`}</button></div><div class="trois">${ETATS.map(groupe).join('')}</div>
         ${r.ignores.length ? `<details class="ignores"><summary>${r.ignores.length === 1 ? T`1 fichier n’a pas été lu` : T`${r.ignores.length} fichiers n’ont pas été lus`}</summary><ul>${r.ignores.map((x) => `<li><strong>${esc(x.nom)}</strong> ${esc(x.pourquoi)}</li>`).join('')}</ul></details>` : ''}</section>`;
     poserPlan();
@@ -91,7 +92,7 @@ export function pageImporter({ schemaLu, galerie }) {
       if (q.genre === 'expediteur') n.expediteur = v; else n.a = [n.a, v].filter(Boolean).join(', ');
     }
     bouton.disabled = true;
-    try { const f = await api('apps', { app }); location.hash = f.app.id; dire(T`« ${app.nom} » est créée. Vérifiez-la, puis publiez.`); } catch (e) { dire(e.message, true); bouton.disabled = false; }
+    try { const f = await creerApp(app); location.hash = f.id; dire(f.dit); } catch (e) { dire(e.message, true); bouton.disabled = false; }
   }
 
   accueillir();

@@ -130,7 +130,7 @@ Each application has its own git repository. A branch is a full environment with
 
 ## Folders and groups
 
-File your applications in folders and subfolders. Bring together in a group those that have the same users: a parent page presents them, a single sign-in opens them all, and each application keeps its own profiles. You can also share a table between these applications, with separate data in test, integration and production. [Learn more](docs/en/groups.md)
+File your applications in folders and subfolders. Bring together in a group those that have the same users: a parent page presents them, a single sign-in opens them all, and each application keeps its own profiles. Create an application from the group and the AI reuses its shared data. Share a table between these applications, with separate data in test, integration and production. [Learn more](docs/en/groups.md)
 
 ![The parent page of a group](docs/images/groupe-parent.webp)
 

@@ -14,9 +14,10 @@ import { panneauUtilisateurs } from './utilisateurs.js';
 import { panneauEquipe } from './equipe.js';
 import { pageAccueil, poserRayon } from './accueil.js';
 import { pageImporter } from './importer.js';
+import { oublierGroupe } from './creation.js';
 import { pageCatalogue } from './catalogue.js';
 import { pageEntree } from './entree.js';
-import { pageGroupes, pageGroupe } from './groupes.js';
+import { revoirGroupe, pageGroupes, pageGroupe } from './groupes.js';
 import { dictee, dicter } from './voix.js';
 import { installer, dessinerRegles, voyants, eclair, designer, reglesDe, bougerCarte, rangerCartes } from './regles-editeur.js';
 import { ic } from './icones.js';
@@ -164,7 +165,7 @@ async function appliquerTravail(t) {
 }
 async function travailFini(t) {
   if (f || !t.app) return; const h = location.hash;
-  if (/^#?$/.test(h)) { g = await api('etat'); poserRayon(g); }
+  if (/^#?$/.test(h)) { g = await api('etat'); poserRayon(g); } else if (t.groupe) await revoirGroupe(t.groupe);
 }
 function travailChange() { etatAssistant(); $('.montage')?.classList.toggle('actif', !!creations().length); }
 
@@ -679,7 +680,7 @@ async function aller() {
     if (f && (f.sale || enCours)) await pousser();
     Object.assign(session, await api('session')); if (!session.compte || !session.relie) { quitter(); f = null; pageEntree(); return; }
     if (!suivis) { suivis = true; suivre({ appliquer: appliquerTravail, fini: travailFini, change: travailChange, ouverte: () => f?.app.id }); }
-    const id = decodeURIComponent(location.hash.slice(1)); quitter(); if (id.startsWith('/')) { f = null; const [, page, x, y] = id.split('/'); if (x && page in PAGES) { await ouvrir(x); ouvrirPage(page); } else if (page === 'ia') await pageIA(); else if (page === 'outils') await pageOutils(); else if (page === 'groupes') await (x ? pageGroupe(x, { galerie }) : pageGroupes()); else if (page === 'importer') pageImporter({ schemaLu, galerie }); else if (page === 'catalogue') pageCatalogue(x, y, { schemaLu, galerie }); else location.hash = ''; } else if (id) await ouvrir(id); else { f = null; g = await api('etat'); pageAccueil(g, { galerie }); }
+    const id = decodeURIComponent(location.hash.slice(1)); quitter(); if (id.startsWith('/')) { f = null; const [, page, x, y] = id.split('/'); if (!['catalogue', 'importer'].includes(page)) oublierGroupe(); if (x && page in PAGES) { await ouvrir(x); ouvrirPage(page); } else if (page === 'ia') await pageIA(); else if (page === 'outils') await pageOutils(); else if (page === 'groupes') await (x ? pageGroupe(x, { galerie }) : pageGroupes()); else if (page === 'importer') pageImporter({ schemaLu, galerie }); else if (page === 'catalogue') pageCatalogue(x, y, { schemaLu, galerie }); else location.hash = ''; } else if (id) { oublierGroupe(); await ouvrir(id); } else { oublierGroupe(); f = null; g = await api('etat'); pageAccueil(g, { galerie }); }
   } catch (e) { dire(e.message, true); if (location.hash) location.hash = ''; }
 }
 window.addEventListener('hashchange', aller);

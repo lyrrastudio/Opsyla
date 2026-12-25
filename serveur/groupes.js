@@ -1,7 +1,7 @@
 // Groups of applications: common users, a parent page that opens each application, and a single sign-in for all of them.
 // A group is managed by those who manage all its applications: its accounts open every one of them.
 const { T } = require('./langue');
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), MAX = 60;
 
 module.exports = function groupes({ fichier, corbeille, Erreur, lire, normaliser, ident, comptes, droitDe }) {
   let etat = { groupes: [] }; try { etat = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
@@ -22,13 +22,13 @@ module.exports = function groupes({ fichier, corbeille, Erreur, lire, normaliser
 
   function ajouter(id, racine) {
     const g = trouver(id), f = lire(racine); if (f.racine) throw new Erreur(400, T`Ce geste se fait depuis la branche principale.`);
-    const autre = de(racine); if (autre) throw new Erreur(409, T`« ${f.brouillon.nom} » fait déjà partie du groupe « ${autre.nom} ».`); if (g.apps.length >= 60) throw new Erreur(400, T`Un groupe réunit 60 applications au plus.`);
+    const autre = de(racine); if (autre) throw new Erreur(409, T`« ${f.brouillon.nom} » fait déjà partie du groupe « ${autre.nom} ».`); if (g.apps.length >= MAX) throw new Erreur(400, T`Un groupe réunit ${MAX} applications au plus.`);
     // The accounts are written before the group: if the studio stops halfway, the application still has its own.
     const r = comptes().joindre(id, racine); g.apps.push(racine); garder(); comptes().apresJoindre(racine); return r;
   }
   function retirer(racine) { const g = de(racine); if (!g) return; comptes().quitter(g.id, racine); g.apps = g.apps.filter((a) => a !== racine); garder(); comptes().apresQuitter(g.id, racine); }
   return {
-    de, trouver, gere, voit, exiger, vitrine, ajouter, retirer, liste: () => etat.groupes,
+    MAX, de, trouver, gere, voit, exiger, vitrine, ajouter, retirer, liste: () => etat.groupes,
     creer(c, compte) {
       const nom = nomme(c.nom), base = ident(nom, 'groupe').slice(0, 24).replace(/_$/, ''); let id = base, n = 2;
       while (etat.groupes.some((g) => g.id === id) || fs.existsSync(path.join(corbeille, `groupe.${id}`))) id = `${base}_${n++}`;

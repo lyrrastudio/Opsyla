@@ -44,12 +44,14 @@ const ailleurs = (f) => !!f.n8n?.adresse && f.n8n.adresse !== adresse;
 const signature = (a) => JSON.stringify(ia.resoudre(a));
 const vue = (f) => ({ app: f.brouillon, version: f.version, problemes: [...verifier(f.brouillon), ...sources.problemes(f)], publieLe: f.publieLe || null, depublieLe: f.depublieLe || null, aJour: !!f.publie && comparable(f.publie) === comparable(f.brouillon) && (!avecIA(f.brouillon) || f.iaPubliee === signature(f.brouillon)) && (!f.racine || reelDe(f) === !!f.publieReel) && sources.memes(f) && !ailleurs(f), mode: modeDe(f), utilisateurs: comptes.liste(f.racine || f.brouillon.id).length, workflows: f.n8n?.workflows || {}, groupe: groupeCourt(f.racine || f.brouillon.id), ...git.resume(f) });
 const groupeCourt = (racine) => { const g = groupes.de(racine); return g ? { id: g.id, nom: g.nom } : null; };
-function creer(brut, email) {
+// "dans": born inside a group. It uses the sources the group shares, and can give people the profiles they already have elsewhere in it.
+function creer(brut, email, dans) {
+  const g = dans && groupes.trouver(dans.groupe); if (g && g.apps.length >= groupes.MAX) throw new Erreur(400, T`Un groupe réunit ${groupes.MAX} applications au plus.`);
   const base = ident(brut?.nom, 'application').slice(0, 24).replace(/_$/, ''); let id = base, n = 2;
   while (fs.existsSync(fichier(id)) || rangement.pris(id)) id = `${base}_${n++}`;
-  const f = { version: 1, cle: crypto.randomBytes(24).toString('base64url'), brouillon: normaliser(brut, id), n8n: null, publie: null, acces: droits.neuf(email) };
-  for (const t of f.brouillon.tables) delete t.partage; // a new application, or a copy, starts with its own data
-  ecrire(f); return f;
+  const f = { version: 1, cle: crypto.randomBytes(24).toString('base64url'), brouillon: normaliser(sources.reprendre(brut, g), id), n8n: null, publie: null, acces: droits.neuf(email) };
+  ecrire(f); if (!g) return f;
+  groupes.ajouter(g.id, id); return Object.assign(lire(id), { recus: dans.profils === true ? comptes.reprendre(id, f.brouillon.roles) : 0 });
 }
 
 // Removes a test environment: its workflows are archived in n8n, its record disappears. Its tables stay in n8n.
@@ -201,7 +203,7 @@ const permisDe = (f) => [...new Set([...f.brouillon.roles, ...(f.publie?.roles |
 const demandes = require('./demandes')({ dossier: path.join(DONNEES, 'demandes'), racineDe: (id) => lire(id).racine || id });
 const travaux = require('./travaux')({
   noter: demandes.noter,
-  fichier: path.join(DONNEES, 'travaux.json'), Erreur, lire, ecrire, creer, vue, concevoir: (demande, app) => concevoir(ia, demande, app),
+  fichier: path.join(DONNEES, 'travaux.json'), Erreur, lire, ecrire, creer, vue, concevoir: (demande, app, groupe) => concevoir(ia, demande, app, groupe && contexteGroupe(groupe)), groupeVivant: (id) => groupes.liste().some((g) => g.id === id && g.apps.length < groupes.MAX),
   normaliser: (app, base, id) => (base ? garderPlaces(normaliser({ ...app, tables: (app.tables || []).map((t) => { const s = base.tables.find((x) => x.partage && x.id === t.id); return s ? structuredClone(s) : { ...t, partage: undefined }; }), ia: base.ia, gain: base.gain, voix: base.voix, images: base.images, langue: app.langue || base.langue }, base.id), base) : normaliser(app, id)),
 });
 // An address that fails too often has to wait, whichever account is tried. Behind the https proxy, the proxy gives the real address.
@@ -216,6 +218,9 @@ const personnes = (id) => { const f = lire(id); return { f, racine: f.racine || 
 // The accounts of a group open all its applications: whoever manages only one of them gives profiles in it, and nothing more.
 const comptesDe = (id, q) => { const x = personnes(id), g = groupes.de(x.racine); if (g && !groupes.gere(g, q.studio)) throw new Erreur(403, T`Ces comptes sont ceux du groupe « ${g.nom} ». Il se gère avec le droit « Gérer » sur toutes ses applications.`); return x; };
 const permisGroupe = (g) => Object.fromEntries(g.apps.map((a) => [a, permisDe(lire(a))]));
+// What the AI learns about a group: its applications, their profiles and the shared tables. No person and no record.
+const contexteGroupe = (id) => { const g = groupes.trouver(id); return { nom: g.nom, applications: g.apps.map((a) => { const { nom, description, roles } = lire(a).brouillon; return { nom, description, profils: roles }; }), sources: sources.pourIA(g) }; };
+const dansGroupe = (c, q) => (c.groupe ? { groupe: groupes.exiger(String(c.groupe), q.studio, 'gerer').id, profils: c.profils === true } : null);
 const vueGroupe = (g, q) => {
   const gere = groupes.gere(g, q.studio), apps = g.apps.map((a) => { const f = lire(a), droit = droits.droitDe(f, q.studio); return { id: a, droit, ...(droit ? { nom: f.brouillon.nom, couleur: f.brouillon.couleur, publiee: !!f.publie, archivee: !!f.archivee, mode: modeDe(f), roles: f.brouillon.roles, utilisateurs: comptes.liste(a).length } : {}) }; });
   const { proprietaire: _p, creeLe: _c, apps: _a, ...reste } = g; return { ...reste, base: `/groupe/${g.id}`, gere, apps: apps.filter((a) => a.droit), cachees: apps.filter((a) => !a.droit).length, sources: sources.duGroupe(g, q), utilisateurs: gere ? comptes.liste(`groupe.${g.id}`).length : null };
@@ -278,7 +283,7 @@ const routes = {
   'GET /api/apps/:id/droits': (p) => droits.montrer(p.id),
   'POST /api/apps/:id/droits': (p, c, q) => droits.regler(p.id, c, q.studio),
   'GET /api/etat': (_, __, q) => ({ dossiers: dossiers.lister((a) => { try { return !!droits.droitDe(lire(a), q.studio); } catch { return false; } }), groupes: groupes.liste().filter((g) => groupes.voit(g, q.studio)).map((g) => ({ id: g.id, nom: g.nom, couleur: g.couleur, gere: groupes.gere(g, q.studio) })), ia: ia.lire(), n8n: mcp.connecte(), n8nUrl: adresse, apps: fiches().map((f, _i, l) => (f.racine || !droits.droitDe(f, q.studio) ? null : resumeListe(f, l, q.studio))).filter(Boolean).sort((a, b) => b.maj - a.maj) }),
-  'POST /api/apps': (_, c, q) => ({ ...vue(creer(c.app, q.studio.email)), droit: 'gerer' }),
+  'POST /api/apps': (_, c, q) => { const f = creer(c.app, q.studio.email, dansGroupe(c, q)); return { ...vue(f), droit: 'gerer', recus: f.recus || 0 }; },
   'POST /api/apps/:id/dupliquer': (p, _, q) => { const r = rangement.dupliquer(p.id, q.studio.email), d = dossiers.de(personnes(p.id).racine); if (d) dossiers.ranger(r.id, d); return r; },
   'POST /api/apps/:id/archiver': (p) => rangement.archiver(p.id),
   'POST /api/apps/:id/remettre': (p) => rangement.remettre(p.id),
@@ -308,12 +313,12 @@ const routes = {
   'POST /api/apps/:id/image': (p, c) => { const f = lire(p.id); return images.recevoir(f.racine || p.id, c); },
   // Requests to the AI continue without the page that sent them.
   'GET /api/ia/travaux': (_, __, q) => ({ travaux: travaux.lister(q.studio.email) }),
-  'POST /api/ia/travaux': (_, c, q) => { if (c.app) droits.exiger(String(c.app), q.studio, 'modifier'); return travaux.commencer(q.studio.email, c, q.studio.prenom); },
+  'POST /api/ia/travaux': (_, c, q) => { if (c.app) droits.exiger(String(c.app), q.studio, 'modifier'); return travaux.commencer(q.studio.email, { ...c, dans: c.app ? null : dansGroupe(c, q) }, q.studio.prenom); },
   'POST /api/ia/travaux/:id/appliquer': (p, _, q) => ({ ...travaux.appliquer(surTravail(p, q), p.id), droit: droits.droitDe(lire(travaux.cible(q.studio.email, p.id)), q.studio) }),
   'GET /api/ia/travaux/:id/proposition': (p, _, q) => travaux.proposition(surTravail(p, q), p.id),
   'POST /api/ia/travaux/:id/refuser': (p, _, q) => travaux.refuser(q.studio.email, p.id),
   'POST /api/ia/travaux/:id/annuler': (p, _, q) => travaux.annuler(surTravail(p, q), p.id),
-  'POST /api/ia/travaux/:id/relancer': (p, _, q) => travaux.relancer(surTravail(p, q), p.id),
+  'POST /api/ia/travaux/:id/relancer': (p, _, q) => { const g = travaux.groupe(q.studio.email, p.id); if (g && groupes.liste().some((x) => x.id === g)) groupes.exiger(g, q.studio, 'gerer'); return travaux.relancer(surTravail(p, q), p.id); },
   'POST /api/ia/travaux/:id/fermer': (p, _, q) => travaux.fermer(q.studio.email, p.id),
   'GET /api/ia/reglages': async () => ({ reglages: ia.lire(), acces: await ia.acces().catch(() => null), noms: NOMS, n8n: mcp.connecte(), n8nUrl: adresse }),
   'PUT /api/ia/reglages': (_, c, q) => (rattachable(q), { reglages: ia.enregistrer(c.reglages) }),

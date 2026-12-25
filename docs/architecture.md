@@ -91,6 +91,7 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `serveur/importer/` | Lecture des exports, un fichier par système |
 | `public/studio.js`, `public/studio.css` | Éditeur |
 | `public/rendu.js`, `public/riche.js`, `public/app.js` | Dessin des applications, dans l'aperçu et une fois publiées |
+| `public/creation.js` | Formulaire de création, sur l'accueil et dans un groupe |
 | `public/groupe.js`, `public/guichet.js` | Page parent d'un groupe ; connexion et mot de passe oublié |
 | `public/groupes.js`, `public/utilisateurs.js`, `public/motdepasse.js`, `public/images.js`, `public/depublier.js` | Dans le studio : groupes, utilisateurs, demandes de mot de passe, choix des images |
 | `public/modeles.css`, `public/scenes.js`, `public/polices/` | Caractère de chaque modèle visuel, images dessinées, polices |

@@ -77,7 +77,7 @@ function champValeur(r, c, i) {
 function carteSi(r) {
   const lignes = r.si.map((c, i) => `${i ? `<button type="button" class="lien-logique" data-logique title="${T`Changer entre « et » et « ou »`}">${r.logique === 'une' ? T`ou` : T`et`}</button>` : ''}<div class="condition" data-condition="${i}"><div class="ligne"><i class="voyant"></i>${menu(`si.${i}.sujet`, elements('champs', c.sujet) + groupe(T`Personne`, opt('profil', T`Profil`, c.sujet)), c.sujet, T`Élément`, T`Choisir l’élément`)}${mire(`si.${i}.sujet`, 'champs')}${oter(`si.${i}`, T`Retirer la condition`)}</div>
     ${c.sujet ? `<div class="ligne">${menu(`si.${i}.operateur`, comparaisons(typeDe(c.sujet)).map((k) => opt(k, COMPARER[k], c.operateur)).join(''), c.operateur, T`Comparaison`)}${sansValeur(c.operateur) ? '' : champValeur(r, c, i)}</div>` : ''}</div>`).join('');
-  return `<section class="carte regle pion" data-carte="si"><h3>${T`Si`} <span class="etat-si"></span></h3><div class="corps">${lignes || `<p>${T`Toujours, sans condition.`}</p>`}<button type="button" class="plus" data-plus-si>${T`Ajouter une condition`}</button></div></section>`;
+  return `<section class="carte regle pion" data-carte="si"><h3>${T`Si`} <span class="etat-si"></span></h3><div class="corps">${lignes || `<p>${T`Toujours, sans condition.`}</p>`}<button type="button" class="plus" data-plus-si>${ic('plus')}${T`Ajouter une condition`}</button></div></section>`;
 }
 function carteActions(r, cote) {
   const type = r.quand.type, s = saisiesDe(C.app(), C.ecran()), permis = PERMIS[type];
@@ -97,7 +97,7 @@ function carteActions(r, cote) {
     }
     return `<div class="action"><div class="ligne">${`<select id="q-${k}.type" data-q="${k}.type" aria-label="${T`Action`}">${choix(a.type)}</select>`}${i ? `<button type="button" class="oter" data-monter="${k}" title="${T`Monter`}" aria-label="${T`Monter`}">↑</button>` : ''}${oter(k, T`Retirer l’action`)}</div>${h}</div>`;
   };
-  return `<section class="carte ${cote === 'alors' ? 'donnees' : 'personne'} pion" data-carte="${cote}"><h3>${cote === 'alors' ? T`Alors` : T`Sinon`}</h3><div class="corps">${r[cote].map(ligne).join('')}<button type="button" class="plus" data-plus-action="${cote}">${T`Ajouter une action`}</button></div></section>`;
+  return `<section class="carte ${cote === 'alors' ? 'donnees' : 'personne'} pion" data-carte="${cote}"><h3>${cote === 'alors' ? T`Alors` : T`Sinon`}</h3><div class="corps">${r[cote].map(ligne).join('')}<button type="button" class="plus" data-plus-action="${cote}">${ic('plus')}${T`Ajouter une action`}</button></div></section>`;
 }
 
 /* ---------- drawing the workspace ---------- */

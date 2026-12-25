@@ -128,7 +128,7 @@ body.publiee > div, .cadre, .mini > div { container-type: inline-size; }
 .riche .t-taches { padding: 0; background: none; }
 .riche .t-taches > .a-rien { border-radius: var(--rc); background: var(--carte); }
 .riche .a-tache { gap: .8rem; padding: 1.15rem; border-radius: var(--rc); background: var(--carte); }
-.riche .a-tache > .a-titre { font-size: 1.125rem; letter-spacing: -.01em; } .riche .a-tache > .a-titre:hover { text-decoration: underline; text-underline-offset: .2em; }
+.riche .a-tache > .a-titre { font-size: 1.125rem; letter-spacing: -.01em; } .riche .a-tache > .a-titre:hover { color: var(--accent); }
 .riche .a-tache dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .7rem 1.25rem; padding: .85rem 1rem; border-radius: var(--r); background: var(--doux); }
 .riche .a-tache dt { font-size: .8125rem; } .riche .a-tache dd { font-weight: 600; }
 .riche .a-trancher { display: grid; gap: .8rem; }

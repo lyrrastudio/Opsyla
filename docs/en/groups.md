@@ -22,11 +22,26 @@ The applications of a group share the same accounts. A parent page presents them
 ![The parent page, once signed in](../images/groupe-parent.webp)
 
 1. Open "Groups", then "Create a group".
-2. Add the applications.
+2. [Create applications in the group](#creating-an-application-in-the-group), or click "Add an existing app".
 3. Give each person their profiles, application by application.
 4. Pass on the address of the parent page.
 
-![The settings of a group](../images/groupe-reglages.webp)
+![The page of a group in the studio](../images/groupe-reglages.webp)
+
+### Creating an application in the group
+
+The group's page offers the same starting points as the home page: describe it to the AI, pick one from the [catalog](catalogue.md), [import a process](import.md) or start from a blank page. The application is born in the group.
+
+| Starting point | What the application gets |
+| --- | --- |
+| Description to the AI | The AI reuses the shared sources that serve your request instead of creating them again, and keeps the profile names of the group. |
+| Catalog, import, blank page | The application keeps its own tables. The group's sources are waiting in the editor, under "Shared by the group". |
+
+**Users.** The group's accounts work at once for the new application. With "Give people in the group the profiles with the same name", someone who is a "Manager" in another application of the group is one here too. Untick the box to give the profiles yourself.
+
+**What the AI receives.** The name of the group, the name, description and profiles of its applications, and the name and fields of the shared sources. No person and no row is sent to it.
+
+The catalog and the import show the group at the top of the page. "Create outside the group" forgets it. It takes the "Manage" permission on all the applications of the group.
 
 ### What is shared, what is not
 

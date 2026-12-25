@@ -29,10 +29,10 @@ button { cursor: pointer; }
 .b.doux:hover { background: light-dark(#ded6ff, #463c7a); }
 .b.petit { min-height: 2.1rem; padding: .2rem .85rem; }
 .b:disabled { opacity: .5; cursor: default; }
-.b.danger { border-color: transparent; background: none; color: var(--alerte); padding-inline: 0; }
-.b.nu { border-color: transparent; background: none; }
-.b.nu:hover { background: light-dark(rgb(91 63 224 / .09), rgb(168 152 255 / .14)); }
-.rond-b { display: inline-grid; place-items: center; flex: none; width: 2.35rem; height: 2.35rem; padding: 0; border: 0; border-radius: 50%; background: var(--plan-2); color: inherit; }
+.b.danger { border-color: light-dark(#efc3cd, #6b3445); color: var(--alerte); } .b.danger:hover { border-color: var(--alerte); background: light-dark(#fff1f4, #43212f); }
+.b.nu { border-color: transparent; background: light-dark(rgb(91 63 224 / .07), rgb(168 152 255 / .13)); }
+.b.nu:hover { background: light-dark(rgb(91 63 224 / .14), rgb(168 152 255 / .22)); }
+.rond-b { display: inline-grid; text-decoration: none; place-items: center; flex: none; width: 2.35rem; height: 2.35rem; padding: 0; border: 0; border-radius: 50%; background: var(--plan-2); color: inherit; }
 .rond-b:hover:not(:disabled) { background: var(--doux); color: light-dark(#3f2aa8, #cdc3ff); }
 .rond-b:disabled { opacity: .4; cursor: default; }
 .mini-b { width: 1.9rem; height: 1.9rem; }
@@ -89,7 +89,6 @@ dialog.demandes-d { box-sizing: border-box; width: min(43rem, calc(100vw - 2rem)
 .d-liste li { padding: .95rem 0; border-top: 1px solid var(--trait); } .d-liste li:first-child { border-top: 0; padding-top: 0; } .d-liste p { margin: 0 0 .4rem; overflow-wrap: anywhere; }
 .d-entete { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; color: var(--second); font-size: .8438rem; } .d-demande { white-space: pre-line; } .d-liste .d-reponse { color: var(--second); font-size: .9063rem; }
 .d-issue { padding: .1rem .6rem; border-radius: 1rem; background: light-dark(#eeecf5, #37324f); color: var(--encre); font-weight: 600; } .d-issue.ok { background: light-dark(#d5f3e2, #1d4a35); } .d-issue.att { background: light-dark(#ffedb8, #55420f); } .d-issue.non { background: light-dark(#fddfe2, #5b2430); }
-.d-liste .b.nu { padding-inline: 0; }
 .assistant label .ico { color: var(--signe); }
 .assistant textarea { display: block; width: 100%; min-height: 5rem; resize: vertical; }
 .assistant .bas { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; }
@@ -216,7 +215,7 @@ dialog h2 { margin: 0 0 .75rem; font-size: 1.1875rem; font-weight: 600; }
 dialog > ul { margin: 0 0 1rem; padding: 0; list-style: none; max-height: 45vh; overflow: auto; }
 dialog > ul li { border-top: 1px solid var(--trait); }
 dialog > ul li button { width: 100%; padding: .6rem 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
-dialog > ul li button:hover { text-decoration: underline; text-underline-offset: .2em; }
+dialog > ul li button:hover { color: var(--lien); }
 dialog p { margin: 0 0 1rem; }
 dialog .b { font: inherit; font-weight: 500; }
 dialog .b.fort { font-weight: 600; }
@@ -314,10 +313,10 @@ dialog.galerie h3 { margin: 0 0 .9rem; font-size: 1.0625rem; }
 .mire { color: var(--lien); }
 .mire:hover, .oter:hover { background: light-dark(#f3f1fb, #2b2746); }
 .mire.active { background: var(--action); color: #fff; }
-.carte .plus { justify-self: start; padding: .15rem 0; border: 0; background: none; color: var(--lien); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+.carte .plus { justify-self: start; display: inline-flex; align-items: center; gap: .35rem; min-height: 2rem; padding: 0 .85rem 0 .6rem; border: 0; border-radius: 99px; background: var(--doux); color: light-dark(#3f2aa8, #cdc3ff); font-weight: 600; } .carte .plus:hover { background: light-dark(#ded6ff, #463c7a); } .carte .plus .ico { width: 1rem; height: 1rem; }
 .carte :focus-visible { outline-color: var(--lien); }
 .plus-sinon { justify-self: start; min-height: 2.1rem; padding: 0 .85rem; border: 2px dashed var(--non); border-radius: 14px; background: var(--feuille); color: var(--encre); font-weight: 500; }
-.reprendre summary { width: fit-content; color: var(--second); font-size: .8438rem; cursor: pointer; }
+.reprendre > summary { min-height: 1.8rem; font-size: .8438rem; }
 .circuit.vraie .cordon.oui, .circuit:not(.vraie) .cordon.non { stroke-width: 5; }
 .circuit.joue-oui [data-carte="alors"], .circuit.joue-non [data-carte="sinon"] { animation: joue 1.1s ease-out; }
 @keyframes joue { 0% { box-shadow: 0 0 0 5px var(--action); } 100% { box-shadow: 0 0 0 0 transparent; } }
@@ -471,7 +470,7 @@ dialog.import-d { width: min(54rem, calc(100vw - 2rem)); max-height: calc(100dvh
 .colonnes-d thead th { position: sticky; top: 0; z-index: 1; border: 0; background: light-dark(#f6f4fd, #2a2643); font-weight: 500; } .colonnes-d select { width: 100%; } .colonnes-d .hors :is(th, td, select) { color: var(--second); font-weight: 400; }
 .deja-d { display: grid; gap: .3rem; margin: 0 0 1rem; } .deja-d select { width: 100%; }
 .total-d { font-weight: 600; } .bilan-d p { margin-bottom: .7rem; } .import-d .aide { color: var(--second); font-size: .9063rem; margin-bottom: .7rem; }
-.soucis-d { margin-bottom: .9rem; } .soucis-d summary { cursor: pointer; color: var(--alerte); font-weight: 500; } .soucis-d ul { max-height: 11rem; overflow: auto; margin: .5rem 0; padding: 0; list-style: none; } .soucis-d li { padding: .35rem 0; border-top: 1px solid var(--trait); overflow-wrap: anywhere; } .soucis-d b { margin-right: .5rem; font-weight: 600; }
+.soucis-d { margin-bottom: .9rem; } .soucis-d > summary { color: var(--alerte); } .soucis-d ul { max-height: 11rem; overflow: auto; margin: .5rem 0; padding: 0; list-style: none; } .soucis-d li { padding: .35rem 0; border-top: 1px solid var(--trait); overflow-wrap: anywhere; } .soucis-d b { margin-right: .5rem; font-weight: 600; }
 .import-d progress { width: 100%; height: .7rem; margin-bottom: 1.2rem; accent-color: var(--action); }
 @media (max-width: 640px) { .colonnes-d :is(td, th):nth-child(2) { display: none; } .colonnes-d td:last-child { width: 55%; } }
 .outils-d:has([data-d="supprimer"]) .court { padding-inline: .6rem; } .outils-d:has([data-d="supprimer"]) .court span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
