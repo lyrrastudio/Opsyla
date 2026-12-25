@@ -1,43 +1,40 @@
-// Modèles élaborés : même application, même gestes que rendu.js, mais une mise en page composée (en-tête, tuiles, listes filtrables, fiche, états vides).
+// Mise en page des écrans, commune à tous les modèles visuels : bandeau, accès, tuiles, listes filtrables, fiche, états vides. Le caractère de chaque modèle est dans modeles.css.
 import { esc, valeur, jourCourt, moment, nombreCourt, paysCourant, lignesDe, qui, mesTaches, statut, avis, proposition, champsPoses, libre, limite, imageSignee } from './rendu.js';
 import { champsDe } from './regles.js';
 import { dessinerRangees } from './rangees.js';
 import { traduire } from './langue.js';
 import { graphique, trace } from './graphique.js';
 import { calendrier, tableLignes } from './vues.js';
+import { graine, scene } from './scenes.js';
 
-// duo : la fiche s'ouvre à côté de la liste. cartes : façon de montrer une liste en cartes. motif : dessin tiré du nom et de la couleur de l'application.
+// duo : la fiche s'ouvre à côté de la liste. cartes : façon de montrer une liste en cartes. scene : grande image du premier écran et de la connexion. acces : le premier écran mène aux autres par de grandes cartes.
 export const RICHES = {
-  cockpit: { motif: 'paliers', cartes: 'rangs' }, signal: { motif: 'ondes', cartes: 'rangs' }, galerie: { motif: 'tuiles', cartes: 'couvertures' },
-  concierge: { motif: 'arcs', cartes: 'rangs' }, cabinet: { motif: 'guilloche', cartes: 'rangs', duo: true }, flux: { motif: 'colonnes', cartes: 'colonnes' },
+  cockpit: { scene: 'ruban', cartes: 'rangs' }, concierge: { scene: 'horizon', cartes: 'rangs', acces: true }, flux: { scene: 'arches', cartes: 'colonnes' }, cabinet: { scene: 'relief', cartes: 'rangs', duo: true },
+  galerie: { scene: 'arches', cartes: 'couvertures' }, signal: { scene: 'ruban', cartes: 'rangs' }, classique: { scene: 'facade', cartes: 'rangs', acces: true }, pilotage: { scene: 'relief', cartes: 'rangs' },
+  editorial: { scene: 'horizon', cartes: 'rangs', acces: true }, nuit: { scene: 'ruban', cartes: 'rangs' }, guichet: { scene: 'arches', cartes: 'rangs', acces: true }, registre: { scene: 'facade', cartes: 'rangs' },
 };
+export const modeleDe = (app) => (Object.hasOwn(RICHES, app.modele) ? app.modele : 'classique');
 
 /* ---------- icônes et dessins ---------- */
 const TRACES = {
   accueil: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', liste: 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01', plus: 'M12 5v14M5 12h14', decision: 'M4 12.5l5 5L20 6.5', graphe: 'M5 20V11M12 20V4M19 20v-6', page: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
-  reglages: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', retour: 'M14 6l-6 6 6 6', loupe: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16.2 16.2L21 21', fermer: 'M6 6l12 12M18 6L6 18',
+  fleche: 'M5 12h14M13 6l6 6-6 6', reglages: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5', retour: 'M14 6l-6 6 6 6', loupe: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16.2 16.2L21 21', fermer: 'M6 6l12 12M18 6L6 18',
 };
 export const icone = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACES[n]}"/></svg>`;
 export function iconeEcran(x, i) {
   const a = (t) => x.blocs.some((b) => b.type === t);
   return icone(a('taches') ? 'decision' : /admin|r[ée]glage|param[èe]tr|setting/i.test(x.nom) ? 'reglages' : i === 0 ? 'accueil' : a('formulaire') && !a('liste') ? 'plus' : a('graphique') || a('chiffre') ? 'graphe' : a('liste') ? 'liste' : 'page');
 }
-const graine = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; };
 export const initiales = (s) => { const m = String(s).split(/[^\p{L}\p{N}]+/u).filter((x) => x.length > 2 || /^\p{Lu}/u.test(x)); return ((m[0]?.[0] || '?') + (m.length > 1 ? m[1][0] : m[0]?.[1] || '')).toUpperCase(); };
 export const avatar = (nom) => `<i class="a-avatar h${Math.floor(graine(nom)() * 6)}" aria-hidden="true">${esc(initiales(nom))}</i>`;
 
-// Un dessin par nom : toujours le même pour le même texte. Les couleurs viennent du modèle (classes m1 à m4).
-export function motif(genre, nom, w = 6, h = 4) {
+// Couverture d'une carte : un dessin par nom : toujours le même pour le même texte. Les couleurs viennent du modèle (classes m1 à m4).
+function motif(nom, w = 6, h = 4) {
   const r = graine(nom), n = (a, b) => a + r() * (b - a), k = () => `m${1 + Math.floor(r() * 4)}`, W = w * 20, H = h * 20; let s = '';
-  if (genre === 'tuiles') for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const X = x * 20, Y = y * 20, q = Math.floor(r() * 7); s += `<path class="${k()}" d="M${X} ${Y}h20v20h-20z"/>`;
     s += `<path class="${k()}" d="${[`M${X} ${Y}h20a20 20 0 0 1-20 20z`, `M${X + 20} ${Y}v20a20 20 0 0 1-20-20z`, `M${X + 20} ${Y + 20}h-20a20 20 0 0 1 20-20z`, `M${X} ${Y + 20}v-20a20 20 0 0 1 20 20z`, `M${X + 10} ${Y}a10 10 0 0 1 0 20a10 10 0 0 1 0-20z`, `M${X} ${Y + 10}a10 10 0 0 1 20 0z`, `M${X} ${Y}l20 20h-20z`][q]}"/>`;
   }
-  if (genre === 'arcs') { const cx = n(.62, .9) * W, cy = n(.75, 1.15) * H; for (let i = 7; i > 0; i--) s += `<circle class="m${1 + (i % 4)}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(i * H) / 5.2}"/>`; }
-  if (genre === 'paliers') for (let i = 0; i < w * 2; i++) { let y = H; for (let j = 0; j < 4; j++) { const t = H * n(.06, .13) * (1 + i / w); y -= t; s += `<rect class="m${[1, 4, 2, 3][j]}" x="${i * 10}" y="${y.toFixed(1)}" width="10.1" height="${(t + .2).toFixed(1)}"/>`; } }
-  if (genre === 'ondes') for (let i = 0; i < 16; i++) { const a = n(2, H / 5), f = n(.6, 1.6), p = r() * 6, y0 = H * (.12 + i * .055); s += `<path class="t${1 + (i % 4)}" d="M${Array.from({ length: 41 }, (_, j) => `${((j / 40) * W).toFixed(1)} ${(y0 + Math.sin((j / 40) * 6.28 * f + p) * a * (j / 40)).toFixed(1)}`).join('L')}"/>`; }
-  if (genre === 'guilloche') { const a = Math.floor(n(5, 9)), b = a + Math.floor(n(2, 5)); for (let i = 0; i < 9; i++) s += `<path class="t${1 + (i % 4)}" d="M${Array.from({ length: 181 }, (_, j) => { const o = (j / 90) * Math.PI, R = H * (.3 + .035 * i) + Math.sin(o * a + i * .35) * H * .075 + Math.cos(o * b) * H * .03; return `${(W / 2 + Math.cos(o) * R).toFixed(1)} ${(H / 2 + Math.sin(o) * R).toFixed(1)}`; }).join('L')}Z"/>`; }
-  if (genre === 'colonnes') for (let i = 0; i < w; i++) { let y = n(0, 14); while (y < H - 8) { const t = n(9, 30); s += `<rect class="${k()}" x="${i * 20 + 1.5}" y="${y.toFixed(1)}" width="17" height="${t.toFixed(1)}" rx="3.5"/>`; y += t + 3; } }
   return `<svg class="motif" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`;
 }
 const vide = (texte, fait) => `<div class="a-rien"><svg viewBox="0 0 120 84" aria-hidden="true"><rect class="v1" x="26" y="8" width="68" height="46" rx="7"/><rect class="v2" x="18" y="18" width="84" height="50" rx="7"/><rect class="v3" x="8" y="30" width="104" height="52" rx="8"/>${fait ? '<path class="v4" d="M47 56l9 9 18-19"/>' : '<path class="v4" d="M24 48h34M24 60h52"/>'}</svg><p>${texte}</p></div>`;
@@ -80,7 +77,7 @@ function liste(b, t, app, e, genre) {
   }
   const carte = (l) => {
     const x = infos(cs.slice(1), l), fort = x.find(([c]) => c.type === 'nombre' && !/ann[ée]e|exercice/i.test(c.nom)), reste = x.filter((y) => y !== fort).slice(0, 4);
-    return `<li ${attrs(l)}>${genre === 'couvertures' && !colonnes ? `<span class="a-couverture">${motif('tuiles', `${t.id}${valeur(cs[0] || { type: 'texte' }, l[cs[0]?.id])}${l.id}`, 6, 3)}</span>` : ''}<button ${ouvrir(l)}><strong>${nomDe(l)}</strong></button>${fort ? `<span class="a-fort"><b>${esc(fort[1])}${unite(fort[0]) ? ` ${esc(unite(fort[0]))}` : ''}</b><small>${esc(fort[0].nom.replace(UNITE, ''))}</small></span>` : ''}${reste.length ? `<dl>${reste.map(([c, y]) => `<div><dt>${esc(c.nom)}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>` : ''}<span class="a-etat">${statut(l.statut)}</span>${personne(l)}</li>`;
+    return `<li ${attrs(l)}>${genre === 'couvertures' && !colonnes ? `<span class="a-couverture">${motif(`${t.id}${valeur(cs[0] || { type: 'texte' }, l[cs[0]?.id])}${l.id}`, 6, 3)}</span>` : ''}<button ${ouvrir(l)}><strong>${nomDe(l)}</strong></button>${fort ? `<span class="a-fort"><b>${esc(fort[1])}${unite(fort[0]) ? ` ${esc(unite(fort[0]))}` : ''}</b><small>${esc(fort[0].nom.replace(UNITE, ''))}</small></span>` : ''}${reste.length ? `<dl>${reste.map(([c, y]) => `<div><dt>${esc(c.nom)}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>` : ''}<span class="a-etat">${statut(l.statut)}</span>${personne(l)}</li>`;
   };
   if (colonnes) return `${barre}<div class="a-colonnes">${[...comptes].sort((x, y) => rang(x[0]) - rang(y[0])).map(([s, n]) => `<section><h3>${statut(s)}<b>${n}</b></h3><ul class="a-cartes">${ls.filter((l) => l.statut === s).map(carte).join('')}</ul></section>`).join('')}</div>${rien}`;
   return `${barre}<ul class="a-cartes ${genre}">${ls.map(carte).join('')}</ul>${rien}`;
@@ -102,7 +99,7 @@ function bloc(b, app, e, regles, genre) {
   const T = traduire(app.langue), t = app.tables.find((x) => x.id === b.table), titre = b.texte ? `<div class="a-barre"><h2>${esc(b.texte)}</h2></div>` : '';
   if ('table' in b && !t) return `${titre}<p class="a-vide">${T`Choisissez une table pour ce bloc.`}</p>`;
   switch (b.type) {
-    case 'titre': return `<h1>${esc(b.texte)}</h1>`;
+    case 'titre': return `<h1>${insecable(b.texte)}</h1>`;
     case 'texte': return `<p class="a-texte">${esc(b.texte)}</p>`;
     case 'bouton': return `<button class="a-bouton" data-bouton="${esc(b.id)}" data-vers="${esc(b.vers)}">${app.ecrans.find((x) => x.id === b.vers)?.blocs.some((x) => x.type === 'formulaire') ? icone('plus') : ''}${esc(b.texte)}</button>`;
     case 'chiffre': return chiffre(b, t, app, e);
@@ -127,6 +124,8 @@ export function dossier(app, e) {
 
 /* ---------- composition d'un écran ---------- */
 // Largeur de chaque bloc sur une grille de douze : les chiffres se partagent une ligne, un formulaire ou un graphique se place à côté de la liste qui le suit.
+// « avez-vous » ne se coupe pas au trait d'union dans un grand titre.
+const insecable = (s) => esc(s).replace(/(?<![^\s])[\p{L}’]{1,9}-[\p{L}’]{1,9}(?![^\s])/gu, '<span class="a-uni">$&</span>');
 function largeurs(bs) {
   const w = {}, large = (b) => b.type === 'liste' && (['colonnes', 'calendrier'].includes(b.vue) || (b.vue === 'tableau' && (!b.champs.length || b.champs.length > 4)));
   for (let i = 0; i < bs.length; i++) {
@@ -137,16 +136,21 @@ function largeurs(bs) {
   }
   return w;
 }
-export const enDuo = (app, e, ecran) => !!(RICHES[app.modele]?.duo && e.dossier && ecran?.blocs.some((b) => b.type === 'liste' && b.table === e.dossier.table) && !ecran.blocs.some((b) => b.type === 'formulaire'));
-export function composer(app, e, ecran, regles, edition) {
-  const R = RICHES[app.modele], T = traduire(app.langue), duo = enDuo(app, e, ecran); if (e.dossier && !duo) return `<section class="a-bloc t-dossier">${dossier(app, e)}</section>`;
+export const enDuo = (app, e, ecran) => !!(RICHES[modeleDe(app)].duo && e.dossier && ecran?.blocs.some((b) => b.type === 'liste' && b.table === e.dossier.table) && !ecran.blocs.some((b) => b.type === 'formulaire'));
+// Les autres écrans, en grandes cartes. Ceux qu'un bouton du bandeau ouvre déjà n'y sont pas répétés.
+function acces(app, e, ecran, visibles, actions) {
+  const xs = visibles.filter((x) => x !== ecran && !actions.some((b) => b.vers === x.id)).slice(0, 6), n = mesTaches(e).length; if (!xs.length) return '';
+  return `<div class="a-acces n${xs.length}">${xs.map((x) => { const dit = x.blocs.find((b) => b.type === 'texte')?.texte; return `<button data-vers="${esc(x.id)}">${iconeEcran(x, app.ecrans.indexOf(x))}<span><strong>${esc(x.nom)}</strong>${dit ? `<small>${esc(dit)}</small>` : ''}</span>${n && x.blocs.some((b) => b.type === 'taches') ? `<b class="a-pastille">${n}</b>` : icone('fleche')}</button>`; }).join('')}</div>`;
+}
+export function composer(app, e, ecran, regles, edition, visibles) {
+  const R = RICHES[modeleDe(app)], T = traduire(app.langue), duo = enDuo(app, e, ecran); if (e.dossier && !duo) return `<section class="a-bloc t-dossier">${dossier(app, e)}</section>`;
   if (!ecran.blocs.length) return vide(T`Cet écran est vide.`);
-  const genre = R.cartes, bs = ecran.blocs, tete = [], actions = []; let reste = bs;
+  const premier = ecran === visibles[0], genre = R.cartes, bs = ecran.blocs, tete = [], actions = []; let reste = bs;
   if (bs[0].type === 'titre' && !bs[0].rang) { let i = 1; while (bs[i]?.type === 'texte' && !bs[i].rang) i++; tete.push(...bs.slice(0, i)); actions.push(...bs.slice(i).filter((b) => b.type === 'bouton' && !b.rang).slice(0, 3)); reste = bs.slice(i).filter((b) => !actions.includes(b)); }
   // Une ligne posée à la main coupe les largeurs automatiques en deux.
   const w = {}; let suite = []; for (const b of [...reste, { rang: 'fin' }]) { if (b.rang) { Object.assign(w, largeurs(suite)); suite = []; } else if (!regles.caches.has(b.id)) suite.push(b); }
   const section = (b, place = '') => `<section class="a-bloc t-${b.type}${b.vue ? ` v-${b.vue}` : ''} l${w[b.id] || 12}"${place}${edition ? ` data-bloc="${esc(b.id)}"${edition.bloc === b.id ? ' data-choisi' : ''}` : ''} data-el="${esc(b.id)}"${regles.caches.has(b.id) ? ' hidden' : ''}>${bloc(b, app, e, regles, genre)}</section>`;
-  const corps = `${tete.length ? `<div class="a-tete">${motif(R.motif, app.nom, 9, 4)}<div class="a-dire">${tete.map((b) => section(b)).join('')}</div>${actions.length ? `<div class="a-actions">${actions.map((b) => section(b)).join('')}</div>` : ''}</div>` : ''}<div class="a-grille">${dessinerRangees(reste, section)}</div>`;
+  const corps = `${tete.length ? `<div class="a-tete${premier ? ' grand' : ''}">${premier ? `<div class="a-image">${scene(R.scene, app.nom)}</div>` : ''}<div class="a-dire">${tete.map((b) => section(b)).join('')}</div>${actions.length ? `<div class="a-actions">${actions.map((b) => section(b)).join('')}</div>` : ''}</div>` : ''}${premier && R.acces ? acces(app, e, ecran, visibles, actions) : ''}<div class="a-grille">${dessinerRangees(reste, section)}</div>`;
   return duo ? `<div class="a-duo"><div class="a-gauche">${corps}</div><aside class="a-volet t-dossier">${dossier(app, e)}</aside></div>` : corps;
 }
 // Recherche : on masque les lignes sans redessiner, pour que la personne garde la main sur sa saisie.

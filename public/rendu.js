@@ -1,10 +1,10 @@
 // Dessine une application à partir de son modèle. Le même code sert à l'aperçu du studio et à l'application publiée.
 import { traduire, PAYS } from './langue.js';
 import { dictee, ecoute, dicter, lire } from './voix.js';
-import { graphique } from './graphique.js';
-import { RICHES, composer, enDuo, filtrer, iconeEcran, initiales, motif, rang, ton } from './riche.js';
+import { RICHES, avatar, composer, enDuo, filtrer, iconeEcran, initiales, modeleDe, ton } from './riche.js';
+import { scene } from './scenes.js';
 import { lignesDeValeur, pleines, resultat, totalLignes, verifierLignes } from './calculs.js';
-import { calendrier, gesteLignes, installerSignature, recompter, remettreSignatures, saisieLignes, signer, tableLignes } from './vues.js';
+import { gesteLignes, installerSignature, recompter, remettreSignatures, saisieLignes, signer } from './vues.js';
 import { dessinerRangees, placesDe } from './rangees.js';
 import { champsDe, etatRegles, derouler, memoriser, remplacer, aDesRegles, estOui } from './regles.js';
 const langueDe = (app) => (app.langue === 'en' ? 'en' : 'fr'), tr = (app) => traduire(langueDe(app));
@@ -17,18 +17,18 @@ const assombrir = (h, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(h.slice
 const eclaircir = (h, k) => `#${[1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16); return Math.round(v + (255 - v) * k).toString(16).padStart(2, '0'); }).join('')}`;
 // Modèles visuels : nom et description montrés dans le studio. Les styles sont dans modeles.css.
 export const MODELES = {
-  cockpit: ['Cockpit', 'Tableau de bord : menu sombre, chiffres et graphiques en tuiles, listes filtrables. Pour piloter une activité.'],
-  concierge: ['Concierge', 'Portail de services : grand bandeau illustré, gros boutons, suivi clair. Pour les demandes des salariés.'],
-  flux: ['Flux', 'Dossiers en colonnes par statut, sur fond coloré. Pour suivre le travail d’une équipe.'],
-  cabinet: ['Cabinet', 'Liste à gauche, fiche ouverte à droite, titres élégants. Pour étudier des dossiers un par un.'],
-  galerie: ['Galerie', 'Grandes cartes illustrées et formes rondes. Pour un catalogue, des réservations ou des idées.'],
-  signal: ['Signal', 'Salle de suivi sombre, grands chiffres étroits et courbes. Pour un écran partagé ou un usage prolongé.'],
-  classique: ['Classique', 'Bandeau de couleur et menu simple. Convient à tout.'],
-  pilotage: ['Pilotage', 'Colonne de couleur, chiffres en tuiles, blocs en panneaux. Pour suivre une activité.'],
-  editorial: ['Éditorial', 'Grands titres, colonne centrée, beaucoup d’air. Pour informer et recueillir des demandes.'],
-  nuit: ['Nuit', 'Fond sombre et menu flottant. Pour un usage prolongé ou en salle peu éclairée.'],
-  guichet: ['Guichet', 'Très grandes touches. Pour une tablette, un atelier ou un accueil.'],
-  registre: ['Registre', 'Compact, onglets en haut, formulaire à côté des listes. Pour saisir beaucoup.'],
+  cockpit: ['Cockpit', 'Outil de pilotage : menu profond, grande feuille claire, chiffres et listes serrés. Pour suivre une activité au quotidien.'],
+  concierge: ['Concierge', 'Portail de services : paysage en ouverture, accès en grandes cartes. Pour les demandes des salariés.'],
+  flux: ['Flux', 'Tableau d’équipe : dossiers en colonnes par statut. Pour faire avancer un travail à plusieurs.'],
+  cabinet: ['Cabinet', 'Liste à gauche, fiche ouverte à droite, titres à empattements. Pour étudier des dossiers un par un.'],
+  galerie: ['Galerie', 'Vitrine : grande image, cartes illustrées, formes rondes. Pour un catalogue, des réservations ou des idées.'],
+  signal: ['Signal', 'Salle de suivi sombre, très grands chiffres étroits. Pour un écran partagé.'],
+  classique: ['Classique', 'Site d’entreprise : bandeau d’architecture, menu en haut, accès directs. Convient à tout.'],
+  pilotage: ['Pilotage', 'Panneau de couleur fixe à gauche, tuiles à droite. Pour présenter une activité et ses résultats.'],
+  editorial: ['Éditorial', 'Magazine : très grands titres, image panoramique, beaucoup d’air. Pour informer et recueillir des demandes.'],
+  nuit: ['Nuit', 'Sombre et profond, menu flottant en bas. Pour un usage prolongé ou en salle peu éclairée.'],
+  guichet: ['Guichet', 'Très grandes touches de couleur. Pour une tablette, un atelier ou un accueil.'],
+  registre: ['Registre', 'Compact : onglets, tableaux quadrillés, petits caractères. Pour saisir et consulter beaucoup.'],
 };
 export function variables(couleur) {
   // Pour le modèle sombre : même teinte, poussée au plus vif avant d'être éclaircie.
@@ -91,68 +91,17 @@ export const proposition = (e, dossier, source) => e.donnees.journal.filter((j) 
 export const avis = (app, j) => (j ? `<div class="a-ia"><p><strong>${esc(j.action)}</strong> ${esc(j.detail)}</p>${app.voix && ecoute() ? `<button type="button" class="a-lien" data-lire="${esc(j.detail)}">${tr(app)`Écouter`}</button>` : ''}</div>` : '');
 
 export const libre = (T) => `<p class="a-libre">${T`Emplacement libre`}</p>`;
-function bloc(b, app, e, regles) {
-  const T = tr(app); if (b.type === 'vide') return libre(T);
-  const t = app.tables.find((x) => x.id === b.table);
-  const titre = b.texte ? `<h2>${esc(b.texte)}</h2>` : '';
-  if ('table' in b && !t) return `${titre}<p class="a-vide">${T`Choisissez une table pour ce bloc.`}</p>`;
-  switch (b.type) {
-    case 'titre': return `<h1>${esc(b.texte)}</h1>`;
-    case 'texte': return `<p class="a-texte">${esc(b.texte)}</p>`;
-    case 'bouton': return `<button class="a-bouton" data-bouton="${esc(b.id)}" data-vers="${esc(b.vers)}">${esc(b.texte)}</button>`;
-    case 'chiffre': {
-      const ls = lignesDe(b, t, e), vs = ls.map((l) => Number(l[b.champ]) || 0), somme = vs.reduce((x, y) => x + y, 0);
-      const n = b.calcul === 'somme' ? somme : b.calcul === 'moyenne' ? (vs.length ? somme / vs.length : 0) : ls.length;
-      return `<div class="a-chiffre"><span>${esc(b.texte)}</span><strong>${nb.format(n)}${b.unite ? ` ${esc(b.unite)}` : ''}</strong></div>`;
-    }
-    case 'graphique': return `${titre}${graphique(b, t, lignesDe(b, t, e), app)}`;
-    case 'formulaire': {
-      return `${titre}<form data-formulaire="${esc(b.id)}"${b.dispo?.length ? ' class="a-dispose"' : ''} novalidate>${champsPoses(b, t, app, e, regles)}<p class="a-erreur" role="alert"></p><button class="a-bouton">${esc(b.action)}</button></form>`;
-    }
-    case 'liste': {
-      const cs = champsDe(b, t), ls = lignesDe(b, t, e);
-      if (!ls.length) return `${titre}<p class="a-vide">${T`Rien pour le moment. Les nouveaux dossiers apparaîtront ici.`}</p>`;
-      const ouvrir = (l) => `data-dossier="${l.id}" data-table="${esc(t.id)}"`;
-      if (b.vue === 'tableau') return `${titre}<div class="a-defile"><table><thead><tr>${cs.map((c) => `<th${c.type === 'nombre' ? ' class="n"' : ''}>${esc(c.nom)}</th>`).join('')}<th>${T`Statut`}</th></tr></thead><tbody>${ls.map((l) => `<tr>${cs.map((c, i) => `<td${c.type === 'nombre' ? ' class="n"' : ''}>${i ? esc(valeur(c, l[c.id])) : `<button class="a-lien" ${ouvrir(l)}>${esc(valeur(c, l[c.id])) || T`Sans titre`}</button>`}</td>`).join('')}<td>${statut(l.statut)}</td></tr>`).join('')}</tbody></table></div>`;
-      if (b.vue === 'calendrier') return calendrier(b, t, ls, app, e, { ton, titre });
-      const [premier, ...reste] = cs.filter((c, i) => !i || !c.signature);
-      const cartes = (x) => `<ul class="a-liste">${x.map((l) => `<li><button ${ouvrir(l)}><span class="a-haut"><strong>${esc(premier && valeur(premier, l[premier.id])) || T`Sans titre`}</strong>${statut(l.statut)}</span>${reste.map((c) => [c, valeur(c, l[c.id])]).filter(([, v]) => v).map(([c, v]) => `<span class="a-detail">${esc(c.nom)} : ${esc(v)}</span>`).join('')}</button></li>`).join('')}</ul>`;
-      if (b.vue !== 'colonnes') return `${titre}${cartes(ls)}`; const etats = [...new Set(ls.map((l) => l.statut))].sort((x, y) => rang(x) - rang(y));
-      return `${titre}<div class="a-colonnes">${etats.map((s) => { const x = ls.filter((l) => l.statut === s); return `<section><h3>${statut(s)}<b>${x.length}</b></h3>${cartes(x)}</section>`; }).join('')}</div>`;
-    }
-    case 'taches': {
-      const ts = mesTaches(e);
-      if (!ts.length) return `${titre}<p class="a-vide">${esc(T`Aucune décision n’attend le profil « ${e.role} ».`)}</p>`;
-      return `${titre}<ul class="a-liste">${ts.map((k) => `<li class="a-tache"><button class="a-lien" data-dossier="${k.dossier_id}" data-table="${esc(k.source)}">${esc(k.titre)}</button>${limite(app, k)}${avis(app, proposition(e, k.dossier_id, k.source))}
-        <div class="a-champ"><label for="com-${k.id}">${T`Commentaire`} <span>(${T`facultatif`})</span></label><input id="com-${k.id}" data-commentaire="${k.id}" value="${esc(e.commentaires?.[k.id])}"></div>
-        <div class="a-choix"><button class="a-bouton" data-decision="approuvee" data-tache="${k.id}">${T`Accepter`}</button><button class="a-bouton second" data-decision="refusee" data-tache="${k.id}">${T`Refuser`}</button></div></li>`).join('')}</ul>`;
-    }
-    default: return '';
-  }
-}
-
 export const imageSignee = (c, l, e) => `<img class="a-signee" src="${esc(e.fichiers + String(l[c.id]).split('/')[0])}" alt="${esc(c.nom)}">`;
-function dossier(app, e) {
-  const T = tr(app);
-  const t = app.tables.find((x) => x.id === e.dossier.table), l = (e.donnees.tables[t?.id] || []).find((x) => x.id === e.dossier.id);
-  if (!l) return `<button class="a-lien" data-fermer>${T`Retour`}</button><p class="a-vide">${T`Ce dossier n’existe plus.`}</p>`;
-  const suivi = e.donnees.journal.filter((j) => j.dossier_id === l.id && j.source === t.id).sort((a, b) => a.id - b.id);
-  return `<button class="a-lien" data-fermer>${T`Retour`}</button><h1>${esc(valeur(t.champs[0], l[t.champs[0].id])) || T`Dossier`}</h1><p>${statut(l.statut)}</p>
-    <dl>${t.champs.slice(1).map((c) => [c, valeur(c, l[c.id])]).filter(([, v]) => v).map(([c, v]) => `<div><dt>${esc(c.nom)}</dt><dd>${c.type === 'lignes' ? tableLignes(c, l[c.id], T) : c.signature && e.fichiers ? imageSignee(c, l, e) : c.type === 'fichier' && e.fichiers ? `<a href="${esc(e.fichiers + String(l[c.id]).split('/')[0])}" target="_blank" rel="noopener">${esc(v)}</a>` : esc(v)}</dd></div>`).join('')}</dl>${avis(app, proposition(e, l.id, t.id))}
-    <h2>${T`Suivi`}</h2><ol class="a-suivi"><li><strong>${esc(T`Envoyé par ${qui(e, l.auteur)}`)}</strong><span>${moment(l.createdAt)}</span></li>${suivi.map((j) => `<li><strong>${esc(j.action)}</strong><span>${esc(qui(e, j.acteur))}, ${moment(j.createdAt)}</span>${j.detail ? `<q>${esc(j.detail)}</q>` : ''}</li>`).join('')}</ol>`;
-}
-
 // « e » : role, ecran, donnees, saisies, commentaires, dossier, message. « edition » rend les blocs sélectionnables.
 export function dessiner(app, e, edition) {
   const T = tr(app); parler(app);
   const visibles = edition ? app.ecrans : ecransVisibles(app, e.role);
   const ecran = visibles.find((x) => x.id === e.ecran) || visibles[0];
   const regles = etatRegles(app, ecran, e), v = e.fenetre, n = mesTaches(e).length, aTaches = (x) => x.blocs.some((b) => b.type === 'taches');
-  const riche = RICHES[app.modele], corps = riche && ecran ? composer(app, e, ecran, regles, edition).replaceAll('\u202f', '\u00a0') : e.dossier ? `<section class="a-bloc t-dossier">${dossier(app, e)}</section>` : !ecran ? `<p class="a-vide">${T`Aucun écran n’est ouvert à ce profil.`}</p>`
-    : dessinerRangees(ecran.blocs, (b, place = '') => `<section class="a-bloc t-${b.type}"${place}${edition ? ` data-bloc="${esc(b.id)}"${edition.bloc === b.id ? ' data-choisi' : ''}` : ''} data-el="${esc(b.id)}"${regles.caches.has(b.id) ? ' hidden' : ''}>${bloc(b, app, e, regles)}</section>`) || `<p class="a-vide">${T`Cet écran est vide.`}</p>`;
-  return `<div class="a${riche ? ' riche' : ''} m-${MODELES[app.modele] ? app.modele : 'classique'}" style="${variables(app.couleur)}"><header${v ? ' inert' : ''}><span class="a-nom">${riche ? `<i class="a-marque" aria-hidden="true">${esc(initiales(app.nom))}</i><b>${esc(app.nom)}</b>` : esc(app.nom)}</span>${e.compte && app.roles.length < 2 ? '' : `<label class="a-role"><span>${T`Profil`}</span><select data-role>${app.roles.map((r) => `<option${r === e.role ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>`}${e.compte ? `<details class="a-compte"><summary>${esc(e.compte.nom)}</summary><div><button data-compte="motdepasse">${T`Changer mon mot de passe`}</button><button data-compte="sortir">${T`Se déconnecter`}</button></div></details>` : ''}</header>
+  const nom = modeleDe(app), corps = ecran ? composer(app, e, ecran, regles, edition, visibles).replaceAll('\u202f', '\u00a0') : `<p class="a-vide">${T`Aucun écran n’est ouvert à ce profil.`}</p>`;
+  return `<div class="a riche m-${nom}" style="${variables(app.couleur)}"><header${v ? ' inert' : ''}><span class="a-nom"><i class="a-marque" aria-hidden="true">${esc(initiales(app.nom))}</i><b>${esc(app.nom)}</b></span><div class="a-soi">${e.compte && app.roles.length < 2 ? '' : `<label class="a-role">${avatar(e.role)}<span>${T`Profil`}</span><select data-role>${app.roles.map((r) => `<option${r === e.role ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>`}${e.compte ? `<details class="a-compte"><summary>${avatar(e.compte.nom)}<span>${esc(e.compte.nom)}</span></summary><div><button data-compte="motdepasse">${T`Changer mon mot de passe`}</button><button data-compte="sortir">${T`Se déconnecter`}</button></div></details>` : ''}</div></header>
     <main tabindex="-1"${v ? ' inert' : ''}>${e.message ? `<p class="a-message" role="status">${esc(e.message)}</p>` : ''}${corps}</main>
-    <nav aria-label="${T`Écrans`}"${v ? ' inert' : ''}>${visibles.map((x, i) => `<button data-vers="${esc(x.id)}"${x === ecran && (riche || !e.dossier) ? ' aria-current="page"' : ''}>${riche ? `${iconeEcran(x, i)}<span>${esc(x.nom)}</span>` : esc(x.nom)}${aTaches(x) && n ? `<span class="a-pastille">${n}</span>` : ''}</button>`).join('')}</nav>${v ? `<div class="a-voile"><div class="a-fenetre" role="alertdialog" aria-modal="true" aria-labelledby="a-fenetre-texte"><p id="a-fenetre-texte">${esc(v.texte)}</p><div class="a-choix"><button class="a-bouton" data-fenetre="oui">${v.confirmer ? T`Continuer` : T`J’ai compris`}</button>${v.confirmer ? `<button class="a-bouton second" data-fenetre="non">${T`Annuler`}</button>` : ''}</div></div></div>` : ''}</div>`;
+    <nav aria-label="${T`Écrans`}"${v ? ' inert' : ''}>${visibles.map((x, i) => `<button data-vers="${esc(x.id)}"${x === ecran ? ' aria-current="page"' : ''}>${iconeEcran(x, i)}<span>${esc(x.nom)}</span>${aTaches(x) && n ? `<span class="a-pastille">${n}</span>` : ''}</button>`).join('')}</nav>${v ? `<div class="a-voile"><div class="a-fenetre" role="alertdialog" aria-modal="true" aria-labelledby="a-fenetre-texte"><p id="a-fenetre-texte">${esc(v.texte)}</p><div class="a-choix"><button class="a-bouton" data-fenetre="oui">${v.confirmer ? T`Continuer` : T`J’ai compris`}</button>${v.confirmer ? `<button class="a-bouton second" data-fenetre="non">${T`Annuler`}</button>` : ''}</div></div></div>` : ''}</div>`;
 }
 const ecranDe = (app, e, edition) => { const l = edition ? app.ecrans : ecransVisibles(app, e.role); return l.find((x) => x.id === e.ecran) || l[0]; };
 // Applique l'état des règles sans redessiner : la personne garde sa place dans le champ qu'elle remplit.
@@ -169,7 +118,7 @@ export function dessinerConnexion(app, { provisoire, change, ferme, message, rec
   const corps = ferme ? `<p class="a-texte">${esc(message)}</p><button type="button" class="a-bouton" data-compte="sortir">${T`Se déconnecter`}</button>`
     : provisoire ? `<h2>${change ? T`Changer mon mot de passe` : T`Choisissez votre mot de passe`}</h2>${change ? '' : `<p class="a-texte">${T`Celui que vous avez reçu ne sert qu’une fois.`}</p>`}${recu ? '' : champ('actuel', change ? T`Mot de passe actuel` : T`Mot de passe reçu`, 'password', 'current-password')}${champ('nouveau', T`Nouveau mot de passe`, 'password', 'new-password', T`Au moins 10 caractères.`)}${champ('encore', T`Le même, une seconde fois`, 'password', 'new-password')}<p class="a-erreur" role="alert"></p><button class="a-bouton">${T`Enregistrer le mot de passe`}</button>${change ? `<button type="button" class="a-lien" data-compte="revenir">${T`Annuler`}</button>` : ''}`
       : `<h2>${T`Se connecter`}</h2>${champ('identifiant', T`Identifiant`, 'text', 'username')}${champ('motDePasse', T`Mot de passe`, 'password', 'current-password')}<p class="a-erreur" role="alert">${esc(message)}</p><button class="a-bouton">${T`Se connecter`}</button>`;
-  return `<div class="a a-entree${RICHES[app.modele] ? ' riche' : ''} m-${MODELES[app.modele] ? app.modele : 'classique'}" style="${variables(app.couleur)}"><header>${RICHES[app.modele] ? `${motif(RICHES[app.modele].motif, app.nom, 6, 8)}<i class="a-marque" aria-hidden="true">${esc(initiales(app.nom))}</i>` : ''}<h1>${esc(app.nom)}</h1>${app.description ? `<p>${esc(app.description)}</p>` : ''}</header><main><form data-entree novalidate>${corps}</form></main></div>`;
+  return `<div class="a a-entree riche m-${modeleDe(app)}" style="${variables(app.couleur)}"><header><div class="a-image">${scene(RICHES[modeleDe(app)].scene, app.nom)}</div><i class="a-marque" aria-hidden="true">${esc(initiales(app.nom))}</i><h1>${esc(app.nom)}</h1>${app.description ? `<p>${esc(app.description)}</p>` : ''}</header><main><form data-entree novalidate>${corps}</form></main></div>`;
 }
 // Quand le menu défile, l'écran ouvert reste visible.
 export function montrerOnglet(racine) { const n = racine.querySelector('.a > nav'), b = n?.querySelector('[aria-current]'); if (b) n.scrollLeft = b.offsetLeft - n.offsetLeft - (n.clientWidth - b.offsetWidth) / 2; }

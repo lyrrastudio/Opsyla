@@ -73,9 +73,9 @@ Chaque table s'ouvre comme un tableur : tri, filtres, recherche, saisie directe,
 
 ### Choisir une apparence
 
-Douze modèles visuels, dont six avec leur propre mise en page sur ordinateur et sur téléphone. Une seule couleur donne toutes les teintes.
+Douze modèles visuels, chacun avec sa typographie, sa navigation et sa mise en page, sur ordinateur et sur téléphone. Une seule couleur donne toutes les teintes.
 
-![La page Apparence et ses modèles visuels](docs/images/reglages-apparence.webp)
+![Les douze modèles visuels sur la même application](docs/images/modeles.webp)
 
 ### Donner un rôle à chaque personne
 

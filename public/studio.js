@@ -1,6 +1,5 @@
 // Éditeur : écrans à gauche, aperçu vivant et schéma au centre, réglages à droite.
 import { esc, dessiner, brancher, montrerOnglet, lireFichier, MODELES } from './rendu.js';
-import { RICHES } from './riche.js';
 import { donneesExemple } from './exemple.js';
 import { simulateur, donneesVides } from './simulateur.js';
 import { T, LANGUE, $, api, dire, racine, dialogue, changerLangue, menuLangue, session, MODES, nombre, euros, tokens, prix, NOMS_IA, modeleDe } from './commun.js';
@@ -184,7 +183,7 @@ racine.addEventListener('click', (ev) => {
   if (b.dataset.a === 'publier') publier();
 });
 // Chaque vignette est l'application elle-même, dessinée avec le modèle et remplie d'exemples.
-const rayonsModeles = (modele, actuel, e) => [[T`Modèles élaborés`, (k) => RICHES[k]], [T`Modèles simples`, (k) => !RICHES[k]]].map(([groupe, est], rang) => `<h3>${groupe}</h3><div class="modeles ${modele.format}${rang ? '' : ' grands'}">${Object.entries(MODELES).filter(([k]) => est(k)).map(([k, [nom, texte]]) => `<div class="modele"><div class="mini" inert aria-hidden="true"><div>${dessiner({ ...modele, modele: k }, e)}</div></div><button data-modele="${k}" aria-pressed="${k === actuel}">${T(nom)}</button><p>${T(texte)}</p></div>`).join('')}</div>`).join('');
+const rayonsModeles = (modele, actuel, e) => `<div class="modeles grands ${modele.format}">${Object.entries(MODELES).map(([k, [nom, texte]]) => `<div class="modele"><div class="mini" inert aria-hidden="true"><div>${dessiner({ ...modele, modele: k }, e)}</div></div><button data-modele="${k}" aria-pressed="${k === actuel}">${T(nom)}</button><p>${T(texte)}</p></div>`).join('')}</div>`;
 function galerie(modele, actuel, choisir, libre) {
   const e = { role: modele.roles[0], ecran: modele.ecrans[0].id, donnees: donneesExemple(modele) };
   const d = dialogue(`<h2>${T`Choisir un modèle visuel`}</h2><p>${libre ? T`Vous pourrez en changer à tout moment.` : T`Vos écrans, vos données et vos processus ne changent pas. Publiez ensuite pour l’appliquer à l’application publiée.`}</p>
@@ -316,7 +315,7 @@ function ranger() {
 installerPlan({ ranger, bouger: bougerCarte });
 // Les places des champs d'un formulaire. Au premier geste, on part de ce que le modèle montre, pour que rien d'autre ne bouge.
 function placer(b, fn) {
-  const cs = champsDe(b, table(b.table)), deux = RICHES[app().modele] && app().format !== 'mobile' && $(`.cadre [data-bloc="${CSS.escape(b.id)}"]`)?.classList.contains('l12');
+  const cs = champsDe(b, table(b.table)), deux = app().format !== 'mobile' && $(`.cadre [data-bloc="${CSS.escape(b.id)}"]`)?.classList.contains('l12');
   const l = b.dispo?.length ? placesDe(b, cs) : enColonnes(cs, deux ? 2 : 1); fn(l); b.dispo = l;
 }
 installerGlisser({

@@ -325,7 +325,7 @@ const routes = {
 const table = Object.entries(routes).map(([k, fn]) => { const [m, c] = k.split(' '); return { m, fn, re: new RegExp(`^${c.replace(/:(\w+)/g, '(?<$1>[^/]+)')}$`) }; });
 
 /* ---------- HTTP ---------- */
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
 const LOCALES = [`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`], ORIGINES = new Set([...LOCALES, PUBLIQUE]), HOTES = new Set([...ORIGINES].map((o) => new URL(o).host));
 const corps = (req, max) => new Promise((ok, non) => {
   let t = ''; req.setEncoding('utf8');
@@ -365,9 +365,9 @@ const service = http.createServer((req, res) => avecLangue(langueDe(req), async 
       const c = path.join(FICHIERS, doc[1], doc[2]); if (!fs.existsSync(c)) throw new Erreur(404, T`Ce document n’existe plus.`);
       res.writeHead(200, { 'content-type': SIGNATURES.find((s) => s[1] === doc[3])[0], 'content-disposition': 'inline', 'cache-control': 'private, no-store' }); return res.end(fs.readFileSync(c));
     }
-    const f = u.pathname === '/' ? 'studio.html' : /^\/app\/[a-z0-9_]+\/?$/.test(u.pathname) ? 'app.html' : path.basename(u.pathname);
+    const f = u.pathname === '/' ? 'studio.html' : /^\/app\/[a-z0-9_]+\/?$/.test(u.pathname) ? 'app.html' : /^\/polices\/[A-Za-z-]+\.(ttf|woff2)$/.test(u.pathname) ? u.pathname.slice(1) : path.basename(u.pathname);
     const c = path.join(PUBLIC, f); if (!MIME[path.extname(c)] || !fs.existsSync(c)) throw new Erreur(404, T`Page introuvable.`);
-    res.writeHead(200, { 'content-type': MIME[path.extname(c)], 'cache-control': 'no-cache' }); res.end(fs.readFileSync(c));
+    res.writeHead(200, { 'content-type': MIME[path.extname(c)], 'cache-control': f.startsWith('polices/') ? 'public, max-age=2592000' : 'no-cache' }); res.end(fs.readFileSync(c));
   } catch (e) { if (!(e instanceof Erreur)) console.error(e); if (!res.headersSent) json(e instanceof Erreur ? e.code : 500, { erreur: e instanceof Erreur ? e.message : T`Erreur interne du studio.`, ...(e instanceof Erreur ? e.plus : {}) }); }
 }));
 service.listen(PORT, ECOUTE, () => console.log(`Opsyla : ${PUBLIQUE}`));

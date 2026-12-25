@@ -177,20 +177,28 @@ La couleur donne toutes les teintes. Changer de modèle ne touche ni aux écrans
 
 ![La page Apparence](images/reglages-apparence.webp)
 
-| Modèle élaboré | Pour |
+![Les douze modèles sur la même application](images/modeles.webp)
+
+| Modèle | Pour |
 | --- | --- |
-| Cockpit | Piloter une activité : menu sombre, chiffres et graphiques en tuiles |
-| Concierge | Les demandes des salariés : grand bandeau illustré, gros boutons |
-| Flux | Suivre le travail d'une équipe : dossiers en colonnes par statut |
+| Cockpit | Suivre une activité au quotidien : menu profond, grande feuille claire, chiffres et listes serrés |
+| Concierge | Les demandes des salariés : paysage en ouverture, accès en grandes cartes |
+| Flux | Faire avancer un travail à plusieurs : dossiers en colonnes par statut |
 | Cabinet | Étudier des dossiers un par un : liste à gauche, fiche à droite |
-| Galerie | Un catalogue, des réservations, des idées : grandes cartes illustrées |
-| Signal | Un écran partagé : salle de suivi sombre, grands chiffres |
+| Galerie | Un catalogue, des réservations, des idées : grande image et cartes illustrées |
+| Signal | Un écran partagé : salle de suivi sombre, très grands chiffres |
+| Classique | Tous les usages : site d'entreprise, bandeau d'architecture, menu en haut |
+| Pilotage | Présenter une activité et ses résultats : panneau de couleur fixe, tuiles à droite |
+| Éditorial | Informer et recueillir des demandes : très grands titres, image panoramique |
+| Nuit | Un usage prolongé ou une salle peu éclairée : fond sombre, menu flottant |
+| Guichet | Une tablette, un atelier, un accueil : très grandes touches de couleur |
+| Registre | Saisir et consulter beaucoup : onglets, tableaux quadrillés, petits caractères |
 
-Ces six modèles ajoutent les filtres par statut, la recherche au-delà de cinq dossiers, le tri des tableaux, l'évolution des chiffres, une fiche avec son suivi et une page de connexion illustrée.
+Tous les modèles ont une version pour ordinateur et une pour téléphone, les filtres par statut, la recherche au-delà de cinq dossiers, le tri des tableaux, l'évolution des chiffres, une fiche avec son suivi et une page de connexion illustrée.
 
-Six modèles simples changent seulement l'habillage : Classique, Pilotage, Éditorial, Nuit, Guichet et Registre.
+Le premier écran sert d'accueil. Son titre, son texte et ses boutons forment le bandeau. Concierge, Classique, Éditorial et Guichet y ajoutent un accès aux autres écrans que la personne peut ouvrir. Un écran déjà ouvert par un bouton du bandeau n'y est pas répété, et le premier texte de chaque écran sert de description.
 
-Les polices sont celles de l'appareil : l'aspect des titres varie un peu d'un système à l'autre.
+Les images sont dessinées par Opsyla à partir du nom et de la couleur de l'application. Les polices sont fournies avec le studio : l'aspect est le même partout, sans appel à un site extérieur.
 
 ### Langues
 

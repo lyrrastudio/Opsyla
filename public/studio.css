@@ -99,7 +99,7 @@ button { cursor: pointer; }
 .cadre { position: absolute; left: 50%; top: 50%; transform-origin: 0 0; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px rgb(45 34 99 / .1), 0 1.2rem 3rem rgb(45 34 99 / .16); }
 .cadre.mobile { width: 375px; height: 700px; border-radius: 34px; }
 .cadre.web { width: 1080px; height: 660px; border-radius: 18px; }
-.scene .a-bloc { cursor: default; border-radius: 4px; }
+.scene .a-bloc { cursor: default; }
 .scene [data-bloc]:hover { outline: 2px dashed light-dark(#b3a6f2, #7768cf); outline-offset: 5px; }
 .scene [data-choisi], .scene [data-choisi]:hover { outline: 2px solid var(--action); outline-offset: 5px; }
 .cadre { top: calc(50% - 24px); }

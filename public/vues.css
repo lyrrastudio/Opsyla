@@ -38,16 +38,15 @@
 .a-signe { display: flex; align-items: center; gap: .8rem; max-width: 34rem; margin-top: .45rem; } .a-champ .a-signe input { flex: 1; min-width: 0; min-height: 2.5rem; }
 .a-signee { display: block; width: 100%; max-width: 20rem; height: auto; border: 1px solid var(--trait); border-radius: var(--r); background: #fff; }
 
-.a:not(.m-flux) .a-colonnes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 1fr); gap: .75rem; padding-bottom: .5rem; overflow-x: auto; scroll-snap-type: x proximity; }
-.a:not(.m-flux) .a-colonnes > section { scroll-snap-align: start; align-self: start; min-width: 0; padding: .75rem; border-radius: var(--rc, var(--r)); background: color-mix(in srgb, var(--texte) 6%, transparent); }
-.a:not(.m-flux) .a-colonnes h3 { display: flex; justify-content: space-between; align-items: center; margin: 0 .1rem .65rem; font-size: .9375rem; }
+.a .a-colonnes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 1fr); gap: .75rem; padding-bottom: .5rem; overflow-x: auto; scroll-snap-type: x proximity; }
+.a .a-colonnes > section { scroll-snap-align: start; align-self: start; min-width: 0; padding: .75rem; border-radius: var(--rc, var(--r)); background: color-mix(in srgb, var(--texte) 6%, transparent); }
+.a .a-colonnes h3 { display: flex; justify-content: space-between; align-items: center; margin: 0 .1rem .65rem; font-size: .9375rem; }
 .a-colonnes h3 b { font-variant-numeric: tabular-nums; }
-.a-colonnes .a-liste { display: grid; gap: .5rem; } .a .a-colonnes .a-liste > li { border: 0; border-radius: var(--r); background: var(--fond); } .a .a-colonnes .a-liste > li > button { padding: .7rem .8rem; } .a-colonnes .a-liste .a-statut { display: none; }
-.riche:not(.m-flux) .a-colonnes .a-cartes { display: grid; gap: .5rem; }
-.riche:not(.m-flux) .a-colonnes .a-cartes > li { display: grid; gap: .5rem; padding: .85rem; border-radius: calc(var(--rc, .6rem) * .75); background: var(--carte); box-shadow: 0 0 0 1px var(--trait); }
-.riche:not(.m-flux) .a-colonnes .a-etat { display: none; }
-.riche:not(.m-flux) .a-colonnes dl { display: grid; gap: .1rem; } .riche:not(.m-flux) .a-colonnes dl > div { display: flex; gap: .4rem; min-width: 0; } .riche:not(.m-flux) .a-colonnes dt { flex: none; }
-.riche:not(.m-flux) .a-colonnes .a-fort { display: flex; align-items: baseline; gap: .4rem; }
+.riche .a-colonnes .a-cartes { display: grid; gap: .5rem; }
+.riche .a-colonnes .a-cartes > li { display: grid; gap: .5rem; padding: .85rem; border-radius: calc(var(--rc, .6rem) * .75); background: var(--carte); box-shadow: 0 0 0 1px var(--trait); }
+.riche .a-colonnes .a-etat { display: none; }
+.riche .a-colonnes dl { display: grid; gap: .1rem; } .riche .a-colonnes dl > div { display: flex; gap: .4rem; min-width: 0; } .riche .a-colonnes dt { flex: none; }
+.riche .a-colonnes .a-fort { display: flex; align-items: baseline; gap: .4rem; }
 
 .a-calendrier { container-type: inline-size; }
 .a-mois { display: flex; align-items: center; gap: .4rem; margin-bottom: .7rem; } .a .a-mois h3 { flex: 1; margin: 0; font-size: 1.0625rem; font-weight: 650; } .a .a-mois h3::first-letter { text-transform: uppercase; }
@@ -76,7 +75,6 @@
 /* Une ligne compte douze parts. Sous 30rem, tout s'empile. */
 .a-rangee { display: grid; gap: 1rem; align-items: start; min-width: 0; }
 .a .a-rangee > * { min-width: 0; margin: 0; }
-.a:not(.riche) > main > :is(.a-bloc, .a-rangee) + .a-rangee, .a:not(.riche) > main > .a-rangee + .a-bloc { margin-top: 1.5rem; }
 .riche .a-grille > .a-rangee { gap: var(--ecart); }
 .a-rangee:not(:has(> :is(.t-formulaire, .t-liste, .t-taches))) > :is(.t-chiffre, .t-graphique) { align-self: stretch; }
 /* Dans un formulaire, c'est la largeur du formulaire qui compte, pas celle de l'écran. */
@@ -87,7 +85,6 @@ form .a-rangee:not(:has(> :is([data-type=fichier], [data-type=long], [data-type=
 .a-rangee:not(:has(> :not([hidden], .t-vide:not([data-bloc])))), .t-vide:not([data-bloc]) { display: none; }
 .a form.a-dispose:has(.a-rangee) { max-width: 52rem; } .riche .t-formulaire form.a-dispose { grid-template-columns: minmax(0, 1fr); }
 .a .a-libre { display: grid; place-items: center; min-height: 4.5rem; padding: .5rem; border: 1px dashed currentColor; border-radius: var(--r, 8px); opacity: .7; text-align: center; font-size: .875rem; }
-.m-signal .a-grille > .a-rangee { gap: 1.5rem; }
 .m-signal .a-rangee > :is(.t-liste, .t-formulaire, .t-graphique, .t-chiffre, .t-taches) { padding: 0; background: none; }
 @container (min-width: 30rem) {
   .a-rangee { grid-template-columns: repeat(12, minmax(0, 1fr)); }
