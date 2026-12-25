@@ -37,6 +37,7 @@ module.exports = function travaux({ fichier, Erreur, lire, ecrire, creer, vue, c
     if (actifs.filter((t) => t.qui === qui).length >= ENSEMBLE) throw new Erreur(429, T`L’IA travaille déjà sur ${ENSEMBLE} demandes. Attendez que l’une soit terminée.`);
   }
   return {
+    occupes: () => liste.some((t) => t.etat === 'en_cours'),
     cible: (qui, id) => { const t = trouver(id, qui); return t.genre === 'modifier' ? t.app : null; },
     groupe: (qui, id) => trouver(id, qui).dans?.groupe || null,
     lister: (qui) => liste.filter((t) => t.qui === qui && !t.vu).map(montrer),

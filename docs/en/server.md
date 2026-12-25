@@ -90,7 +90,7 @@ git pull
 docker compose -f compose.serveur.yml up -d --build
 ```
 
-**Backing up**: the `donnees` volume contains the applications, their versions, the accounts, the documents and the access to n8n. Keep the copy in a protected place. The cases people enter are in n8n and are backed up with it.
+**Backing up**: the studio makes a copy every night and keeps it for 30 days, in `donnees/sauvegardes/`. The "Backups" page lets you go back to one; see [Backing up](installation.md#backing-up). These copies are in the same volume as everything else: also copy the `donnees` volume to another machine, in a protected place, because it contains the access to n8n. The cases people enter are in n8n and are backed up with it.
 
 ## Limits
 

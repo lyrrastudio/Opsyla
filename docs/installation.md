@@ -65,6 +65,7 @@ Ces variables d'environnement sont toutes facultatives.
 | `N8N_URL` | Adresse de n8n proposée au premier démarrage | |
 | `STUDIO_MODELE` | Modèle demandé à Claude Code pour concevoir | |
 | `DOSSIER_DONNEES` | Emplacement des données | `donnees/` |
+| `DOSSIER_SAUVEGARDES` | Emplacement des sauvegardes, de préférence sur un autre disque | `donnees/sauvegardes/` |
 | `HOTE_VU_DE_N8N` | Nom de cet ordinateur vu depuis n8n, utile pour une IA locale quand n8n tourne dans Docker | `host.docker.internal` |
 | `CLAUDE_BIN` | Chemin de Claude Code | |
 
@@ -80,4 +81,11 @@ Redémarrez ensuite le studio. Vos applications sont dans `donnees/`, que la mis
 
 ## Sauvegarder
 
-Copiez le dossier `donnees/`. Il contient les applications, leurs versions, les comptes des utilisateurs, les documents envoyés et l'accès à n8n : gardez cette copie dans un endroit protégé et ne la publiez jamais. Les dossiers saisis sont dans n8n et se sauvegardent avec lui.
+Le studio copie ses données chaque nuit à 2 h, ou dès que possible si l'ordinateur était éteint ou en veille. Il garde ces copies 30 jours. Elles contiennent les applications, leurs versions, les comptes des utilisateurs et les documents envoyés.
+
+La page « Sauvegardes », dans le menu de votre compte, montre les copies, en fait une à la demande et permet de revenir à l'une d'elles. Elle est réservée au propriétaire et aux administrateurs de n8n. Avant de revenir en arrière, le studio sauvegarde l'état actuel. Le lien avec n8n, l'IA et l'envoi des e-mails gardent leurs réglages du moment. Republiez ensuite vos applications.
+
+Deux précautions restent à prendre :
+
+- **Garder une copie ailleurs.** Par défaut, les sauvegardes sont sur le même disque que le studio. Choisissez un autre disque avec `DOSSIER_SAUVEGARDES`, ou copiez ce dossier ailleurs. Il contient aussi l'accès à n8n : protégez-le et ne le publiez jamais.
+- **Sauvegarder n8n.** Les dossiers saisis dans les applications sont dans n8n, pas dans ces copies.

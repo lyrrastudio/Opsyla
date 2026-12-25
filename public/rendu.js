@@ -219,8 +219,13 @@ export function brancher(racine, etat, redessiner, agir) {
       // Record beside the list: the list does not move.
       const cote = enDuo(app, e, ecranDe(app, e, agir.edition)) && racine.querySelector('.a').clientWidth >= 720; redessiner(!cote); if (cote) racine.querySelector('.a-volet [data-fermer]')?.focus({ preventScroll: true });
     }
+    else if ('suite' in d) {
+      // The keyboard goes on from the first row that has just appeared.
+      const avant = new Set([...b.closest('.a-bloc').querySelectorAll('[data-ligne] [data-dossier]')].map((x) => x.dataset.dossier)); ((e.vues ||= {})[d.suite] ||= {}).montres = Number(d.montres); redessiner();
+      [...(racine.querySelector(`[data-recherche="${CSS.escape(d.suite)}"]`)?.closest('.a-bloc').querySelectorAll('[data-ligne] [data-dossier]') || [])].find((x) => !avant.has(x.dataset.dossier))?.focus({ preventScroll: true });
+    }
     else if ('filtre' in d || 'tri' in d) {
-      const id = d.filtre ?? d.tri, v = ((e.vues ||= {})[id] ||= {});
+      const id = d.filtre ?? d.tri, v = ((e.vues ||= {})[id] ||= {}); delete v.montres;
       if ('filtre' in d) v.statut = d.valeur; else if (v.tri !== d.colonne) Object.assign(v, { tri: d.colonne, sens: 'haut' }); else if (v.sens === 'haut') v.sens = 'bas'; else v.tri = '';
       const place = 'filtre' in d ? `[data-filtre="${CSS.escape(id)}"][data-valeur="${CSS.escape(d.valeur)}"]` : `[data-tri="${CSS.escape(id)}"][data-colonne="${CSS.escape(d.colonne)}"]`; redessiner(); racine.querySelector(place)?.focus({ preventScroll: true });
     }
@@ -234,10 +239,15 @@ export function brancher(racine, etat, redessiner, agir) {
     }
   });
   racine.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && etat().e?.fenetre) { ev.stopPropagation(); const f = etat().e.fenetre; f.fermer(!f.confirmer); } });
+  let attente;
   racine.addEventListener('input', (ev) => {
     const { e } = etat(), el = ev.target, f = el.closest('[data-formulaire]'); if (el.type === 'file' || el.dataset.signe) return;
     if (el.dataset.saisie) { const x = trouver(el.dataset.saisie); if (x) { x.saisies[x.c.id] = gesteLignes(el, 'input', x.saisies[x.c.id]); suivre(); } return; }
-    if (el.dataset.recherche) { ((e.vues ||= {})[el.dataset.recherche] ||= {}).cherche = el.value; filtrer(el.closest('.a-bloc'), el.value); return; }
+    if (el.dataset.recherche) { ((e.vues ||= {})[el.dataset.recherche] ||= {}).cherche = el.value;
+      if (!('longue' in el.dataset)) { filtrer(el.closest('.a-bloc'), el.value); return; }
+      // Long list: the rows found may not be drawn yet. It is drawn again once the person stops typing, without taking the field away from them.
+      delete e.vues[el.dataset.recherche].montres; clearTimeout(attente); attente = setTimeout(() => { const la = document.activeElement?.id === el.id, [x, y] = la ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : []; redessiner(); const n = la && document.getElementById(el.id); if (n) { n.focus({ preventScroll: true }); n.setSelectionRange(x, y); } }, 180); return;
+    }
     if (f) { const s = ((e.saisies ||= {})[f.dataset.formulaire] ||= {}); s[el.name] = el.type === 'checkbox' ? el.checked : el.value; suivre(); }
     else if (el.dataset.commentaire) (e.commentaires ||= {})[el.dataset.commentaire] = el.value;
   });

@@ -65,6 +65,7 @@ These environment variables are all optional.
 | `N8N_URL` | n8n address suggested on first start | |
 | `STUDIO_MODELE` | Model Claude Code should use for design | |
 | `DOSSIER_DONNEES` | Location of the data | `donnees/` |
+| `DOSSIER_SAUVEGARDES` | Location of the backups, preferably on another disk | `donnees/sauvegardes/` |
 | `HOTE_VU_DE_N8N` | Name of this computer as seen from n8n, useful for a local AI when n8n runs in Docker | `host.docker.internal` |
 | `CLAUDE_BIN` | Path to Claude Code | |
 
@@ -80,4 +81,11 @@ Then restart the studio. Your applications are in `donnees/`, which the update d
 
 ## Backing up
 
-Copy the `donnees/` folder. It contains the applications, their versions, the user accounts, the uploaded documents and the access to n8n: keep this copy in a protected place and never publish it. The cases people enter are in n8n and are backed up with it.
+The studio copies its data every night at 2 a.m., or as soon as possible if the computer was off or asleep. It keeps these copies for 30 days. They contain the applications, their versions, the user accounts and the uploaded documents.
+
+The "Backups" page, in your account menu, shows the copies, makes one on demand and lets you go back to one of them. Only the owner and administrators of n8n can open it. Before going back, the studio backs up the current state. The link with n8n, the AI and email sending keep their current settings. Then publish your applications again.
+
+Two precautions are left to you:
+
+- **Keep a copy elsewhere.** By default, backups are on the same disk as the studio. Choose another disk with `DOSSIER_SAUVEGARDES`, or copy this folder elsewhere. It also contains the access to n8n: protect it and never publish it.
+- **Back up n8n.** The cases people enter in the applications are in n8n, not in these copies.

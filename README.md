@@ -156,6 +156,7 @@ Le rapport compare le temps passé avec et sans l'application, d'après les doss
 
 - Sans réglage, le studio n'est joignable que depuis l'ordinateur où il tourne. Pour une équipe, suivez l'[installation sur un serveur](docs/serveur.md).
 - La connexion à n8n par SSO n'est pas prise en charge.
+- Le studio sauvegarde ses données chaque nuit et garde les copies 30 jours. Les dossiers saisis sont dans n8n, à [sauvegarder aussi](docs/installation.md#sauvegarder).
 - Rien n'est effacé dans n8n : un processus retiré est dépublié, une table reste.
 
 La liste complète est dans [Fonctionnement et code](docs/architecture.md#limites).

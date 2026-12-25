@@ -1,0 +1,11 @@
+{
+  "name": "opsyla",
+  "private": true,
+  "description": "A studio to create applications whose processes run in n8n",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "start": "node serveur/server.js",
+    "test": "node serveur/traductions.js && node essais/lancer.mjs"
+  }
+}

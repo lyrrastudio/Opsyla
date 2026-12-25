@@ -33,6 +33,10 @@ Everything is placed in a "Studio" folder.
 
 The workflows use standard nodes: Webhook, Data Table, If, Wait, Send Email, HTTP Request, Code and Respond to Webhook. A human task puts the workflow on hold; the decision made in the application resumes it.
 
+To show data, the studio asks n8n for one reading and shares it among everyone using the application. It reads n8n again at once after a submission, a decision or a correction, every 5 seconds during the following 3 minutes, then once a minute. A change made directly in n8n therefore appears within a minute at most. These readings are not kept in the n8n execution history, unless they fail.
+
+An application published with an older version of the studio shows "To be published again": it works, and publishing it again gives it the workflows of the current version.
+
 Publishing again updates the same workflows and replaces their nodes. A change made by hand in n8n on these workflows is therefore lost at the next publication.
 
 ## Security
@@ -59,6 +63,7 @@ To report a vulnerability, open an issue asking for a contact, without giving th
 - Uploaded documents stay in `donnees/fichiers/`, and n8n keeps a copy in the execution history when an agent reads them.
 - Dictation is done by the browser, which may send the sound to its vendor.
 - n8n limits the number of requests: several publications in a row may require a few minutes of waiting.
+- A long list is shown 50 rows at a time. Search and filters cover every row.
 - Removing a process unpublishes it in n8n, without erasing it. Tables are never erased.
 - An application has only one language at a time.
 
@@ -87,6 +92,8 @@ The server is written in JavaScript for Node.js, without dependencies. The inter
 | `serveur/versions.js`, `serveur/depot.js`, `serveur/fusion.js` | Branches, git commands, comparison and merging |
 | `serveur/ia.js`, `serveur/fournisseurs.js`, `serveur/ia-reglages.js`, `serveur/agent.js`, `serveur/claude-code.js` | Requests to the AI, providers, settings, agent code |
 | `serveur/travaux.js`, `serveur/demandes.js` | Background requests to the AI; their history |
+| `serveur/lectures.js` | Shared, spaced-out readings of n8n |
+| `serveur/sauvegardes.js`, `public/sauvegardes.js` | Nightly backup and restoration |
 | `serveur/grille.js`, `serveur/classeur.js` | Table rows, reading Excel and CSV |
 | `serveur/importer/` | Reading exports, one file per system |
 | `public/studio.js`, `public/studio.css` | Editor |
@@ -103,6 +110,7 @@ The server is written in JavaScript for Node.js, without dependencies. The inter
 | `public/toile.js`, `public/disposition.js`, `public/simulateur.js` | Diagram, tidying up, trial |
 | `public/en.js`, `public/langue.js` | English texts and translation |
 | `Dockerfile`, `compose.serveur.yml` | Installation on a server |
+| `essais/`, `.github/workflows/essais.yml` | Automatic trials, run on every push to GitHub |
 | `exemples/` | Designs of sample applications |
 | `marque/` | Logo |
 | `donnees/` | Created on startup, never in git: applications, repositories, accounts, documents, access to n8n |
@@ -114,7 +122,8 @@ The server is written in JavaScript for Node.js, without dependencies. The inter
 3. Write comments and commit messages in English.
 4. Write the interface texts in French in the code, between `` T`…` ``, and their English version in `public/en.js`. Check with `node serveur/traductions.js`.
 5. Update both versions of the documentation: `docs/` in French, `docs/en/` in English.
-6. Try your change on an application in test mode. `node serveur/essais.js` runs an end-to-end trial on the published "Signalement d'incidents" (incident reports) application; it asks for an n8n account and adds trial cases.
-7. Open a pull request that says what changes for the person using Opsyla.
+6. Run the trials with `npm test`, or only some of them with `npm test -- grille pages`. They need Node 22.12, git, openssl and Chrome; if Chrome is not found, give its path in the `CHROME` variable. The trials use an empty folder, a simulated n8n and a simulated AI: your data and your n8n are not touched. Add a trial for what you change.
+7. Try your change on an application in test mode. `node serveur/essais.js` runs an end-to-end trial on the published "Signalement d'incidents" (incident reports) application; it asks for an n8n account and adds trial cases.
+8. Open a pull request that says what changes for the person using Opsyla.
 
 Never attach a key, a password, a client export or the content of `donnees/`.

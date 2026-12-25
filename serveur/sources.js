@@ -6,7 +6,7 @@ const fs = require('fs'), crypto = require('crypto');
 const ENVIRONNEMENTS = ['test', 'integration', 'production'];
 
 module.exports = function sources({ fichier, Erreur, lire, fiches, modeDe, groupeDe, voit }) {
-  let liste = []; try { liste = JSON.parse(fs.readFileSync(fichier, 'utf8')).sources; } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  let liste; const relire = () => { liste = []; try { liste = JSON.parse(fs.readFileSync(fichier, 'utf8')).sources; } catch (e) { if (e.code !== 'ENOENT') throw e; } }; relire();
   const garder = () => { fs.writeFileSync(`${fichier}.tmp`, JSON.stringify({ sources: liste }, null, 1), { mode: 0o600 }); fs.renameSync(`${fichier}.tmp`, fichier); };
   const racineDe = (f) => f.racine || f.brouillon.id, brancheDe = (f) => f.branche || f.git?.principale || 'main', propre = (id, t) => `studio_${id}__${t}`;
   const physique = (s, env) => s.tables[env] || `partage_${s.id}__${env}`;
@@ -73,7 +73,7 @@ module.exports = function sources({ fichier, Erreur, lire, fiches, modeDe, group
       return app;
     },
     pourIA: (g) => liste.filter((s) => s.ouverte && g.apps.includes(s.app)).map((s) => ({ partage: s.id, nom: s.nom, application: lire(s.app).brouillon.nom, champs: (s.champs.test || s.champs[s.env]).map((c) => (c.type === 'fiche' ? { ...c, source: mienne(s.app, c.source)?.id || '' } : c)) })),
-    accorder, carte, memes, decalee, suivre, coffreDe, coffres,
+    relire, accorder, carte, memes, decalee, suivre, coffreDe, coffres,
     // What the editor needs: the sources of this application, and those the group offers.
     montrer(id, q) {
       const f = lire(id), racine = racineDe(f), g = groupeDe(racine), toutes = fiches(), siennes = liste.filter((s) => s.app === racine), offertes = g ? liste.filter((s) => ouverte(s.id, racine)) : [];

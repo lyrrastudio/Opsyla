@@ -11,7 +11,7 @@ const demande = (methode, reste) => { const k = `${methode} ${reste}`; return CO
 
 module.exports = function droits({ fichier, Erreur, lire, ecrire }) {
   // Accounts that have already visited the studio: enough to offer a name instead of an address to type.
-  let equipe = {}; try { equipe = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch { /* first use */ }
+  let equipe; const relire = () => { equipe = {}; try { equipe = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch { /* first use */ } }; relire();
   const cle = (email) => String(email || '').trim().toLowerCase();
   const garder = () => { fs.writeFileSync(`${fichier}.tmp`, JSON.stringify(equipe), { mode: 0o600 }); fs.renameSync(`${fichier}.tmp`, fichier); };
   const noter = (c) => { const k = cle(c.email), x = { prenom: c.prenom, gestion: !!c.gestion }; if (JSON.stringify(equipe[k]) !== JSON.stringify(x)) { equipe[k] = x; garder(); } };
@@ -47,5 +47,5 @@ module.exports = function droits({ fichier, Erreur, lire, ecrire }) {
     if (droitDe({ acces: a }, compte) !== 'gerer') throw new Erreur(400, T`Vous perdriez la gestion de cette application. Donnez-vous d’abord ce droit.`);
     f.acces = a; ecrire(f); return montrer(id);
   }
-  return { demande, noter, droitDe, exiger, montrer, regler, neuf: (email) => ({ proprietaire: cle(email), tous: '', membres: {} }) };
+  return { relire, demande, noter, droitDe, exiger, montrer, regler, neuf: (email) => ({ proprietaire: cle(email), tous: '', membres: {} }) };
 };

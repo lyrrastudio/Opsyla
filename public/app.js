@@ -7,7 +7,7 @@ const base = `${location.pathname.replace(/\/$/, '')}/api`, racine = document.ge
 let app = null, arriver = null, langue = navigator.language.startsWith('fr') ? 'fr' : 'en', minuterie;
 const T = (m, ...v) => traduire(app?.langue || langue)(m, ...v);
 const api = appeler(base, T);
-let donneesVues = '', enRetard = false, titrePage = '';
+let donneesVues = '', vu = '', enRetard = false, titrePage = '';
 const vierge = () => ({ role: '', ecran: '', donnees: { tables: {}, taches: [], journal: [] }, message: '', fichiers: `${base.slice(0, -3)}fichier/` });
 let e = vierge();
 const cleRole = `role:${base}`;
@@ -23,9 +23,10 @@ function perdu(err) {
   if (err.studio) { location.href = `/?suite=${encodeURIComponent(location.pathname)}`; return true; }
   return false;
 }
-async function rafraichir() {
-  if (!app) return; let d; try { d = await api('donnees'); } catch (err) { if (perdu(err)) return; throw err; }
-  if (!app) return; const t = JSON.stringify(d); if (t === donneesVues && !enRetard) return;
+async function rafraichir(ouvre) {
+  if (!app) return; let d; try { d = await api(`donnees?vu=${vu}${ouvre ? '&ouvre' : ''}`); } catch (err) { if (perdu(err)) return; throw err; }
+  if (!app) return; if (d.inchange) { if (!enRetard) return; d = e.donnees; } else vu = d.etiquette;
+  const t = d.etiquette;
   const avant = donneesVues && new Set(mesTaches(e).map((k) => k.id)); donneesVues = t; e.donnees = d; enRetard = true;
   // A decision arriving while the application is open is announced, and the number waiting shows on the browser tab.
   if (avant && !e.message && mesTaches(e).some((k) => !avant.has(k.id))) e.message = T`Une nouvelle décision vous attend.`;
@@ -42,7 +43,7 @@ function bandeau(m) {
   const p = document.createElement('p'); p.className = 'bandeau-test';
   p.textContent = [m.mode === 'integration' ? T`Environnement d’intégration.` : T`Environnement de test : vous pouvez changer de profil.`, m.branche ? T`Ses données sont à part.` : '', m.reel ? T`Les e-mails partent vraiment.` : T`Les e-mails ne partent pas.`].filter(Boolean).join(' '); racine.before(p);
 }
-function quitter() { clearInterval(minuterie); app = null; e = vierge(); donneesVues = ''; enRetard = false; document.querySelector('.bandeau-test')?.remove(); }
+function quitter() { clearInterval(minuterie); app = null; e = vierge(); donneesVues = vu = ''; enRetard = false; document.querySelector('.bandeau-test')?.remove(); }
 
 const entree = guichet({ racine, api, ouvrir, fermer: quitter, vitrine: () => app });
 
@@ -58,7 +59,7 @@ async function ouvrir() {
       decider: (tache, decision, commentaire) => tenter(async () => { await api('decider', { tache, decision, commentaire, role: e.role }); e.donnees.taches = e.donnees.taches.filter((t) => t.id !== tache); suivre(); }),
     });
   }
-  redessiner(); await rafraichir().catch((err) => { e.message = err.message; redessiner(); });
+  redessiner(); await rafraichir(true).catch((err) => { e.message = err.message; redessiner(); });
   clearInterval(minuterie); minuterie = setInterval(() => { if (!document.hidden) rafraichir().catch(() => {}); }, 6000);
 }
 ouvrir();

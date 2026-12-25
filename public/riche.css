@@ -229,4 +229,5 @@ body.publiee > div, .cadre, .mini > div { container-type: inline-size; }
   .riche > nav button { display: flex; align-items: center; gap: .6rem; flex: none; min-height: 2.6rem; padding: 0 .85rem; font-size: .9375rem; }
   .riche > nav button > span:first-of-type { max-width: none; } .riche > nav .a-pastille { position: static; }
 }
-
+/* Rest of a long list */
+.a-suite { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1.25rem; color: var(--second); font-variant-numeric: tabular-nums; }

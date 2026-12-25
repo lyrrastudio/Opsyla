@@ -209,6 +209,7 @@ Your data lives in n8n. The `donnees/` folder holds the designs, versions, user 
 - The studio acts in n8n through one shared authorization. Per-person access is enforced by the studio, not by n8n.
 - Signing in to n8n through SSO is not supported.
 - Developed and tested on macOS. The audio clip tool uses the Mac's voices.
+- The studio backs up its data every night and keeps the copies for 30 days. The records people enter are in n8n, to be [backed up too](docs/en/installation.md#backing-up).
 - Nothing is deleted in n8n: a removed process is unpublished, and tables stay.
 
 ## License

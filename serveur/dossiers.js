@@ -4,7 +4,7 @@ const fs = require('fs'), crypto = require('crypto');
 const PROFONDEUR = 8, AU_PLUS = 500, plat = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 module.exports = function dossiers({ fichier, Erreur }) {
-  let etat = { dossiers: [], apps: {} }; try { etat = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  let etat; const relire = () => { etat = { dossiers: [], apps: {} }; try { etat = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; } }; relire();
   const garder = () => { fs.writeFileSync(`${fichier}.tmp`, JSON.stringify(etat, null, 1), { mode: 0o600 }); fs.renameSync(`${fichier}.tmp`, fichier); };
   const trouver = (id) => { const d = etat.dossiers.find((x) => x.id === id); if (!d) throw new Erreur(404, T`Ce dossier n’existe plus.`); return d; };
   const chemin = (id) => { const l = []; for (let d = id && trouver(id); d; d = d.parent && trouver(d.parent)) l.unshift(d.id); return l; };
@@ -15,6 +15,7 @@ module.exports = function dossiers({ fichier, Erreur }) {
   };
   const place = (id) => (id ? trouver(id).id : '');
   return {
+    relire,
     // "voit" says whether an application can be seen: a folder that only holds hidden ones does not show.
     lister(voit) {
       const pleins = new Set(), vus = new Set(); for (const [a, d] of Object.entries(etat.apps)) for (const x of chemin(d)) { pleins.add(x); if (voit(a)) vus.add(x); }

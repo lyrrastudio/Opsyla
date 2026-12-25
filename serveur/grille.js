@@ -17,7 +17,7 @@ module.exports = ({ decalee, Erreur, lire, ecrire, modeDe, ailleurs, webhook, do
   };
   async function montrer(id, q) {
     const { f, mode, prete } = entrer(id, q); if (!prete || decalee(f)) return { publiee: false, decalee: prete, mode, champs: {}, tables: {}, noms: {} };
-    return { publiee: true, mode, champs: Object.fromEntries(f.publie.tables.map((t) => [t.id, Object.fromEntries(t.champs.map((c) => [c.id, c.type]))])), tables: (await donneesDe(f)).tables, noms: noms(f.racine || id) };
+    return { publiee: true, mode, champs: Object.fromEntries(f.publie.tables.map((t) => [t.id, Object.fromEntries(t.champs.map((c) => [c.id, c.type]))])), tables: (await donneesDe(f, 0)).tables, noms: noms(f.racine || id) };
   }
 
   const poses = new Map(); // one installation at a time per application
@@ -41,7 +41,7 @@ module.exports = ({ decalee, Erreur, lire, ecrire, modeDe, ailleurs, webhook, do
   }
 
   // The field's description comes from the draft (choices added just now), but the column must already exist in n8n.
-  async function verifier(f, t, valeurs, lire = async () => (await donneesDe(f)).tables) {
+  async function verifier(f, t, valeurs, lire = async () => (await donneesDe(f, 0)).tables) {
     const publiee = f.publie.tables.find((x) => x.id === t.id), propre = {};
     for (const [k, brut] of Object.entries(valeurs && typeof valeurs === 'object' ? valeurs : {})) {
       const c = t.champs.find((x) => x.id === k), p = publiee.champs.find((x) => x.id === k); if (!c) throw new Erreur(404, T`Ce champ n’existe plus.`);
@@ -79,7 +79,7 @@ module.exports = ({ decalee, Erreur, lire, ecrire, modeDe, ailleurs, webhook, do
     const plusieurs = c.lignes !== undefined, recues = plusieurs ? c.lignes : [c.action === 'ajouter' ? c.valeurs : { id: c.id, valeurs: c.valeurs }];
     if (!['ajouter', 'modifier'].includes(c.action)) throw new Erreur(400, T`Modification inconnue.`);
     if (!Array.isArray(recues) || !recues.length || recues.length > PAR_ENVOI) throw new Erreur(400, T`Envoyez entre 1 et 200 lignes à la fois.`);
-    let lues; const tables = () => (lues ||= donneesDe(f).then((d) => d.tables)), rendre = async (lignes) => { const r = (await envoyer(id, { action: c.action, table: t.id, lignes })).lignes; return plusieurs ? { lignes: r } : { ligne: r[0] }; };
+    let lues; const tables = () => (lues ||= donneesDe(f, 0).then((d) => d.tables)), rendre = async (lignes) => { const r = (await envoyer(id, { action: c.action, table: t.id, lignes })).lignes; return plusieurs ? { lignes: r } : { ligne: r[0] }; };
     if (c.action === 'ajouter') {
       const base = { ...Object.fromEntries(t.champs.filter((x) => x.type === 'ouinon' && f.publie.tables.find((y) => y.id === t.id).champs.some((y) => y.id === x.id && y.type === 'ouinon')).map((x) => [x.id, false])), statut: traduire(f.publie.langue)`Enregistré`, auteur: 'Studio' };
       const lignes = []; for (const v of recues) lignes.push({ ...base, ...await recalculer(f, t, await verifier(f, t, v, tables), () => ({})), statut: base.statut, auteur: base.auteur }); return rendre(lignes);

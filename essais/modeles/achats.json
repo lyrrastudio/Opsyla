@@ -1,0 +1,436 @@
+{
+ "nom": "Achats de matériel",
+ "langue": "fr",
+ "description": "Demander un achat, le faire valider selon son montant, suivre la commande.",
+ "couleur": "#2456a6",
+ "format": "web",
+ "roles": [
+  "Demandeur",
+  "Acheteur",
+  "Direction",
+  "Chef de service",
+  "Comptabilité",
+  "Administrateur"
+ ],
+ "tables": [
+  {
+   "id": "projet",
+   "nom": "Projets",
+   "champs": [
+    {
+     "id": "nom",
+     "nom": "Nom",
+     "type": "texte",
+     "requis": true
+    },
+    {
+     "id": "annee",
+     "nom": "Année",
+     "type": "nombre",
+     "requis": false
+    },
+    {
+     "id": "description",
+     "nom": "Description",
+     "type": "long",
+     "requis": false
+    }
+   ]
+  },
+  {
+   "id": "service",
+   "nom": "Services",
+   "champs": [
+    {
+     "id": "nom",
+     "nom": "Service",
+     "type": "texte",
+     "requis": true
+    },
+    {
+     "id": "code",
+     "nom": "Code",
+     "type": "texte",
+     "requis": false
+    },
+    {
+     "id": "responsable",
+     "nom": "Responsable",
+     "type": "texte",
+     "requis": false
+    }
+   ]
+  },
+  {
+   "id": "palier",
+   "nom": "Paliers",
+   "champs": [
+    {
+     "id": "centre",
+     "nom": "Service",
+     "type": "fiche",
+     "requis": false,
+     "source": "service"
+    },
+    {
+     "id": "niveau",
+     "nom": "Niveau",
+     "type": "nombre",
+     "requis": false
+    },
+    {
+     "id": "montant_min",
+     "nom": "Montant minimum",
+     "type": "nombre",
+     "requis": false
+    },
+    {
+     "id": "montant_max",
+     "nom": "Montant maximum",
+     "type": "nombre",
+     "requis": false
+    },
+    {
+     "id": "validateur",
+     "nom": "Validateur",
+     "type": "choix",
+     "requis": false,
+     "options": [
+      "Chef de service",
+      "Acheteur",
+      "Comptabilité",
+      "Direction"
+     ]
+    },
+    {
+     "id": "commentaire",
+     "nom": "Commentaire",
+     "type": "long",
+     "requis": false
+    }
+   ]
+  },
+  {
+   "id": "demande",
+   "nom": "Demandes",
+   "champs": [
+    {
+     "id": "titre",
+     "nom": "Titre",
+     "type": "texte",
+     "requis": true
+    },
+    {
+     "id": "projet",
+     "nom": "Projet",
+     "type": "fiche",
+     "requis": false,
+     "source": "projet"
+    },
+    {
+     "id": "centre",
+     "nom": "Service",
+     "type": "fiche",
+     "requis": false,
+     "source": "service"
+    },
+    {
+     "id": "categorie",
+     "nom": "Catégorie",
+     "type": "choix",
+     "requis": false,
+     "options": [
+      "Matériel",
+      "Logiciel",
+      "Autre"
+     ]
+    },
+    {
+     "id": "montant",
+     "nom": "Montant",
+     "type": "nombre",
+     "requis": true
+    },
+    {
+     "id": "urgent",
+     "nom": "Urgent",
+     "type": "ouinon",
+     "requis": false
+    },
+    {
+     "id": "justification",
+     "nom": "Justification",
+     "type": "long",
+     "requis": false
+    }
+   ]
+  }
+ ],
+ "ecrans": [
+  {
+   "id": "accueil",
+   "nom": "Accueil",
+   "roles": [],
+   "blocs": [
+    {
+     "id": "t1",
+     "type": "titre",
+     "texte": "Achats de matériel"
+    },
+    {
+     "id": "c1",
+     "type": "chiffre",
+     "texte": "Demandes",
+     "table": "demande",
+     "calcul": "nombre"
+    },
+    {
+     "id": "l1",
+     "type": "liste",
+     "texte": "Dernières demandes",
+     "table": "demande",
+     "champs": [
+      "titre",
+      "montant"
+     ],
+     "vue": "cartes"
+    }
+   ]
+  },
+  {
+   "id": "nouvelle",
+   "nom": "Nouvelle demande",
+   "roles": [],
+   "blocs": [
+    {
+     "id": "t2",
+     "type": "titre",
+     "texte": "Nouvelle demande"
+    },
+    {
+     "id": "f1",
+     "type": "formulaire",
+     "texte": "Votre achat",
+     "table": "demande",
+     "processus": "validation",
+     "action": "Envoyer"
+    }
+   ]
+  },
+  {
+   "id": "taches",
+   "nom": "À traiter",
+   "roles": [
+    "Acheteur",
+    "Direction",
+    "Chef de service",
+    "Comptabilité"
+   ],
+   "blocs": [
+    {
+     "id": "k1",
+     "type": "taches",
+     "texte": "Mes décisions"
+    }
+   ]
+  },
+  {
+   "id": "reglages",
+   "nom": "Réglages",
+   "roles": [
+    "Administrateur"
+   ],
+   "blocs": [
+    {
+     "id": "f2",
+     "type": "formulaire",
+     "texte": "Ajouter un service",
+     "table": "service",
+     "action": "Ajouter"
+    },
+    {
+     "id": "l2",
+     "type": "liste",
+     "texte": "Services",
+     "table": "service",
+     "vue": "tableau"
+    },
+    {
+     "id": "f3",
+     "type": "formulaire",
+     "texte": "Ajouter un palier",
+     "table": "palier",
+     "action": "Ajouter"
+    },
+    {
+     "id": "l3",
+     "type": "liste",
+     "texte": "Paliers",
+     "table": "palier",
+     "vue": "tableau"
+    }
+   ]
+  }
+ ],
+ "processus": [
+  {
+   "id": "validation",
+   "nom": "Validation d'un achat",
+   "table": "demande",
+   "noeuds": [
+    {
+     "id": "d",
+     "type": "depart"
+    },
+    {
+     "id": "ia1",
+     "type": "ia",
+     "titre": "Relire la demande",
+     "consigne": "Résume la demande en deux phrases : {{titre}}, {{montant}} €."
+    },
+    {
+     "id": "t_chef",
+     "type": "tache",
+     "titre": "Avis : Chef de service",
+     "role": "Chef de service"
+    },
+    {
+     "id": "c_achat",
+     "type": "condition",
+     "champ": "montant",
+     "operateur": "superieur",
+     "valeur": "5000"
+    },
+    {
+     "id": "t_achat",
+     "type": "tache",
+     "titre": "Avis : Acheteur",
+     "role": "Acheteur"
+    },
+    {
+     "id": "c_compta",
+     "type": "condition",
+     "champ": "montant",
+     "operateur": "superieur",
+     "valeur": "25000"
+    },
+    {
+     "id": "t_compta",
+     "type": "tache",
+     "titre": "Avis : Comptabilité",
+     "role": "Comptabilité"
+    },
+    {
+     "id": "c_dir",
+     "type": "condition",
+     "champ": "montant",
+     "operateur": "superieur",
+     "valeur": "100000"
+    },
+    {
+     "id": "t_dir",
+     "type": "tache",
+     "titre": "Avis : Direction",
+     "role": "Direction"
+    },
+    {
+     "id": "s_ok",
+     "type": "statut",
+     "valeur": "Acceptée"
+    },
+    {
+     "id": "s_ko",
+     "type": "statut",
+     "valeur": "Refusée"
+    }
+   ],
+   "liens": [
+    {
+     "de": "d",
+     "sortie": "suite",
+     "vers": "ia1"
+    },
+    {
+     "de": "ia1",
+     "sortie": "suite",
+     "vers": "t_chef"
+    },
+    {
+     "de": "ia1",
+     "sortie": "echec",
+     "vers": "t_chef"
+    },
+    {
+     "de": "t_chef",
+     "sortie": "approuvee",
+     "vers": "c_achat"
+    },
+    {
+     "de": "t_chef",
+     "sortie": "refusee",
+     "vers": "s_ko"
+    },
+    {
+     "de": "c_achat",
+     "sortie": "oui",
+     "vers": "t_achat"
+    },
+    {
+     "de": "c_achat",
+     "sortie": "non",
+     "vers": "c_compta"
+    },
+    {
+     "de": "t_achat",
+     "sortie": "approuvee",
+     "vers": "c_compta"
+    },
+    {
+     "de": "t_achat",
+     "sortie": "refusee",
+     "vers": "s_ko"
+    },
+    {
+     "de": "c_compta",
+     "sortie": "oui",
+     "vers": "t_compta"
+    },
+    {
+     "de": "c_compta",
+     "sortie": "non",
+     "vers": "c_dir"
+    },
+    {
+     "de": "t_compta",
+     "sortie": "approuvee",
+     "vers": "c_dir"
+    },
+    {
+     "de": "t_compta",
+     "sortie": "refusee",
+     "vers": "s_ko"
+    },
+    {
+     "de": "c_dir",
+     "sortie": "oui",
+     "vers": "t_dir"
+    },
+    {
+     "de": "c_dir",
+     "sortie": "non",
+     "vers": "s_ok"
+    },
+    {
+     "de": "t_dir",
+     "sortie": "approuvee",
+     "vers": "s_ok"
+    },
+    {
+     "de": "t_dir",
+     "sortie": "refusee",
+     "vers": "s_ko"
+    }
+   ]
+  }
+ ]
+}

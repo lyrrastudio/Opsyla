@@ -33,6 +33,10 @@ Tout est rangé dans un dossier « Studio ».
 
 Les workflows utilisent des nœuds standard : Webhook, Data Table, If, Wait, Send Email, HTTP Request, Code et Respond to Webhook. Une tâche humaine met le workflow en attente ; la décision prise dans l'application le fait repartir.
 
+Pour afficher les données, le studio demande une lecture à n8n et la partage entre toutes les personnes de l'application. Il relit n8n sans attendre après un envoi, une décision ou une correction, toutes les 5 secondes pendant les 3 minutes qui suivent, puis une fois par minute. Une modification faite directement dans n8n apparaît donc au bout d'une minute au plus. Ces lectures ne sont pas gardées dans l'historique d'exécution de n8n, sauf si elles échouent.
+
+Une application publiée avec une version plus ancienne du studio affiche « À republier » : elle fonctionne, et la publier de nouveau lui donne les workflows de la version actuelle.
+
 Publier de nouveau met à jour les mêmes workflows et remplace leurs nœuds. Une modification faite à la main dans n8n sur ces workflows est donc perdue à la publication suivante.
 
 ## Sécurité
@@ -59,6 +63,7 @@ Pour signaler une faille, ouvrez un ticket qui demande un contact, sans donner l
 - Les documents envoyés restent dans `donnees/fichiers/`, et n8n en garde une copie dans l'historique d'exécution quand un agent les lit.
 - La dictée est faite par le navigateur, qui peut envoyer le son à son éditeur.
 - n8n limite le nombre de demandes : plusieurs publications de suite peuvent demander quelques minutes d'attente.
+- Une longue liste s'affiche par 50 lignes. La recherche et les filtres portent sur toutes les lignes.
 - Retirer un processus le dépublie dans n8n, sans l'effacer. Les tables ne sont jamais effacées.
 - Une application n'a qu'une langue à la fois.
 
@@ -87,6 +92,8 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `serveur/versions.js`, `serveur/depot.js`, `serveur/fusion.js` | Branches, commandes git, comparaison et fusion |
 | `serveur/ia.js`, `serveur/fournisseurs.js`, `serveur/ia-reglages.js`, `serveur/agent.js`, `serveur/claude-code.js` | Demandes à l'IA, fournisseurs, réglages, code des agents |
 | `serveur/travaux.js`, `serveur/demandes.js` | Demandes à l'IA en arrière-plan ; leur historique |
+| `serveur/lectures.js` | Lectures de n8n partagées et espacées |
+| `serveur/sauvegardes.js`, `public/sauvegardes.js` | Sauvegarde de chaque nuit et restauration |
 | `serveur/grille.js`, `serveur/classeur.js` | Lignes des tables, lecture Excel et CSV |
 | `serveur/importer/` | Lecture des exports, un fichier par système |
 | `public/studio.js`, `public/studio.css` | Éditeur |
@@ -103,6 +110,7 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `public/toile.js`, `public/disposition.js`, `public/simulateur.js` | Schéma, remise en forme, essai |
 | `public/en.js`, `public/langue.js` | Textes anglais et traduction |
 | `Dockerfile`, `compose.serveur.yml` | Installation sur un serveur |
+| `essais/`, `.github/workflows/essais.yml` | Essais automatiques, lancés à chaque envoi sur GitHub |
 | `exemples/` | Dessins d'applications d'exemple |
 | `marque/` | Logo |
 | `donnees/` | Créé au démarrage, jamais dans git : applications, dépôts, comptes, documents, accès à n8n |
@@ -114,7 +122,8 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 3. Écrivez les commentaires et les messages de commit en anglais.
 4. Écrivez les textes de l'interface en français dans le code, entre `` T`…` ``, et leur version anglaise dans `public/en.js`. Contrôlez avec `node serveur/traductions.js`.
 5. Mettez à jour les deux versions de la documentation : `docs/` en français, `docs/en/` en anglais.
-6. Essayez votre changement sur une application en mode test. `node serveur/essais.js` déroule un essai de bout en bout sur l'application « Signalement d'incidents » publiée ; il demande un compte n8n et ajoute des dossiers d'essai.
-7. Ouvrez une pull request qui dit ce qui change pour la personne qui utilise Opsyla.
+6. Lancez les essais avec `npm test`, ou quelques-uns seulement avec `npm test -- grille pages`. Il faut Node 22.12, git, openssl et Chrome ; si Chrome n'est pas trouvé, donnez son chemin dans la variable `CHROME`. Les essais utilisent un dossier vide, un n8n et une IA simulés : vos données et votre n8n ne sont pas touchés. Ajoutez un essai pour ce que vous changez.
+7. Essayez votre changement sur une application en mode test. `node serveur/essais.js` déroule un essai de bout en bout sur l'application « Signalement d'incidents » publiée ; il demande un compte n8n et ajoute des dossiers d'essai.
+8. Ouvrez une pull request qui dit ce qui change pour la personne qui utilise Opsyla.
 
 Ne joignez jamais de clé, de mot de passe, d'export de client ni le contenu de `donnees/`.

@@ -23,6 +23,7 @@
 | « n8n n'a pas encore cet accès » | Ajoutez l'accès SMTP dans n8n, menu Credentials, puis publiez de nouveau. |
 | « Une publication est déjà en cours. » | Attendez quelques instants. |
 | La publication s'interrompt après plusieurs essais rapprochés | n8n limite le nombre de demandes. Attendez quelques minutes et recommencez : la publication reprend sans créer de doublon. |
+| « À republier » | Le studio a été mis à jour depuis la publication. L'application fonctionne ; publiez-la pour qu'elle profite de la nouvelle version. |
 | « Cette application a été modifiée ailleurs. » | Elle est ouverte dans un autre onglet. Rechargez la page. |
 
 ## Utiliser une application
@@ -30,6 +31,7 @@
 | Ce que vous voyez | Que faire |
 | --- | --- |
 | Un changement n'apparaît pas dans l'application | Publiez-la. L'éditeur affiche « Modifiée depuis la publication ». |
+| Une modification faite dans n8n n'apparaît pas | L'application la montre au bout d'une minute au plus. |
 | Une liste de choix est vide | Elle prend ses choix dans une autre table. Ajoutez des lignes à cette table. |
 | « Cette application est en test. » | Connectez-vous au studio, ou passez la branche en intégration. |
 | « Ajoutez d'abord un utilisateur » | Les modes intégration et production demandent au moins un compte. Créez-le dans « Réglages de l'application », puis « Utilisateurs ». |

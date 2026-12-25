@@ -1,0 +1,37 @@
+// Versions of an application: branches, merge, conflict, and a remote repository shared with a colleague.
+import { S as ICI, v as ok, fin, f as appel } from './banc.mjs'; import { execFileSync } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
+const S = path.join(ICI, 'sortie'), api = (p, c, m) => appel(m || (c ? 'POST' : 'GET'), p, c);
+const G = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim();
+const maj = async (id, fn) => { const r = await api(`apps/${id}`); fn(r.app); return api(`apps/${id}`, { app: r.app, version: r.version }, 'PUT'); };
+const c = await api('apps', { app: { nom: 'Essai git', langue: 'fr', roles: ['Demandeur', 'Valideur'], tables: [{ id: 'demandes', nom: 'Demandes', champs: [{ id: 'objet', nom: 'Objet', type: 'texte', requis: true }] }], ecrans: [{ id: 'accueil', nom: 'Accueil', blocs: [{ id: 'f', type: 'formulaire', texte: 'Nouvelle', table: 'demandes', processus: 'p', action: 'Envoyer' }, { id: 'l', type: 'liste', texte: 'Liste', table: 'demandes', champs: ['objet'] }] }], processus: [{ id: 'p', nom: 'Traiter', table: 'demandes', noeuds: [{ id: 'd', type: 'depart' }, { id: 't', type: 'tache', titre: 'Valider', role: 'Valideur' }, { id: 's', type: 'statut', valeur: 'Accepté' }], liens: [{ de: 'd', sortie: 'suite', vers: 't' }, { de: 't', sortie: 'approuvee', vers: 's' }] }] } });
+const id = c.app.id; let e = await api(`apps/${id}/git`);
+ok('first version', e.branches?.length === 1 && e.historique.length === 1 && !e.enAttente.length, e);
+let r = await api(`apps/${id}/git/branche`, { nom: 'test' }); const t = r.id; ok('branch', !!t && t !== id, r);
+ok('name refused', (await api(`apps/${id}/git/branche`, { nom: '../x' })).code === 400); ok('duplicate refused', (await api(`apps/${id}/git/branche`, { nom: 'TEST' })).code === 409);
+await maj(t, (a) => { a.ecrans.push({ id: 'suivi', nom: 'Suivi', blocs: [] }); a.couleur = '#aa0000'; a.processus[0].noeuds[2].valeur = 'Validé'; });
+r = await api(`apps/${id}/git/fusionner`, { de: 'test' }); ok('merge refused when not saved', r.code === 409, r);
+e = await api(`apps/${t}/git/version`, { message: '' }); ok('version', !e.enAttente?.length && e.historique.length === 2, e);
+await maj(id, (a) => { a.tables[0].champs.push({ id: 'montant', nom: 'Montant', type: 'nombre' }); a.processus[0].noeuds[2].valeur = 'OK'; }); await api(`apps/${id}/git/version`, { message: 'Montant' });
+r = await api(`apps/${id}/git/fusionner`, { de: 'test' }); ok('one conflict', r.conflits?.length === 1, r);
+r = await api(`apps/${id}/git/fusionner`, { de: 'test', choix: { [r.conflits[0].id]: 'eux' } }); let a = (await api(`apps/${id}`)).app;
+ok('merge', a.ecrans.length === 2 && a.tables[0].champs.length === 2 && a.processus[0].noeuds[2].valeur === 'Validé' && a.id === id, r);
+r = await api(`apps/${t}/git/fusionner`, { de: 'main' }); ok('fast forward', (await api(`apps/${t}`)).app.tables[0].champs.length === 2 && (await api(`apps/${t}`)).app.id === t, r);
+e = await api(`apps/${id}/git`); const premier = e.historique.at(-1).commit; r = await api(`apps/${id}/git/revenir`, { commit: premier }); ok('way back', r.enAttente?.length > 0 && (await api(`apps/${id}`)).app.ecrans.length === 1, r);
+await api(`apps/${id}/git/version`, { message: 'Retour' });
+// Empty remote repository, with a colleague's clone
+const D = `${S}/distant.git`, W = `${S}/collegue`; fs.rmSync(D, { recursive: true, force: true }); fs.rmSync(W, { recursive: true, force: true }); G('init', '-q', '--bare', '-b', 'main', D);
+ok('token in the address refused', (await api(`apps/${id}/git/depot`, { url: 'https://a:b@github.com/x/y.git' })).code === 400);
+r = await api(`apps/${id}/git/depot`, { url: `${S}/rien.git` }); ok('not found', r.code === 502, r);
+r = await api(`apps/${id}/git/depot`, { url: D }); ok('linked', r.url === D, r);
+r = await api(`apps/${id}/git/synchroniser`, {}); ok('sent', r.envoyees === -1, r); r = await api(`apps/${t}/git/synchroniser`, {}); ok('test branch sent', r.envoyees === -1, r);
+G('clone', '-q', D, W); fs.writeFileSync(`${W}/README.md`, 'bonjour\n'); const f = JSON.parse(fs.readFileSync(`${W}/application.json`)); f.description = 'Par un collègue'; fs.writeFileSync(`${W}/application.json`, JSON.stringify(f, null, 2));
+const Q = ['-C', W, '-c', 'user.name=Collegue', '-c', 'user.email=c@localhost']; G(...Q, 'add', '.'); G(...Q, 'commit', '-qm', 'Collègue'); G('-C', W, 'push', '-q', 'origin', 'main'); G('-C', W, 'push', '-q', 'origin', 'main:autre');
+await maj(id, (x) => { x.nom = 'Essai git 2'; }); r = await api(`apps/${id}/git/synchroniser`, {}); ok('refused when not saved', r.code === 409, r); await api(`apps/${id}/git/version`, {});
+r = await api(`apps/${id}/git/synchroniser`, {}); a = (await api(`apps/${id}`)).app; ok('both sides synchronized', a.description === 'Par un collègue' && a.nom === 'Essai git 2' && r.envoyees > 0, r);
+ok('README kept', /README/.test(G('--git-dir', D, 'ls-tree', '--name-only', 'main')), G('--git-dir', D, 'ls-tree', 'main'));
+r = await api(`apps/${id}/git/ouvrir`, { nom: 'autre' }); const o = r.id; ok('remote branch opened', !!o && (await api(`apps/${o}`)).app.description === 'Par un collègue', r);
+await maj(o, (x) => { x.nom = 'Perdu'; }); r = await api(`apps/${id}/git/supprimer`, { nom: 'autre' }); ok('confirmation', r.confirmer === true, r);
+r = await api(`apps/${id}/git/supprimer`, { nom: 'autre', sur: true }); ok('deleted', r.id === id && (await api(`apps/${o}`)).code === 404, r); ok('main branch protected', (await api(`apps/${id}/git/supprimer`, { nom: 'main', sur: true })).code === 409);
+r = await api(`apps/${id}/git/depot`, { url: '' }); ok('back to local', r.url === '' && r.branches.length === 2, r.branches);
+ok('repository intact', !/error|missing/.test(G('--git-dir', r.dossier, 'fsck'))); const etat = await api('etat'); ok('home page: a single line', etat.apps.length === 1 && etat.apps[0].branches === 1, etat.apps);
+fin();

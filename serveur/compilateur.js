@@ -252,7 +252,8 @@ function lecture(app, ctx) {
     morceaux.push(`${id}: $('${name}').all().map(i => i.json).filter(r => r.id)`);
   }
   noeuds.push({ name: T`Renvoyer les données`, position: [noeuds.length * PAS, 0], ...repondre(`JSON.stringify( { ok: true, tables: { ${morceaux.join(', ')} } } )`), settings: { executeOnce: true } });
-  return { cle: 'lire__', nom: T`${app.nom} - Données`, noeuds, liens: noeuds.slice(1).map((n, i) => ({ source: noeuds[i].name, target: n.name, sourceIndex: 0 })) };
+  // A successful reading is not kept in n8n's history: it would fill it up with copies of the rows. A failed one stays, to be understood.
+  return { cle: 'lire__', nom: T`${app.nom} - Données`, noeuds, liens: noeuds.slice(1).map((n, i) => ({ source: noeuds[i].name, target: n.name, sourceIndex: 0 })), reglages: { saveDataSuccessExecution: 'none', saveDataErrorExecution: 'all', saveExecutionProgress: false } };
 }
 const compiler = (app, ctx) => ({ tables: tables(app), workflows: [lecture(app, ctx), ...[...app.processus, ...processusDirects(app)].map((p) => processus(app, p, ctx))] });
 // Gateway: the studio sends its own requests through it, so that keys stay in n8n.
@@ -283,4 +284,6 @@ function courrier(cle, smtp, expediteur) {
     { name: 'Confirmer l’envoi', position: [2 * PAS, 0], ...repondre('JSON.stringify({ ok: true })') }];
   return { cle: 'courrier__', nom: 'Studio - E-mails des comptes', noeuds, liens: [0, 1].map((i) => ({ source: noeuds[i].name, target: noeuds[i + 1].name, sourceIndex: 0 })), reglages: { saveDataSuccessExecution: 'none', saveDataErrorExecution: 'none', saveExecutionProgress: false } };
 }
-module.exports = { compiler, courrier, passerelle, avecIA, grille, typeDe };
+// Raised when published workflows must be installed again to benefit from a change made here.
+const COMPILATION = 2;
+module.exports = { COMPILATION, compiler, courrier, passerelle, avecIA, grille, typeDe };

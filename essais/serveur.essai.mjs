@@ -1,0 +1,27 @@
+// The studio behind an https address: local TLS relay, disposable certificate, invented name. Nothing leaves this computer.
+import { spawn, spawnSync, execFileSync } from 'node:child_process'; import https from 'node:https'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const S = import.meta.dirname, R = path.join(S, '..'), D = path.join(S, 'sortie', 'd97'); fs.rmSync(D, { recursive: true, force: true }); fs.mkdirSync(D, { recursive: true });
+let ko = 0; const v = (q, ok, x) => { if (!ok) ko++; console.log(ok ? 'ok   ' : 'FAIL ', q, ok ? '' : JSON.stringify(x)); }, pause = (ms) => new Promise((s) => setTimeout(s, ms));
+const N = 'studio.example.test', base = { ...process.env, PORT: '8097', DOSSIER_DONNEES: D, FAUX: '5699' }; delete base.N8N_URL;
+const refuse = (q, env, re) => { const r = spawnSync('node', ['serveur/server.js'], { cwd: R, env: { ...base, ...env }, encoding: 'utf8', timeout: 4000 }); v(q, r.status === 1 && re.test(r.stderr), [r.status, r.stderr]); };
+refuse('without https, refuses to start', { ADRESSE_PUBLIQUE: `http://${N}`, N8N_URL: 'http://localhost:5699' }, /https/); refuse('without a chosen n8n, refuses', { ADRESSE_PUBLIQUE: `https://${N}` }, /N8N_URL/); refuse('open to the network without an address, refuses', { ECOUTE: '0.0.0.0' }, /ADRESSE_PUBLIQUE/); refuse('address with a path, refuses', { ADRESSE_PUBLIQUE: `https://${N}/x`, N8N_URL: 'http://localhost:5699' }, /without a path/);
+execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', `/CN=${N}`, '-keyout', `${D}/tls.pem`, '-out', `${D}/tls.crt`], { stdio: 'ignore' });
+const faux = spawn('node', [path.join(S, 'fauxn8n.mjs')], { env: base, stdio: 'ignore' }), st = spawn('node', ['serveur/server.js'], { cwd: R, env: { ...base, ADRESSE_PUBLIQUE: `https://${N}`, N8N_URL: 'http://localhost:5699' }, stdio: 'inherit' });
+let ip = '203.0.113.7';
+const relais = https.createServer({ key: fs.readFileSync(`${D}/tls.pem`), cert: fs.readFileSync(`${D}/tls.crt`) }, (q, r) => { const p = http.request({ port: 8097, method: q.method, path: q.url, headers: { ...q.headers, 'x-forwarded-for': ip, 'x-forwarded-proto': 'https' } }, (x) => { r.writeHead(x.statusCode, x.headers); x.pipe(r); }); q.pipe(p); }).listen(8443, '127.0.0.1'); await pause(1000);
+let cookie = '';
+const f = (m, u, b, plus = {}) => new Promise((ok) => { const c = b && JSON.stringify(b), q = https.request({ host: '127.0.0.1', port: 8443, servername: N, rejectUnauthorized: false, method: m, path: u, headers: { host: N, cookie, ...(m === 'GET' ? {} : { 'content-type': 'application/json', origin: `https://${N}` }), ...plus } }, (r) => { let t = ''; r.on('data', (d) => { t += d; }); r.on('end', () => { const k = r.headers['set-cookie']; if (k) cookie = k.map((x) => x.split(';')[0]).join('; '); let j = {}; try { j = JSON.parse(t); } catch { /* page */ } ok({ code: r.statusCode, h: r.headers, brut: k?.[0], ...j }); }); }); q.end(c); });
+const J = { email: 'chef@example.test', motDePasse: 'Essai-chef-1' };
+let r = await f('GET', '/'); v('the page opens over https', r.code === 200 && /max-age/.test(r.h['strict-transport-security']) && r.h['referrer-policy'] === 'same-origin', r);
+r = await f('GET', '/', null, { host: 'autre.example.test' }); v('another name is refused', r.code === 403, r);
+r = await f('POST', '/api/connexion', J, { origin: 'https://pirate.example.test' }); v('another site is refused', r.code === 403, r); r = await f('POST', '/api/connexion', J, { origin: `http://${N}` }); v('the same name without https is refused', r.code === 403, r);
+r = await f('POST', '/api/n8n/reconnaitre', { adresse: 'http://127.0.0.1:8097' }); v('the visitor does not choose the n8n', r.adresse === 'http://localhost:5699', r);
+r = await f('POST', '/api/connexion', { ...J, adresse: 'http://127.0.0.1:1' }); v('the owner enters', r.code === 200, r); v('Secure, HttpOnly cookie', /; Secure/.test(r.brut) && /HttpOnly/.test(r.brut), r.brut);
+r = await f('POST', '/api/n8n/connecter', {}); v('n8n returns to the public address', new URL(r.adresse).searchParams.get('redirect_uri') === `https://${N}/n8n/retour`, r);
+const vue = await fetch(r.adresse, { redirect: 'manual' }), lieu = new URL(vue.headers.get('location')); r = await f('GET', lieu.pathname + lieu.search); v('authorization completed', r.h.location === '/?n8n=ok', r);
+r = await f('GET', '/api/session'); v('studio linked', r.relie, r);
+r = await fetch('http://127.0.0.1:8097/sante').then((x) => x.json()); v('health, without saying anything else', JSON.stringify(r) === '{"ok":true}', r);
+ip = '198.51.100.9'; for (let i = 0; i < 30; i++) await f('POST', '/api/connexion', { email: `p${i}@example.test`, motDePasse: 'x' }); r = await f('POST', '/api/connexion', { email: 'p99@example.test', motDePasse: 'x' }); v('an address that tries many accounts has to wait', r.code === 429, r);
+ip = '203.0.113.7'; r = await f('POST', '/api/connexion', J); v('the others can still enter', r.code === 200, r);
+const fini = new Promise((s) => { st.on('exit', (c) => s(c)); }); st.kill('SIGTERM'); v('clean stop', await Promise.race([fini, pause(9000)]) === 0);
+console.log(ko ? `${ko} FAILED` : 'All good'); faux.kill(); relais.close(); process.exit(ko ? 1 : 0);

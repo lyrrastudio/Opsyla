@@ -125,3 +125,15 @@ dialog dd { margin: 0; white-space: pre-line; }
 .envs .usage { display: inline-block; margin: 0 .9rem .1rem 0; } .envs .usage small { color: var(--second); font-size: .8438rem; } .envs .usage.attente { color: var(--second); }
 .sources strong { display: flex; align-items: center; gap: .45rem; } .sources strong .ico { width: 1.1rem; height: 1.1rem; color: var(--second); } .sources .bloc-g li, .bloc-g.sources li { align-items: flex-start; } .bloc-g.sources .envs { margin: .5rem 0 .1rem; }
 @media (max-width: 34rem) { .envs > div, dialog .envs > div { grid-template-columns: 1fr; } }
+/* Backups */
+.sauvegardes .note-n8n { display: flex; gap: .7rem; align-items: flex-start; max-width: 68ch; margin: 1.25rem 0; padding: .9rem 1rem; border-radius: 12px; background: var(--plan-2); }
+.sauvegardes .note-n8n svg { flex: none; margin-top: .15rem; }
+.sauvegardes .note-n8n p { margin: 0; }
+.sauvegardes .copies { display: grid; margin: 1.5rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--trait); }
+.copies li { display: flex; align-items: center; gap: 1rem; padding: .85rem 0; border-bottom: 1px solid var(--trait); }
+.copies li > div { flex: 1; min-width: 0; }
+.copies strong::first-letter { text-transform: uppercase; }
+.copies p { margin: .15rem 0 0; color: var(--second); }
+.copies .motif { color: var(--second); }
+.sauvegardes .emplacement { margin-top: 1.5rem; color: var(--second); overflow-wrap: anywhere; }
+@media (max-width: 40rem) { .copies li { flex-wrap: wrap; } .copies li > div { flex-basis: 100%; } .copies .motif { flex: 1; } }

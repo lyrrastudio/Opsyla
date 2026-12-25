@@ -23,6 +23,7 @@
 | "n8n does not have this credential yet" | Add the SMTP credential in n8n, under Credentials, then publish again. |
 | "A publication is already under way." | Wait a few moments. |
 | Publication stops after several attempts close together | n8n limits the number of requests. Wait a few minutes and try again: publication resumes without creating duplicates. |
+| "To be published again" | The studio was updated since the publication. The application works; publish it so that it benefits from the new version. |
 | "This application was changed elsewhere." | It is open in another tab. Reload the page. |
 
 ## Using an application
@@ -30,6 +31,7 @@
 | What you see | What to do |
 | --- | --- |
 | A change does not appear in the application | Publish it. The editor shows "Changed since publication". |
+| A change made in n8n does not appear | The application shows it within a minute at most. |
 | A list of choices is empty | It takes its choices from another table. Add rows to that table. |
 | "This application is in test mode." | Sign in to the studio, or switch the branch to integration. |
 | "Add a user first" | Integration and production modes require at least one account. Create it in "Application settings", then "Users". |

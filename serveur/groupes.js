@@ -4,7 +4,7 @@ const { T } = require('./langue');
 const fs = require('fs'), path = require('path'), MAX = 60;
 
 module.exports = function groupes({ fichier, corbeille, Erreur, lire, normaliser, ident, comptes, droitDe }) {
-  let etat = { groupes: [] }; try { etat = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  let etat; const relire = () => { etat = { groupes: [] }; try { etat = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; } }; relire();
   const garder = () => { fs.writeFileSync(`${fichier}.tmp`, JSON.stringify(etat, null, 1), { mode: 0o600 }); fs.renameSync(`${fichier}.tmp`, fichier); };
   const de = (racine) => etat.groupes.find((g) => g.apps.includes(racine));
   const trouver = (id) => { const g = etat.groupes.find((x) => x.id === id); if (!g) throw new Erreur(404, T`Ce groupe n’existe plus.`); return g; };
@@ -28,7 +28,7 @@ module.exports = function groupes({ fichier, corbeille, Erreur, lire, normaliser
   }
   function retirer(racine) { const g = de(racine); if (!g) return; comptes().quitter(g.id, racine); g.apps = g.apps.filter((a) => a !== racine); garder(); comptes().apresQuitter(g.id, racine); }
   return {
-    MAX, de, trouver, gere, voit, exiger, vitrine, ajouter, retirer, liste: () => etat.groupes,
+    MAX, relire, de, trouver, gere, voit, exiger, vitrine, ajouter, retirer, liste: () => etat.groupes,
     creer(c, compte) {
       const nom = nomme(c.nom), base = ident(nom, 'groupe').slice(0, 24).replace(/_$/, ''); let id = base, n = 2;
       while (etat.groupes.some((g) => g.id === id) || fs.existsSync(path.join(corbeille, `groupe.${id}`))) id = `${base}_${n++}`;

@@ -1,0 +1,37 @@
+import { v, fin, js, photo, aller, cliquer, pause, taille, f, ecrire, touche, B } from './banc.mjs';
+import fs from 'node:fs';
+const { construire, APPLICATIONS } = await import('../public/catalogue-apps.js');
+await aller(''); await photo('h0'); v('first visit: large welcome', await js(`return !$('.maison.connue') && $('.produits').offsetHeight > 0`));
+const ids = []; for (const a of APPLICATIONS.slice(0, 5)) ids.push((await f('POST', 'apps', { app: construire(a, { langue: 'fr', agent: false }) })).app.id);
+const p = await f('POST', `apps/${ids[0]}/publier`, {});  if (!p.publieLe) console.log(p); v('published', !!p.publieLe);
+await aller('/ia'); await aller(''); await photo('h1');
+v('applications moved up', await js(`return $('.rayon h2').getBoundingClientRect().top`) < 480, await js(`return $('.rayon h2').getBoundingClientRect().top`));
+v('filters', await js(`return $('.filtres-app').innerText.replace(/\\s+/g, ' ')`) === 'Toutes 5 Publiées 1 Brouillons 4', await js(`return $('.filtres-app').innerText`));
+const visibles = () => js(`return $$('.rayon .tuile:not([hidden]) h3').map((x) => x.innerText)`), noms = await visibles();
+await js(`$('#cherche-app').focus()`); await ecrire(noms[2].normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()); await pause(200); v('search without accents', (await visibles()).includes(noms[2]) && (await visibles()).length < 5, await visibles());
+await js(`const i = $('#cherche-app'); i.value = 'zzz'; i.dispatchEvent(new Event('input', { bubbles: true }))`); v('nothing found', await js(`return $('.rayon .aucune').innerText`) === 'Aucune application ne correspond à « zzz ».');
+await js(`const i = $('#cherche-app'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true }))`);
+const ouvrir = async (id, g) => { await js(`$('[data-app="${id}"]').scrollIntoView({ block: "center" })`); await pause(150); await cliquer(`[data-app="${id}"] .plus-app summary`); await pause(150); if (g) { await cliquer(`[data-app="${id}"] [data-ranger="${g}"]`); await pause(900); } };
+await ouvrir(ids[0]); await photo('h2'); v('no direct deletion when published', await js(`return !$('[data-app="${ids[0]}"] [data-ranger=supprimer]')`)); await touche('Escape'); v('Escape closes', await js(`return !$('.plus-app[open]')`));
+await ouvrir(ids[1], 'dupliquer'); await pause(600); v('copy', (await visibles()).some((x) => /\(copie\)$/.test(x)), await visibles());
+await ouvrir(ids[0], 'archiver'); await photo('h3'); await cliquer('dialog [data-ok]'); await pause(700); v('archived', !(await visibles()).some((x) => x === p.app.nom) && await js(`return !!$('[data-montre=archivees]')`));
+v('processes stopped', (await (await fetch('http://localhost:5699/vu')).json()).outils.filter((x) => x === 'unpublish_workflow').length >= 1);
+let r = await fetch(`${B || 'http://localhost:8099'}/app/${ids[0]}/api/modele`); v('application closed', r.status === 403, await r.text());
+r = await f('POST', `apps/${ids[0]}/publier`, {}).catch((e) => e); v('publication refused', /archivée/.test(JSON.stringify(r) + r.message), r);
+await cliquer('[data-montre=archivees]'); await pause(200); await photo('h4');
+await ouvrir(ids[0], 'remettre'); await pause(300); v('back in service', (await visibles()).includes(p.app.nom)); r = await fetch(`http://localhost:8099/app/${ids[0]}/api/modele`); v('open again', r.status !== 403, r.status);
+await ouvrir(ids[0], 'archiver'); await cliquer('dialog [data-ok]'); await pause(700); await cliquer('[data-montre=archivees]'); await ouvrir(ids[0], 'supprimer'); await photo('h5'); v('confirmation required', await js(`return $('dialog [data-ok]', document).disabled`));
+await js(`$('dialog input', document).focus()`); await ecrire(p.app.nom); await cliquer('dialog [data-ok]'); await pause(800); r = await f('GET', 'etat'); v('deleted', !r.apps.some((x) => x.id === ids[0])); v('archived in n8n', (await (await fetch('http://localhost:5699/vu')).json()).outils.includes('archive_workflow'));
+r = await f('POST', 'apps', { app: construire(APPLICATIONS[0], { langue: 'fr' }) }); v('identifier not reused', r.app.id !== ids[0], r.app.id);
+await ouvrir(ids[3], 'supprimer'); await js(`$('dialog input', document).focus()`); await ecrire(noms.find((x) => x === r.nom) || (await js(`return $('[data-app="${ids[3]}"] h3').innerText`))); await cliquer('dialog [data-ok]'); await pause(600); v('draft deleted', !(await f('GET', 'etat')).apps.some((x) => x.id === ids[3]));
+// Catalogue
+await aller('/catalogue/rh'); await js(`$('.cherche-app input').focus()`); await ecrire('conges'); await pause(600); await photo('h6'); v('search in the whole catalogue', await js(`return $$('.catalogue .tuile').length`) > 0 && await js(`return /dans tout le catalogue/.test($('.aucune').innerText)`), await js(`return $$('.catalogue .tuile h3').map((x) => x.innerText)`));
+await cliquer('.catalogue .tuile h3 a'); await pause(700); await js('history.back()'); await pause(800); v('search kept on the way back', await js(`return $('.cherche-app input').value`) === 'conges');
+// Dark mode
+await aller(''); await cliquer('.moi summary'); await pause(200); await js(`$('input[name=apparence][value=sombre]').click()`); await pause(200); await photo('n1'); v('dark', await js(`return getComputedStyle(document.documentElement).colorScheme`) === 'dark'); await touche('Escape');
+await aller('/ia'); v('dark kept', await js(`return document.documentElement.dataset.theme`) === 'sombre'); await photo('n2');
+await aller('/catalogue'); await photo('n3'); await aller('/importer'); await photo('n4');
+const id = ids[1]; await aller(id); await photo('n5'); await js(`$('[data-choix-table]').click()`); await pause(900); await photo('n6'); await aller(id); await js(`$('[data-choix-app]').click()`); await pause(700); await photo('n7');
+await js(`$('[data-choix-ecran], [data-ecran]').click()`); await pause(300); await js(`[...$$('.droite button')].find((b) => /règles/i.test(b.innerText))?.click()`); await pause(900); await photo('n8'); await aller(`/versions/${id}`); await photo('n9'); await aller(`/suivi/${id}`); await photo('n10');
+await taille(390, 844); await aller(''); await photo('h7');
+fin();

@@ -90,7 +90,7 @@ git pull
 docker compose -f compose.serveur.yml up -d --build
 ```
 
-**Sauvegarder** : le volume `donnees` contient les applications, leurs versions, les comptes, les documents et l'accès à n8n. Gardez la copie dans un endroit protégé. Les dossiers saisis sont dans n8n et se sauvegardent avec lui.
+**Sauvegarder** : le studio fait une copie chaque nuit et la garde 30 jours, dans `donnees/sauvegardes/`. La page « Sauvegardes » permet d'y revenir ; voir [Sauvegarder](installation.md#sauvegarder). Ces copies sont dans le même volume que le reste : copiez aussi le volume `donnees` sur une autre machine, dans un endroit protégé, car il contient l'accès à n8n. Les dossiers saisis sont dans n8n et se sauvegardent avec lui.
 
 ## Limites
 

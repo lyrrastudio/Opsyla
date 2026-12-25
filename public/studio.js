@@ -4,6 +4,7 @@ import { donneesExemple } from './exemple.js';
 import { simulateur, donneesVides } from './simulateur.js';
 import { T, LANGUE, $, api, dire, racine, dialogue, changerLangue, menuLangue, session, MODES, nombre, euros, tokens, prix, NOMS_IA, modeleDe } from './commun.js';
 import { LANGUES } from './langue.js';
+import { pageSauvegardes } from './sauvegardes.js';
 import { entete, pageIA, pageOutils, rapportGain, telechargerGain, occuper, quitter } from './pages.js';
 import { panneauVersions } from './versions.js';
 import { panneauSuivi } from './suivi.js';
@@ -171,7 +172,7 @@ function travailChange() { etatAssistant(); $('.montage')?.classList.toggle('act
 
 function etatHaut() {
   const h = $('.haut'); if (!h || !f) return;
-  const etat = occupe || (f.echec ? T`Non enregistré` : f.sale || enCours ? T`Enregistrement…` : f.aJour ? T`Publiée, à jour` : f.publieLe ? T`Modifiée depuis la publication` : f.depublieLe ? T`Dépubliée, brouillon enregistré` : T`Brouillon enregistré`) + (lecture() ? T`, consultation seule` : '');
+  const etat = occupe || (f.echec ? T`Non enregistré` : f.sale || enCours ? T`Enregistrement…` : f.aJour ? T`Publiée, à jour` : f.aRepublier ? T`À republier` : f.publieLe ? T`Modifiée depuis la publication` : f.depublieLe ? T`Dépubliée, brouillon enregistré` : T`Brouillon enregistré`) + (lecture() ? T`, consultation seule` : '');
   const ici = (k) => (sel.quoi === 'app' && sel.page === k ? ' aria-current="true"' : ''), rond = (attrs, i, t) => `<button class="rond-b" ${attrs} title="${t}" aria-label="${t}">${ic(i)}</button>`;
   h.innerHTML = `<div class="cote"><a class="rond-b" href="#" title="${T`Applications`}" aria-label="${T`Applications`}">${ic('grille')}</a><div class="nom"><h1>${esc(app().nom)}</h1><span class="note${f.echec ? ' rouge' : f.aJour ? ' vert' : ''}" role="status">${esc(etat)}</span></div>
     <label class="branche">${ic('branche')}<select data-branche aria-label="${T`Branche`}">${f.branches.map((b) => `<option value="${esc(b.id)}"${b.id === app().id ? ' selected' : ''}>${esc(b.nom)} (${MODES[b.mode].toLowerCase()})</option>`).join('')}</select></label>${rond(`data-choix-app="versions"${ici('versions')}`, 'versions', T`Versions`)}${f.publieLe && !lecture() ? rond(`data-choix-app="suivi"${ici('suivi')}`, 'liste', T`Suivi des dossiers`) : ''}</div>
@@ -222,7 +223,7 @@ async function publier() {
   if (!g.n8n) { const d = dialogue(`<h2>${T`Relier le studio à n8n`}</h2><p>${T`n8n va vous demander d’autoriser le studio à créer des workflows et des tables. Une seule fois suffit. Vous reviendrez ici ensuite.`}</p><div class="fin"><button class="b" data-fin>${T`Plus tard`}</button><button class="b fort" data-ok>${T`Ouvrir n8n`}</button></div>`); $('[data-ok]', d).onclick = connecter; return; }
   const fiche = f; occupe = T`Publication dans n8n…`; etatHaut();
   try {
-    const r = await api(`apps/${app().id}/publier`, {}); fiche.publieLe = r.publieLe; fiche.depublieLe = null; fiche.aJour = r.aJour; fiche.mode = r.mode; relireDonnees(); lireSources();
+    const r = await api(`apps/${app().id}/publier`, {}); fiche.publieLe = r.publieLe; fiche.depublieLe = null; fiche.aJour = r.aJour; fiche.aRepublier = r.aRepublier; fiche.mode = r.mode; relireDonnees(); lireSources();
     const n = Object.values(r.workflows).length;
     dialogue(`<h2>${T`L’application est publiée`}</h2><p>${T`${n} workflows sont actifs dans le dossier « Studio » de n8n.`}</p><p>${r.mode === 'test' ? T`Cette branche est en test : on y change de profil librement. Le mode se choisit dans la page Versions.` : T`Il faut un compte de l’application pour l’ouvrir.`}</p>${r.exclus?.length ? `<p class="souci">${T`Ces utilisateurs n’ont plus de profil dans cette version et ne peuvent plus entrer : ${esc(r.exclus.join(', '))}.`}</p>` : ''}<div class="fin"><button class="b" data-fin>${T`Fermer`}</button><a class="b" href="${esc(g.n8nUrl)}/workflow/${esc(r.workflows[proc()?.id] || Object.values(r.workflows)[0])}" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;color:inherit;text-decoration:none">${T`Voir dans n8n`}</a><a class="b fort" href="/app/${esc(app().id)}" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;color:inherit;text-decoration:none">${T`Ouvrir l’application`}</a></div>`);
     if (f === fiche && sel.quoi === 'app' && ['versions', 'suivi'].includes(sel.page)) reglages();
@@ -680,7 +681,7 @@ async function aller() {
     if (f && (f.sale || enCours)) await pousser();
     Object.assign(session, await api('session')); if (!session.compte || !session.relie) { quitter(); f = null; pageEntree(); return; }
     if (!suivis) { suivis = true; suivre({ appliquer: appliquerTravail, fini: travailFini, change: travailChange, ouverte: () => f?.app.id }); }
-    const id = decodeURIComponent(location.hash.slice(1)); quitter(); if (id.startsWith('/')) { f = null; const [, page, x, y] = id.split('/'); if (!['catalogue', 'importer'].includes(page)) oublierGroupe(); if (x && page in PAGES) { await ouvrir(x); ouvrirPage(page); } else if (page === 'ia') await pageIA(); else if (page === 'outils') await pageOutils(); else if (page === 'groupes') await (x ? pageGroupe(x, { galerie }) : pageGroupes()); else if (page === 'importer') pageImporter({ schemaLu, galerie }); else if (page === 'catalogue') pageCatalogue(x, y, { schemaLu, galerie }); else location.hash = ''; } else if (id) { oublierGroupe(); await ouvrir(id); } else { oublierGroupe(); f = null; g = await api('etat'); pageAccueil(g, { galerie }); }
+    const id = decodeURIComponent(location.hash.slice(1)); quitter(); if (id.startsWith('/')) { f = null; const [, page, x, y] = id.split('/'); if (!['catalogue', 'importer'].includes(page)) oublierGroupe(); if (x && page in PAGES) { await ouvrir(x); ouvrirPage(page); } else if (page === 'ia') await pageIA(); else if (page === 'outils') await pageOutils(); else if (page === 'sauvegardes') await pageSauvegardes(); else if (page === 'groupes') await (x ? pageGroupe(x, { galerie }) : pageGroupes()); else if (page === 'importer') pageImporter({ schemaLu, galerie }); else if (page === 'catalogue') pageCatalogue(x, y, { schemaLu, galerie }); else location.hash = ''; } else if (id) { oublierGroupe(); await ouvrir(id); } else { oublierGroupe(); f = null; g = await api('etat'); pageAccueil(g, { galerie }); }
   } catch (e) { dire(e.message, true); if (location.hash) location.hash = ''; }
 }
 window.addEventListener('hashchange', aller);

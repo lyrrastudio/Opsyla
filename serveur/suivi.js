@@ -6,7 +6,7 @@ module.exports = ({ Erreur, lire, modeDe, ailleurs, donneesDe, noms, adresse }) 
   const f = lire(id), mode = modeDe(f);
   if (mode !== 'test' && !q.studio.gestion) throw new Erreur(403, T`Seul un propriétaire ou un administrateur de n8n peut suivre les dossiers de cette branche.`);
   const base = { nom: f.brouillon.nom, mode, publiee: !!f.publie && !ailleurs(f), dossiers: [], processus: [] }; if (!base.publiee) return base;
-  const d = await donneesDe(f), app = f.publie, qui = noms(f.racine || id), suivies = new Set(app.processus.map((p) => p.table)), cle = (x) => `${x.source}/${x.dossier_id}`, par = (l) => { const m = new Map(); for (const x of l) { const k = cle(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
+  const d = await donneesDe(f, 0), app = f.publie, qui = noms(f.racine || id), suivies = new Set(app.processus.map((p) => p.table)), cle = (x) => `${x.source}/${x.dossier_id}`, par = (l) => { const m = new Map(); for (const x of l) { const k = cle(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
   const taches = par(d.taches), passages = par(d.passages || []), journal = par(d.journal), nom = (x) => (Object.hasOwn(qui, x) ? qui[x] : x);
   const flux = (p) => { const k = app.processus.find((x) => x.nom === p)?.id; return k && f.n8n?.workflows?.[k]; };
   for (const t of app.tables) if (suivies.has(t.id)) for (const l of d.tables[t.id] || []) {
