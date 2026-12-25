@@ -247,6 +247,8 @@ Voir [IA et agents](ia.md).
 
 Tout changement de dessin demande une nouvelle publication. L'éditeur affiche « Modifiée depuis la publication » tant qu'elle n'est pas faite. Les lignes saisies dans la [grille des données](donnees.md) font exception : elles sont écrites tout de suite.
 
+Pour fermer l'application sans rien effacer, voir [Dépublier](versions.md#branches) : chaque branche se dépublie séparément.
+
 ## Utiliser l'application
 
 ![Accueil de l'application publiée](images/app-accueil.webp)

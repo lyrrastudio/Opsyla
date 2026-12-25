@@ -81,7 +81,7 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `serveur/droits.js` | Qui consulte, modifie ou gère chaque application |
 | `serveur/groupes.js`, `serveur/dossiers.js` | Groupes d'applications et comptes communs ; dossiers du studio |
 | `serveur/courrier.js`, `serveur/images.js` | Envoi des liens de mot de passe par n8n ; images choisies par la personne |
-| `serveur/suivi.js`, `serveur/rangement.js` | Suivi des dossiers ; dupliquer, archiver, supprimer |
+| `serveur/suivi.js`, `serveur/rangement.js` | Suivi des dossiers ; dupliquer, dépublier, archiver, supprimer |
 | `serveur/versions.js`, `serveur/depot.js`, `serveur/fusion.js` | Branches, commandes git, comparaison et fusion |
 | `serveur/ia.js`, `serveur/fournisseurs.js`, `serveur/ia-reglages.js`, `serveur/agent.js`, `serveur/claude-code.js` | Demandes à l'IA, fournisseurs, réglages, code des agents |
 | `serveur/travaux.js`, `serveur/demandes.js` | Demandes à l'IA en arrière-plan ; leur historique |
@@ -90,7 +90,7 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `public/studio.js`, `public/studio.css` | Éditeur |
 | `public/rendu.js`, `public/riche.js`, `public/app.js` | Dessin des applications, dans l'aperçu et une fois publiées |
 | `public/groupe.js`, `public/guichet.js` | Page parent d'un groupe ; connexion et mot de passe oublié |
-| `public/groupes.js`, `public/utilisateurs.js`, `public/motdepasse.js`, `public/images.js` | Dans le studio : groupes, utilisateurs, demandes de mot de passe, choix des images |
+| `public/groupes.js`, `public/utilisateurs.js`, `public/motdepasse.js`, `public/images.js`, `public/depublier.js` | Dans le studio : groupes, utilisateurs, demandes de mot de passe, choix des images |
 | `public/modeles.css`, `public/scenes.js`, `public/polices/` | Caractère de chaque modèle visuel, images dessinées, polices |
 | `public/calculs.js`, `public/vues.js` | Formules et lignes multiples, colonnes par statut et calendrier |
 | `public/rangees.js` | Lignes et colonnes : `rang` et `largeur` (en douzièmes) d'un bloc, `dispo` pour les champs d'un formulaire. Rien n'est écrit tant que rien n'est disposé |

@@ -25,6 +25,7 @@ import { installerPlan, outils, poserPlan, cadrerPlan, montrerPion, echelle } fr
 import { installerDonnees, dessinerDonnees, relireDonnees } from './grille.js';
 import { demander, suivre, travailDe, creations } from './travaux.js';
 import { montrerDemandes } from './demandes.js';
+import { depublier } from './depublier.js';
 import { PLACES, choixImage, brancherImages } from './images.js';
 
 /* ---------- vocabulary ---------- */
@@ -166,12 +167,12 @@ function travailChange() { etatAssistant(); $('.montage')?.classList.toggle('act
 
 function etatHaut() {
   const h = $('.haut'); if (!h || !f) return;
-  const etat = occupe || (f.echec ? T`Non enregistré` : f.sale || enCours ? T`Enregistrement…` : f.aJour ? T`Publiée, à jour` : f.publieLe ? T`Modifiée depuis la publication` : T`Brouillon enregistré`) + (lecture() ? T`, consultation seule` : '');
+  const etat = occupe || (f.echec ? T`Non enregistré` : f.sale || enCours ? T`Enregistrement…` : f.aJour ? T`Publiée, à jour` : f.publieLe ? T`Modifiée depuis la publication` : f.depublieLe ? T`Dépubliée, brouillon enregistré` : T`Brouillon enregistré`) + (lecture() ? T`, consultation seule` : '');
   const ici = (k) => (sel.quoi === 'app' && sel.page === k ? ' aria-current="true"' : ''), rond = (attrs, i, t) => `<button class="rond-b" ${attrs} title="${t}" aria-label="${t}">${ic(i)}</button>`;
   h.innerHTML = `<div class="cote"><a class="rond-b" href="#" title="${T`Applications`}" aria-label="${T`Applications`}">${ic('grille')}</a><div class="nom"><h1>${esc(app().nom)}</h1><span class="note${f.echec ? ' rouge' : f.aJour ? ' vert' : ''}" role="status">${esc(etat)}</span></div>
     <label class="branche">${ic('branche')}<select data-branche aria-label="${T`Branche`}">${f.branches.map((b) => `<option value="${esc(b.id)}"${b.id === app().id ? ' selected' : ''}>${esc(b.nom)} (${MODES[b.mode].toLowerCase()})</option>`).join('')}</select></label>${rond(`data-choix-app="versions"${ici('versions')}`, 'versions', T`Versions`)}${f.publieLe && !lecture() ? rond(`data-choix-app="suivi"${ici('suivi')}`, 'liste', T`Suivi des dossiers`) : ''}</div>
     <div class="vues" role="group" aria-label="${T`Affichage`}">${[['ecran', T`Écran`], ['deux', T`Les deux`], ['processus', T`Processus`]].map(([k, t]) => `<button data-vue="${k}" aria-pressed="${vue === k && !['table', 'app'].includes(sel.quoi)}">${t}</button>`).join('')}</div>
-    <div class="cote droit">${rond(`data-a="annuler"${passe.length ? '' : ' disabled'}`, 'annuler', T`Annuler`)}${rond(`data-a="retablir"${futur.length ? '' : ' disabled'}`, 'retablir', T`Rétablir`)}${f.publieLe ? `<a class="b" href="/app/${esc(app().id)}" target="_blank" rel="noopener">${T`Ouvrir`}${ic('ouvrir')}</a>` : ''}${lecture() ? '' : `<button class="b fort" data-a="publier"${occupe || !publiable() ? ' disabled' : ''}${publiable() ? '' : ` title="${T`Publier hors du mode test est réservé aux personnes qui gèrent cette application.`}"`}>${T`Publier`}</button>`}</div>`;
+    <div class="cote droit">${rond(`data-a="annuler"${passe.length ? '' : ' disabled'}`, 'annuler', T`Annuler`)}${rond(`data-a="retablir"${futur.length ? '' : ' disabled'}`, 'retablir', T`Rétablir`)}${f.publieLe ? `<a class="b" href="/app/${esc(app().id)}" target="_blank" rel="noopener">${T`Ouvrir`}${ic('ouvrir')}</a>` : ''}${f.publieLe && !lecture() && publiable() ? rond(`data-a="depublier"${occupe ? ' disabled' : ''}`, 'couper', T`Dépublier cette branche`) : ''}${lecture() ? '' : `<button class="b fort" data-a="publier"${occupe || !publiable() ? ' disabled' : ''}${publiable() ? '' : ` title="${T`Publier hors du mode test est réservé aux personnes qui gèrent cette application.`}"`}>${T`Publier`}</button>`}</div>`;
 }
 racine.addEventListener('click', async (ev) => {
   const q = ev.target.closest('[data-moi]')?.dataset.moi; if (!q) return;
@@ -191,6 +192,12 @@ racine.addEventListener('click', (ev) => {
   if (b.dataset.a === 'annuler') voyager(passe, futur);
   if (b.dataset.a === 'retablir') voyager(futur, passe);
   if (b.dataset.a === 'publier') publier();
+  if (b.dataset.a === 'depublier') {
+    const fiche = f; depublier({ id: app().id, nom: app().nom, branche: f.branches.find((x) => x.id === app().id)?.nom || '', mode: f.mode }, (r) => {
+      Object.assign(fiche, { publieLe: r.publieLe, aJour: r.aJour, depublieLe: r.depublieLe }); if (f !== fiche) return;
+      relireDonnees(); etatHaut(); if (sel.quoi === 'app' && ['versions', 'suivi'].includes(sel.page)) reglages();
+    });
+  }
 });
 // Each thumbnail is the application itself, drawn with the template and filled with samples.
 const rayonsModeles = (modele, actuel, e) => `<div class="modeles grands ${modele.format}">${Object.entries(MODELES).map(([k, [nom, texte]]) => `<div class="modele"><div class="mini" inert aria-hidden="true"><div>${dessiner({ ...modele, modele: k }, e)}</div></div><button data-modele="${k}" aria-pressed="${k === actuel}">${T(nom)}</button><p>${T(texte)}</p></div>`).join('')}</div>`;
@@ -211,7 +218,7 @@ async function publier() {
   if (!g.n8n) { const d = dialogue(`<h2>${T`Relier le studio à n8n`}</h2><p>${T`n8n va vous demander d’autoriser le studio à créer des workflows et des tables. Une seule fois suffit. Vous reviendrez ici ensuite.`}</p><div class="fin"><button class="b" data-fin>${T`Plus tard`}</button><button class="b fort" data-ok>${T`Ouvrir n8n`}</button></div>`); $('[data-ok]', d).onclick = connecter; return; }
   const fiche = f; occupe = T`Publication dans n8n…`; etatHaut();
   try {
-    const r = await api(`apps/${app().id}/publier`, {}); fiche.publieLe = r.publieLe; fiche.aJour = r.aJour; fiche.mode = r.mode; relireDonnees();
+    const r = await api(`apps/${app().id}/publier`, {}); fiche.publieLe = r.publieLe; fiche.depublieLe = null; fiche.aJour = r.aJour; fiche.mode = r.mode; relireDonnees();
     const n = Object.values(r.workflows).length;
     dialogue(`<h2>${T`L’application est publiée`}</h2><p>${T`${n} workflows sont actifs dans le dossier « Studio » de n8n.`}</p><p>${r.mode === 'test' ? T`Cette branche est en test : on y change de profil librement. Le mode se choisit dans la page Versions.` : T`Il faut un compte de l’application pour l’ouvrir.`}</p>${r.exclus?.length ? `<p class="souci">${T`Ces utilisateurs n’ont plus de profil dans cette version et ne peuvent plus entrer : ${esc(r.exclus.join(', '))}.`}</p>` : ''}<div class="fin"><button class="b" data-fin>${T`Fermer`}</button><a class="b" href="${esc(g.n8nUrl)}/workflow/${esc(r.workflows[proc()?.id] || Object.values(r.workflows)[0])}" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;color:inherit;text-decoration:none">${T`Voir dans n8n`}</a><a class="b fort" href="/app/${esc(app().id)}" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;color:inherit;text-decoration:none">${T`Ouvrir l’application`}</a></div>`);
     if (f === fiche && sel.quoi === 'app' && ['versions', 'suivi'].includes(sel.page)) reglages();
@@ -564,7 +571,7 @@ function suiviTache(n) {
   const autres = app().roles.filter((x) => x !== n.role), nb = (nom, k, aide) => ligne(nom, n, k, aide, 'number').replace('<input', `<input data-zero${k === 'delai' ? ' data-refaire' : ''} min="0"`);
   return `${autres.length ? `<h3>${T`Demander aussi, en même temps`}</h3>${autres.map((x) => appartenir(x, n, 'autres', x)).join('')}${n.autres?.length ? menu(T`La demande est acceptée quand`, n, 'accord', { '': T`tous ont accepté`, un: T`un seul a accepté` }) : ''}` : ''}
     <h3>${T`Échéance`}</h3>${nb(T`Répondre en`, 'delai', n.delai ? '' : T`0 : pas d’échéance.`)}${n.delai ? menu(T`Unité`, n, 'unite', UNITES) + nb(T`Nombre de relances`, 'relances', T`Une relance à chaque échéance dépassée.`) + menu(T`Sans réponse, confier à`, n, 'remplacant', { '': T`Personne d’autre`, ...Object.fromEntries(autres.map((x) => [x, x])) }) : ''}
-    <h3>${T`Prévenir`}</h3>${coche(T`Envoyer un e-mail aux personnes concernées`, n, 'prevenir')}${n.prevenir ? ligne(T`Expéditeur`, n, 'expediteur', T`Une adresse autorisée par le compte SMTP de n8n.`) : ''}<p class="aide">${n.prevenir ? T`Le message part aux comptes de ce profil dont l’identifiant est une adresse e-mail.` : T`La tâche est toujours signalée dans l’application.`}</p>`;
+    <h3>${T`Prévenir`}</h3>${coche(T`Envoyer un e-mail aux personnes concernées`, n, 'prevenir')}${n.prevenir ? ligne(T`Expéditeur`, n, 'expediteur', T`Une adresse autorisée par le compte SMTP de n8n.`) : ''}<p class="aide">${n.prevenir ? T`Le message part à l’adresse e-mail de chaque personne qui a ce profil.` : T`La tâche est toujours signalée dans l’application.`}</p>`;
 }
 // When the process starts: when a form is submitted, or on a schedule.
 function reglagesDepart(n, t) {

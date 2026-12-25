@@ -1,7 +1,8 @@
 // Parent page of a group: one sign-in, then every application this person can open.
-import { dessinerGroupe } from './rendu.js';
+import { dessinerGroupe, onglet } from './rendu.js';
 import { appeler, guichet } from './guichet.js';
 import { traduire } from './langue.js';
+window.name = onglet(location.pathname);
 const racine = document.getElementById('app'); let m = null, langue = navigator.language.startsWith('fr') ? 'fr' : 'en', minuterie;
 const api = appeler(`${location.pathname.replace(/\/$/, '')}/api`, (x, ...v) => traduire(langue)(x, ...v));
 const fermer = () => { clearInterval(minuterie); m = null; };

@@ -23,6 +23,13 @@ Un parcours habituel :
 3. testez-la à son adresse ;
 4. fusionnez-la dans `main`, puis publiez `main`.
 
+**Dépublier** : chaque branche se dépublie séparément, depuis la page « Versions » ou avec le bouton rond à côté de « Ouvrir ».
+
+- L'application se ferme pour cette branche et ses workflows s'arrêtent dans n8n. Les autres branches ne changent pas.
+- Rien n'est effacé : les données, les versions et les utilisateurs restent. « Publier » la remet en ligne.
+- Un rappel déjà programmé par un dossier en cours peut encore partir.
+- En test, il faut le droit « Modifier » ; en intégration et en production, le droit « Gérer ».
+
 **Fusions** : elles se font élément par élément (écran, champ, étape). Si les deux branches ont changé la même chose, le studio demande quoi garder.
 
 **Supprimer une branche** : ses workflows sont archivés, ses tables restent dans n8n, ses versions restent récupérables sous `refs/corbeille`.

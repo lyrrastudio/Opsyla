@@ -52,7 +52,9 @@
 .droite summary { cursor: pointer; }
 dialog h3 { margin: 1rem 0 .35rem; font-size: 1rem; }
 dialog .texte { white-space: pre-line; max-height: 26vh; overflow: auto; padding: .7rem .85rem; border-radius: 6px; background: light-dark(#f3f1fb, #2b2746); }
-dialog .r :is(input:not([type=checkbox]), select, textarea) { box-sizing: border-box; padding: .4rem .55rem; border: 1px solid var(--bord); border-radius: 10px; background: var(--feuille); font: inherit; }
+dialog :where(input:not([type=checkbox], [type=radio], [type=color], [type=file], [type=range]), select, textarea):where(:not(.a *, .cherche *)) { box-sizing: border-box; min-height: 2.75rem; padding: .5rem .8rem; border: 1px solid var(--bord); border-radius: 12px; background-color: var(--feuille); font: inherit; color: inherit; }
+:is(dialog, .bloc-g, .page-app .r) select:where(:not(.a *)) { appearance: none; -webkit-appearance: none; padding-right: 2.4rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d779c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .6rem center; background-size: 1.25rem; text-overflow: ellipsis; }
+:is(dialog, .accueil, .s) :is(input:not([type=checkbox], [type=radio], [type=color], [type=file], [type=range]), select, textarea):where(:not(.a *, .cherche *, .demande *, .grille *)):focus-visible { outline: 2px solid var(--lien); outline-offset: -1px; box-shadow: 0 0 0 4px light-dark(rgb(91 63 224 / .16), rgb(168 152 255 / .24)); }
 dialog .r input[type=checkbox] { justify-self: start; }
 dialog:has(form) { max-height: calc(100dvh - 3rem); overflow: auto; box-sizing: border-box; }
 dialog .resultat { margin: 1rem 0; }

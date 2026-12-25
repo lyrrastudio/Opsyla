@@ -42,7 +42,7 @@ const reelDe = (f) => !f.racine || modeDe(f) === 'production' || !!f.reel;
 // Published to an n8n the studio is no longer linked to: its identifiers are worthless there.
 const ailleurs = (f) => !!f.n8n?.adresse && f.n8n.adresse !== adresse;
 const signature = (a) => JSON.stringify(ia.resoudre(a));
-const vue = (f) => ({ app: f.brouillon, version: f.version, problemes: verifier(f.brouillon), publieLe: f.publieLe || null, aJour: !!f.publie && comparable(f.publie) === comparable(f.brouillon) && (!avecIA(f.brouillon) || f.iaPubliee === signature(f.brouillon)) && (!f.racine || reelDe(f) === !!f.publieReel) && !ailleurs(f), mode: modeDe(f), utilisateurs: comptes.liste(f.racine || f.brouillon.id).length, workflows: f.n8n?.workflows || {}, groupe: groupeCourt(f.racine || f.brouillon.id), ...git.resume(f) });
+const vue = (f) => ({ app: f.brouillon, version: f.version, problemes: verifier(f.brouillon), publieLe: f.publieLe || null, depublieLe: f.depublieLe || null, aJour: !!f.publie && comparable(f.publie) === comparable(f.brouillon) && (!avecIA(f.brouillon) || f.iaPubliee === signature(f.brouillon)) && (!f.racine || reelDe(f) === !!f.publieReel) && !ailleurs(f), mode: modeDe(f), utilisateurs: comptes.liste(f.racine || f.brouillon.id).length, workflows: f.n8n?.workflows || {}, groupe: groupeCourt(f.racine || f.brouillon.id), ...git.resume(f) });
 const groupeCourt = (racine) => { const g = groupes.de(racine); return g ? { id: g.id, nom: g.nom } : null; };
 function creer(brut, email) {
   const base = ident(brut?.nom, 'application').slice(0, 24).replace(/_$/, ''); let id = base, n = 2;
@@ -77,7 +77,7 @@ async function webhook(f, chemin, corps) {
   if (!r.ok || !j?.ok) throw new Erreur(502, T`Le processus n8n n’a pas abouti. Consultez l’onglet Exécutions de n8n.`, { statut: r.status });
   return j;
 }
-const publiee = (id) => { const f = lire(id); if (!f.publie) throw new Erreur(404, T`Cette application n’est pas encore publiée.`); if (f.archivee) throw new Erreur(403, T`Cette application est archivée. Adressez-vous à la personne qui la gère.`); return f; };
+const publiee = (id) => { const f = lire(id); if (!f.publie) throw f.depublieLe ? new Erreur(403, T`Cette application est fermée pour le moment. Adressez-vous à la personne qui la gère.`) : new Erreur(404, T`Cette application n’est pas encore publiée.`); if (f.archivee) throw new Erreur(403, T`Cette application est archivée. Adressez-vous à la personne qui la gère.`); return f; };
 const roleDe = (f, r, permis = f.publie.roles) => { if (!permis.includes(r)) throw new Erreur(400, T`Profil inconnu.`); return r; };
 // Who is opening this application? In test mode, someone signed in to the studio. Otherwise, an application account.
 const vitrine = ({ id, nom, description, couleur, modele, langue: l, format, images: i }) => ({ id, nom, description, couleur, modele, langue: l, format, ...(i?.connexion && { images: { connexion: i.connexion } }) });
@@ -105,12 +105,12 @@ const guichet = {
   },
   // The answer is the same, and leaves at the same time, whether the account exists or not. Each request counts as an attempt.
   oublier(porte, page, nom, c, q) {
-    const identifiant = String(c.identifiant || '').trim().slice(0, 100), cle = `oubli/${porte.ref}/${identifiant.toLowerCase()}`, parLien = courrier.actif(); if (!identifiant) throw new Erreur(400, T`Indiquez votre identifiant.`);
+    const identifiant = String(c.identifiant || '').trim().slice(0, 254), cle = `oubli/${porte.ref}/${identifiant.toLowerCase()}`, parLien = courrier.actif(); if (!identifiant) throw new Erreur(400, T`Indiquez votre identifiant.`);
     freiner(q, cle); rate(q, cle);
     setImmediate(() => {
       try {
         const r = comptes.demander(porte.ref, identifiant, parLien); if (!r?.jeton) return;
-        courrier.envoyer({ a: r.identifiant, objet: T`Nouveau mot de passe pour ${nom}`, texte: [T`Bonjour ${r.nom},`, T`Vous avez demandé un nouveau mot de passe pour ${nom}. Choisissez-le ici :`, `${PUBLIQUE}${page}#nouveau=${r.jeton}`, T`Ce lien sert une seule fois, pendant une heure. Si vous n’avez rien demandé, ignorez ce message : votre mot de passe ne change pas.`].join('\n\n') }).catch((e) => console.error(`Password email not sent: ${e.message}`));
+        courrier.envoyer({ a: r.courriel, objet: T`Nouveau mot de passe pour ${nom}`, texte: [T`Bonjour ${r.nom},`, T`Vous avez demandé un nouveau mot de passe pour ${nom}. Choisissez-le ici :`, `${PUBLIQUE}${page}#nouveau=${r.jeton}`, T`Votre identifiant : ${r.identifiant}`, T`Ce lien sert une seule fois, pendant une heure. Si vous n’avez rien demandé, ignorez ce message : votre mot de passe ne change pas.`].join('\n\n') }).catch((e) => console.error(`Password email not sent: ${e.message}`));
       } catch (e) { console.error(e); }
     });
     return { parLien };
@@ -351,10 +351,15 @@ const routes = {
     enTraitement.add(p.id);
     const app = f.brouillon, n8n = f.n8n && !ailleurs(f) ? f.n8n : { workflows: {} }; n8n.adresse = adresse;
     const memoriser = (x) => { const g = lire(p.id); g.n8n = n8n; Object.assign(g, x); ecrire(g); return g; };
-    try { const commit = await git.tracer(p.id); await publier(git.pourPublier(f), n8n, { appeler: mcp.appeler, cle: f.cle, ia: ia.pour, destinataires: comptes.destinataires(f.racine || p.id), lien: `${PUBLIQUE}/app/${p.id}` }); const g = memoriser({ publie: app, iaPubliee: signature(app), publieLe: new Date().toISOString(), publieReel: reelDe(f), publieCommit: commit });
+    try { const commit = await git.tracer(p.id); await publier(git.pourPublier(f), n8n, { appeler: mcp.appeler, cle: f.cle, ia: ia.pour, destinataires: comptes.destinataires(f.racine || p.id), lien: `${PUBLIQUE}/app/${p.id}` }); const g = memoriser({ publie: app, iaPubliee: signature(app), publieLe: new Date().toISOString(), publieReel: reelDe(f), publieCommit: commit, depublieLe: null });
       return { ...vue(g), exclus: modeDe(g) === 'test' ? [] : comptes.liste(g.racine || p.id).filter((u) => u.actif && !u.roles.some((r) => app.roles.includes(r))).map((u) => u.nom) }; }
     catch (e) { memoriser({}); throw new Erreur(e.code === 401 ? 428 : 502, e.message === 'fetch failed' ? T`n8n ne répond pas. Vérifiez qu’il est démarré.` : e.message); }
     finally { enTraitement.delete(p.id); }
+  },
+  // One branch at a time: the others stay online. Same permissions as publishing.
+  'POST /api/apps/:id/depublier': async (p, _, q) => {
+    if (modeDe(lire(p.id)) !== 'test') droits.exiger(p.id, q.studio, 'gerer');
+    const autreN8n = ailleurs(lire(p.id)); await rangement.depublier(p.id); return { ...vue(lire(p.id)), autreN8n };
   },
   'POST /api/n8n/connecter': async (_, __, q) => (rattachable(q), { adresse: await mcp.commencer().catch((e) => { throw new Erreur(502, e.message.startsWith('n8n') ? e.message : T`n8n ne répond pas. Vérifiez qu’il est démarré.`); }) }),
   'GET /app/:id/api/modele': (p, _, q) => {

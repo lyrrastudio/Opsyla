@@ -36,7 +36,7 @@
 | An email was not sent | On a branch other than `main`, outside production, emails are only noted in the history. Otherwise, look at the Executions tab in n8n. |
 | "The n8n process did not complete." | The Executions tab in n8n shows the step at fault. |
 | A document is refused | PDF or image (PNG, JPEG, WebP), 8 MB at most. |
-| Someone did not receive the password link | Their username must be an email address and sending must be turned on. Otherwise, their request appears on the "Users" page. |
+| Someone did not receive the password link | Their account must have an email address and sending must be turned on. Otherwise, their request appears on the "Users" page. |
 | "This link is no longer valid." | It works only once, for one hour. Ask for another one. |
 | An application is missing from the parent page of a group | The person has no profile in it, or the application is in test, archived or not published. |
 

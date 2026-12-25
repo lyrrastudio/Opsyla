@@ -247,6 +247,8 @@ See [AI and agents](ai.md).
 
 Any change to the design requires a new publication. The editor shows "Changed since publication" until it is done. Rows entered in the [data grid](data.md) are the exception: they are written straight away.
 
+To close the application without erasing anything, see [Unpublishing](versions.md#branches): each branch is unpublished separately.
+
 ## Using the application
 
 ![Home page of the published application](../images/app-accueil.webp)

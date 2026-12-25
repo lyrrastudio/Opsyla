@@ -2,6 +2,7 @@
 import { esc } from './rendu.js';
 import { T, LANGUE, $, api, dire, dialogue, MODES } from './commun.js';
 import { occuper } from './pages.js';
+import { depublier } from './depublier.js';
 
 const quand = (d) => new Date(d).toLocaleString(LANGUE === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const pluriel = (n, un, des) => (n === 1 ? un : des);
@@ -11,14 +12,14 @@ export async function panneauVersions(z, id, { relire: editeur, page }) {
   let e = await api(`apps/${id}/git`);
   const appel = (quoi, corps = {}, ou = id) => api(`apps/${ou}/git/${quoi}`, corps);
   const situation = (b) => [
-    b.id === null ? T`Pas encore ouverte ici` : b.publiee ? (b.aJour ? T`Publiée, à jour` : T`Modifiée depuis la publication`) : T`Pas encore publiée`,
+    b.id === null ? T`Pas encore ouverte ici` : b.publiee ? (b.aJour ? T`Publiée, à jour` : T`Modifiée depuis la publication`) : b.depubliee ? T`Dépubliée` : T`Pas encore publiée`,
     b.changements ? pluriel(b.changements, T`1 changement non enregistré`, T`${b.changements} changements non enregistrés`) : '',
     b.principale ? (b.principale.avance ? pluriel(b.principale.avance, T`1 version à fusionner dans ${e.principale}`, T`${b.principale.avance} versions à fusionner dans ${e.principale}`) : T`Rien à fusionner dans ${e.principale}`) : '',
     b.principale?.retard ? pluriel(b.principale.retard, T`1 version de retard sur ${e.principale}`, T`${b.principale.retard} versions de retard sur ${e.principale}`) : '',
     b.distante ? (b.distante.avance === null ? T`Absente du dépôt distant` : [b.distante.avance && pluriel(b.distante.avance, T`1 version à envoyer`, T`${b.distante.avance} versions à envoyer`), b.distante.retard && pluriel(b.distante.retard, T`1 version à recevoir`, T`${b.distante.retard} versions à recevoir`)].filter(Boolean).join(', ') || T`Synchronisée`) : '',
   ].filter(Boolean).join('. ');
   const ligne = (b) => `<li${b.nom === e.branche ? ' aria-current="true"' : ''}><div><strong>${esc(b.nom)}</strong><p>${esc(situation(b))}.</p></div>
-    <div class="gestes">${b.id ? `<label class="mode"><span>${T`Mode`}</span><select data-mode="${esc(b.id)}">${Object.entries(MODES).map(([k, n]) => `<option value="${k}"${k === b.mode ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}${b.publiee ? `<a class="b" href="/app/${esc(b.id)}" target="_blank" rel="noopener">${b.mode === 'test' ? T`Tester` : T`Ouvrir`}</a>` : ''}${b.nom !== e.branche ? `<button class="b" data-v="aller" data-nom="${esc(b.nom)}">${T`Passer sur cette branche`}</button>${b.locale ? `<button class="b" data-v="fusionner" data-nom="${esc(b.nom)}">${T`Fusionner dans ${esc(e.branche)}`}</button>` : ''}` : ''}${b.nom !== e.principale && b.locale ? `<button class="b danger" data-v="supprimer" data-nom="${esc(b.nom)}">${T`Supprimer`}</button>` : ''}</div></li>`;
+    <div class="gestes">${b.id ? `<label class="mode"><span>${T`Mode`}</span><select data-mode="${esc(b.id)}">${Object.entries(MODES).map(([k, n]) => `<option value="${k}"${k === b.mode ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}${b.publiee ? `<a class="b" href="/app/${esc(b.id)}" target="_blank" rel="noopener">${b.mode === 'test' ? T`Tester` : T`Ouvrir`}</a>${e.droit === 'gerer' || (b.mode === 'test' && e.droit === 'modifier') ? `<button class="b" data-v="depublier" data-nom="${esc(b.nom)}">${T`Dépublier`}</button>` : ''}` : ''}${b.nom !== e.branche ? `<button class="b" data-v="aller" data-nom="${esc(b.nom)}">${T`Passer sur cette branche`}</button>${b.locale ? `<button class="b" data-v="fusionner" data-nom="${esc(b.nom)}">${T`Fusionner dans ${esc(e.branche)}`}</button>` : ''}` : ''}${b.nom !== e.principale && b.locale ? `<button class="b danger" data-v="supprimer" data-nom="${esc(b.nom)}">${T`Supprimer`}</button>` : ''}</div></li>`;
   const dessiner = () => {
     if (!z.isConnected) return;
     z.innerHTML = `<p class="ici">${T`Vous êtes sur la branche ${esc(e.branche)}.`}</p>
@@ -51,6 +52,7 @@ export async function panneauVersions(z, id, { relire: editeur, page }) {
     r = await appel(quoi, { ...corps, choix }); if (r.conflits) throw new Error(T`La branche a changé entre-temps. Recommencez.`); return r;
   }
   const G = {
+    depublier: async (d) => { const b = e.branches.find((x) => x.nom === d.nom); depublier({ id: b.id, nom: e.nom, branche: b.nom, mode: b.mode }, relire); },
     aller: async (d) => { const r = await appel('ouvrir', { nom: d.nom }); location.hash = `#/versions/${r.id}`; },
     fusionner: async (d) => { const r = await fusionner('fusionner', { de: d.nom }, d.nom); if (!r) return; await relire(); dire(r.rien ? T`Rien à fusionner : ${e.branche} contient déjà tout.` : T`Fusion faite dans ${e.branche}. Publiez cette branche pour l’appliquer dans n8n.`); },
     synchroniser: async () => {

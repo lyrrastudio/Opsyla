@@ -23,6 +23,13 @@ A typical path:
 3. test it at its address;
 4. merge it into `main`, then publish `main`.
 
+**Unpublishing**: each branch is unpublished separately, from the "Versions" page or with the round button beside "Open".
+
+- The application closes for that branch and its workflows stop in n8n. The other branches do not change.
+- Nothing is erased: the data, the versions and the users stay. "Publish" puts it back online.
+- A reminder already scheduled by an open request may still be sent.
+- In test, the "Edit" permission is enough; in integration and production, it takes "Manage".
+
 **Merging** works element by element (screen, field, step). If both branches changed the same thing, the studio asks which to keep.
 
 **Deleting a branch**: its workflows are archived, its tables stay in n8n, and its versions can still be recovered under `refs/corbeille`.

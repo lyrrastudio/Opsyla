@@ -36,7 +36,7 @@
 | Un e-mail n'est pas parti | Sur une branche autre que `main`, hors production, les e-mails sont seulement notés dans le suivi. Sinon, consultez l'onglet Executions de n8n. |
 | « Le processus n8n n'a pas abouti. » | L'onglet Executions de n8n montre l'étape en cause. |
 | Un document est refusé | PDF ou image (PNG, JPEG, WebP), 8 Mo au plus. |
-| Une personne n'a pas reçu le lien de mot de passe | Son identifiant doit être une adresse e-mail et l'envoi doit être activé. Sinon, sa demande s'affiche sur la page « Utilisateurs ». |
+| Une personne n'a pas reçu le lien de mot de passe | Son compte doit avoir une adresse e-mail et l'envoi doit être activé. Sinon, sa demande s'affiche sur la page « Utilisateurs ». |
 | « Ce lien n'est plus valable. » | Il sert une seule fois, pendant une heure. Demandez-en un autre. |
 | Une application manque sur la page parent d'un groupe | La personne n'y a pas de profil, ou l'application est en test, archivée ou pas publiée. |
 

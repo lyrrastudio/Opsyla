@@ -8,7 +8,7 @@ const hacher = async (mdp, sel) => (await scrypt(String(mdp).normalize('NFKC'), 
 // Readable aloud: no 0, O, 1, l or I.
 const LETTRES = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const provisoire = () => Array.from({ length: 14 }, () => LETTRES[crypto.randomInt(LETTRES.length)]).join('').replace(/^(.{4})(.{5})/, '$1-$2-');
-const ADRESSE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/, UNE_HEURE = 3600e3, empreinte = (j) => crypto.createHash('sha256').update(String(j)).digest('base64url');
+const ADRESSE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/, UNE_HEURE = 3600e3, empreinte = (j) => crypto.createHash('sha256').update(String(j)).digest('base64url');
 
 module.exports = function comptes({ dossier, Erreur, groupeDe = () => '' }) {
   fs.mkdirSync(dossier, { recursive: true, mode: 0o700 });
@@ -19,7 +19,10 @@ module.exports = function comptes({ dossier, Erreur, groupeDe = () => '' }) {
   const lire = (ref) => ouvrir(lieu(ref)), ecrire = (ref, d) => poser(lieu(ref), d);
   // In a group, "acces" keeps the profiles application by application. Elsewhere, "roles" is enough.
   const rolesDe = (u, ref) => (!u.acces ? u.roles : estGroupe(ref) ? [...new Set(Object.values(u.acces).flat())] : (Object.hasOwn(u.acces, ref) && u.acces[ref]) || []);
-  const public_ = (u, ref) => ({ id: u.id, identifiant: u.identifiant, nom: u.nom, roles: rolesDe(u, ref), ...(estGroupe(ref) && { acces: u.acces }), actif: u.actif, provisoire: u.provisoire, vuLe: u.vuLe || null, demande: u.demande || null });
+  // Where to write to someone. An account created before this field existed uses its identifier, when it is an address.
+  const courrielDe = (u) => u.courriel ?? (ADRESSE.test(u.identifiant) ? u.identifiant : '');
+  const courrielPropre = (v) => { const a = String(v || '').trim().toLowerCase(); if (a && (a.length > 254 || !ADRESSE.test(a))) throw new Erreur(400, T`Cette adresse e-mail n’est pas valable.`); return a; };
+  const public_ = (u, ref) => ({ id: u.id, identifiant: u.identifiant, courriel: courrielDe(u), nom: u.nom, roles: rolesDe(u, ref), ...(estGroupe(ref) && { acces: u.acces }), actif: u.actif, provisoire: u.provisoire, vuLe: u.vuLe || null, demande: u.demande || null });
   const trouver = (d, id) => { const u = d.utilisateurs.find((x) => x.id === id); if (!u) throw new Erreur(404, T`Cet utilisateur n’existe plus.`); return u; };
   const nomPropre = (n) => { const v = String(n || '').trim().slice(0, 80); if (!v) throw new Erreur(400, T`Indiquez le nom de cette personne.`); return v; };
   const garder = (rs, permis) => [...new Set(Array.isArray(rs) ? rs : [])].filter((r) => permis.includes(r));
@@ -40,19 +43,21 @@ module.exports = function comptes({ dossier, Erreur, groupeDe = () => '' }) {
     // The other people of the group, who can be given a profile here.
     autres: (ref) => (partage(ref) ? lire(ref).utilisateurs.filter((u) => !rolesDe(u, ref).length).map(({ id, identifiant, nom }) => ({ id, identifiant, nom })).sort(parNom) : []),
     noms: (ref) => Object.fromEntries(lire(ref).utilisateurs.map((u) => [u.identifiant, u.nom])),
-    // Who to write to for each profile: active accounts whose identifier is an email address.
-    destinataires(ref) { const r = {}; for (const u of lire(ref).utilisateurs) if (u.actif && ADRESSE.test(u.identifiant)) for (const x of rolesDe(u, ref)) (r[x] ||= []).push(u.identifiant); return r; },
+    // Who to write to for each profile: active accounts that have an email address. A shared mailbox receives a single message.
+    destinataires(ref) { const r = {}; for (const u of lire(ref).utilisateurs) { const a = courrielDe(u); if (u.actif && a) for (const x of rolesDe(u, ref)) if (!(r[x] ||= []).includes(a)) r[x].push(a); } return r; },
     async creer(ref, c, permis) {
-      const identifiant = String(c.identifiant || '').trim().toLowerCase(), nom = nomPropre(c.nom);
+      const nom = nomPropre(c.nom), adresse = courrielPropre(c.courriel), identifiant = String(c.identifiant || '').trim().toLowerCase() || adresse;
       const droits = estGroupe(ref) ? { acces: accesPropres(c.acces, permis) } : partage(ref) ? { acces: { [ref]: rolesPropres(c.roles, permis) } } : { roles: rolesPropres(c.roles, permis) };
       if (!/^[a-z0-9][a-z0-9._@+-]{1,79}$/.test(identifiant)) throw new Erreur(400, T`L’identifiant accepte une adresse e-mail, ou des lettres sans accent, des chiffres et . _ -`);
       const mdp = provisoire(), secret = await nouveau(mdp), d = lire(ref);
       if (d.utilisateurs.some((u) => u.identifiant === identifiant)) throw new Erreur(409, partage(ref) ? T`« ${identifiant} » a déjà un compte dans le groupe. Donnez-lui seulement un profil dans cette application.` : T`L’identifiant « ${identifiant} » est déjà utilisé.`);
-      const u = { id: crypto.randomBytes(9).toString('base64url'), identifiant, nom, ...droits, actif: true, provisoire: true, ...secret }; d.utilisateurs.push(u); ecrire(ref, d);
+      const u = { id: crypto.randomBytes(9).toString('base64url'), identifiant, courriel: adresse || (ADRESSE.test(identifiant) ? identifiant : ''), nom, ...droits, actif: true, provisoire: true, ...secret }; d.utilisateurs.push(u); ecrire(ref, d);
       return { utilisateur: public_(u, ref), motDePasse: mdp };
     },
     modifier(ref, id, c, permis) {
       const d = lire(ref), u = trouver(d, id); u.nom = nomPropre(c.nom);
+      // A link already sent to the former address no longer works.
+      if (c.courriel !== undefined) { const a = courrielPropre(c.courriel); if (a !== courrielDe(u)) delete u.lien; u.courriel = a; }
       if (estGroupe(ref)) u.acces = accesPropres(c.acces, permis); else if (partage(ref)) donner(u, ref, garder(c.roles, permis)); else u.roles = rolesPropres(c.roles, permis);
       u.actif = c.actif !== false; if (!u.actif) oublier(u); ecrire(ref, d); return public_(u, ref);
     },
@@ -75,10 +80,12 @@ module.exports = function comptes({ dossier, Erreur, groupeDe = () => '' }) {
 
     /* ---------- forgotten password ---------- */
     // The request is noted for the people who manage the accounts. With "parLien", a single-use link is prepared: only its fingerprint is written.
+    // An email address is accepted too, as long as it belongs to a single account.
     demander(ref, identifiant, parLien) {
-      const cherche = String(identifiant || '').trim().toLowerCase(), d = lire(ref), u = d.utilisateurs.find((x) => x.identifiant === cherche); if (!u || !u.actif) return null;
-      const jeton = parLien && ADRESSE.test(u.identifiant) ? crypto.randomBytes(32).toString('base64url') : '';
-      u.demande = new Date().toISOString(); if (jeton) u.lien = { empreinte: empreinte(jeton), fin: Date.now() + UNE_HEURE }; ecrire(ref, d); return { nom: u.nom, identifiant: u.identifiant, jeton };
+      const cherche = String(identifiant || '').trim().toLowerCase(), d = lire(ref), memes = d.utilisateurs.filter((x) => x.actif && courrielDe(x) === cherche);
+      const u = d.utilisateurs.find((x) => x.identifiant === cherche) || (cherche && memes.length === 1 ? memes[0] : null); if (!u || !u.actif) return null;
+      const courriel = courrielDe(u), jeton = parLien && courriel ? crypto.randomBytes(32).toString('base64url') : '';
+      u.demande = new Date().toISOString(); if (jeton) u.lien = { empreinte: empreinte(jeton), fin: Date.now() + UNE_HEURE }; ecrire(ref, d); return { nom: u.nom, identifiant: u.identifiant, courriel, jeton };
     },
     async changerParLien(ref, jeton, mdp) {
       const e = empreinte(jeton), celui = (d) => { const u = jeton && d.utilisateurs.find((x) => x.lien?.empreinte === e); if (!u || !u.actif || u.lien.fin < Date.now()) throw new Erreur(400, T`Ce lien n’est plus valable. Demandez-en un autre.`, { perime: true }); return u; };
@@ -92,7 +99,7 @@ module.exports = function comptes({ dossier, Erreur, groupeDe = () => '' }) {
       const g = `groupe.${gid}`, d = ouvrir(g), a = ouvrir(racine), reunis = [];
       for (const u of a.utilisateurs) {
         const { roles, demande: _d, lien: _l, ...reste } = u, deja = d.utilisateurs.find((x) => x.identifiant === u.identifiant);
-        // A closed account does not open the application again through the group.
+        // A closed account does not open the application again through the group. The group's address stays: whoever receives the link opens the account.
         if (deja) { reunis.push(deja.nom); if (u.actif) donner(deja, racine, roles); } else d.utilisateurs.push({ ...reste, acces: { [racine]: roles } });
       }
       poser(g, d); return { ajoutes: a.utilisateurs.length - reunis.length, reunis };

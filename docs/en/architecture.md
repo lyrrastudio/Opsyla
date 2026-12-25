@@ -81,7 +81,7 @@ The server is written in JavaScript for Node.js, without dependencies. The inter
 | `serveur/droits.js` | Who views, edits or manages each application |
 | `serveur/groupes.js`, `serveur/dossiers.js` | Groups of applications and shared accounts; studio folders |
 | `serveur/courrier.js`, `serveur/images.js` | Sending password links through n8n; pictures chosen by the person |
-| `serveur/suivi.js`, `serveur/rangement.js` | Request tracking; duplicate, archive, delete |
+| `serveur/suivi.js`, `serveur/rangement.js` | Request tracking; duplicate, unpublish, archive, delete |
 | `serveur/versions.js`, `serveur/depot.js`, `serveur/fusion.js` | Branches, git commands, comparison and merging |
 | `serveur/ia.js`, `serveur/fournisseurs.js`, `serveur/ia-reglages.js`, `serveur/agent.js`, `serveur/claude-code.js` | Requests to the AI, providers, settings, agent code |
 | `serveur/travaux.js`, `serveur/demandes.js` | Background requests to the AI; their history |
@@ -90,7 +90,7 @@ The server is written in JavaScript for Node.js, without dependencies. The inter
 | `public/studio.js`, `public/studio.css` | Editor |
 | `public/rendu.js`, `public/riche.js`, `public/app.js` | Drawing applications, in the preview and once published |
 | `public/groupe.js`, `public/guichet.js` | Parent page of a group; signing in and forgotten password |
-| `public/groupes.js`, `public/utilisateurs.js`, `public/motdepasse.js`, `public/images.js` | In the studio: groups, users, password requests, choice of pictures |
+| `public/groupes.js`, `public/utilisateurs.js`, `public/motdepasse.js`, `public/images.js`, `public/depublier.js` | In the studio: groups, users, password requests, choice of pictures |
 | `public/modeles.css`, `public/scenes.js`, `public/polices/` | Character of each visual template, drawn pictures, fonts |
 | `public/calculs.js`, `public/vues.js` | Formulas and multiple lines, columns by status and calendar |
 | `public/rangees.js` | Rows and columns: `rang` and `largeur` (in twelfths) of a block, `dispo` for the fields of a form. Nothing is written until something is laid out |

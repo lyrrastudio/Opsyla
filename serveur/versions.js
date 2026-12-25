@@ -45,7 +45,7 @@ module.exports = function versions({ dossier, Erreur, lire, ecrire, existe, fich
     for (const nom of new Set([c.principale, ...locales.map((b) => b.nom), ...loin.map((b) => b.nom)])) {
       const l = locales.find((b) => b.nom === nom), o = loin.find((b) => b.nom === nom), v = l || o, env = envs.find((f) => brancheDe(f) === nom);
       branches.push({
-        nom, id: env?.brouillon.id || null, locale: !!l, date: v.date, sujet: v.sujet, publiee: !!env?.publie, aJour: !!env && aJour(env), mode: env ? modeDe(env) : null, changements: env && l ? (await enAttente(c, env, l.commit)).length : 0,
+        nom, id: env?.brouillon.id || null, locale: !!l, date: v.date, sujet: v.sujet, publiee: !!env?.publie, depubliee: !!env?.depublieLe, aJour: !!env && aJour(env), mode: env ? modeDe(env) : null, changements: env && l ? (await enAttente(c, env, l.commit)).length : 0,
         principale: nom === c.principale ? null : await d.ecart(v.commit, tetePrincipale), distante: c.url ? (o ? (l ? await d.ecart(l.commit, o.commit) : { avance: 0, retard: 0 }) : { avance: null, retard: 0 }) : null,
       });
     }

@@ -1,7 +1,8 @@
 // Published application: data and decisions go through n8n. In integration and production, an application account is required.
-import { dessiner, brancher, montrerOnglet, mesTaches } from './rendu.js';
+import { dessiner, brancher, montrerOnglet, mesTaches, onglet } from './rendu.js';
 import { appeler, guichet } from './guichet.js';
 import { traduire } from './langue.js';
+window.name = onglet(location.pathname);
 const base = `${location.pathname.replace(/\/$/, '')}/api`, racine = document.getElementById('app');
 let app = null, arriver = null, langue = navigator.language.startsWith('fr') ? 'fr' : 'en', minuterie;
 const T = (m, ...v) => traduire(app?.langue || langue)(m, ...v);

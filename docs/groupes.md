@@ -32,13 +32,14 @@ Les applications d'un groupe partagent les mêmes comptes. Une page parent les p
 
 | Commun au groupe | Propre à chaque application |
 | --- | --- |
-| Identifiant, nom et mot de passe | Profils |
+| Nom, adresse e-mail, identifiant et mot de passe | Profils |
 | Connexion et déconnexion | Écrans, données et processus |
 | Compte autorisé ou non à se connecter | Mode : test, intégration ou production |
 
 - Une personne qui se connecte à la page parent ou à une application du groupe est connectée à toutes. Se déconnecter vaut aussi pour toutes.
 - La page parent ne montre que les applications où la personne a un profil. Elle signale les décisions qui l'attendent.
-- Une application en test, archivée ou pas encore publiée n'apparaît pas sur la page parent. Le groupe le signale.
+- La page parent et chaque application s'ouvrent dans leur propre onglet.
+- Une application en test, archivée, dépubliée ou pas encore publiée n'apparaît pas sur la page parent. Le groupe le signale.
 - Dans l'application, son nom et l'entrée « Mes applications » ramènent à la page parent.
 
 ### Ajouter une application qui a déjà des utilisateurs
@@ -56,6 +57,16 @@ Il faut le droit « Gérer » sur toutes ses applications. Voir [Travailler en �
 ### Apparence de la page parent
 
 Nom, description, couleur, langue, modèle visuel, image de la page et image de la connexion se règlent dans le groupe.
+
+## Adresse e-mail des utilisateurs
+
+Chaque utilisateur, dans une application comme dans un groupe, a un nom, une adresse e-mail et un identifiant.
+
+- L'adresse reçoit les notifications de l'application et le lien de mot de passe oublié.
+- L'identifiant sert à se connecter. Laissez-le vide pour utiliser l'adresse e-mail. Il ne change plus ensuite, car il signe les dossiers envoyés ; l'adresse, elle, peut changer.
+- L'adresse est facultative. Sans elle, la personne ne reçoit aucun e-mail, et le studio affiche « Pas d'adresse e-mail » à côté de son nom.
+- Pour un compte créé avant ce réglage, l'identifiant sert d'adresse s'il en est une.
+- Quand une application rejoint un groupe, une personne déjà présente garde l'adresse du groupe.
 
 ## Mot de passe oublié
 
@@ -76,6 +87,6 @@ C'est le fonctionnement de départ. La demande s'affiche sur la page « Utilisat
 
 Seul un propriétaire ou un administrateur de n8n peut activer l'envoi. Le réglage vaut pour toutes les applications du studio.
 
-La personne reçoit un lien valable une heure, qui sert une seule fois. Il faut que son identifiant soit une adresse e-mail ; les autres demandes continuent de s'afficher dans le studio.
+La personne indique son identifiant ou son adresse e-mail. Elle reçoit à cette adresse un lien valable une heure, qui sert une seule fois. Si plusieurs comptes ont la même adresse, il faut l'identifiant. Les demandes des personnes sans adresse continuent de s'afficher dans le studio.
 
 La page de connexion répond toujours la même chose, que le compte existe ou non : elle ne révèle pas qui a un compte.

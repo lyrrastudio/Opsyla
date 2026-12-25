@@ -32,13 +32,14 @@ The applications of a group share the same accounts. A parent page presents them
 
 | Shared by the group | Specific to each application |
 | --- | --- |
-| Username, name and password | Profiles |
+| Name, email address, username and password | Profiles |
 | Signing in and out | Screens, data and processes |
 | Whether the account may sign in | Mode: test, integration or production |
 
 - Someone who signs in to the parent page or to one application of the group is signed in to all of them. Signing out also applies to all.
 - The parent page only shows the applications where the person has a profile. It points out the decisions waiting for them.
-- An application that is in test, archived or not yet published does not appear on the parent page. The group says so.
+- The parent page and each application open in their own tab.
+- An application that is in test, archived, unpublished or not yet published does not appear on the parent page. The group says so.
 - In the application, its name and the "My applications" entry lead back to the parent page.
 
 ### Adding an application that already has users
@@ -56,6 +57,16 @@ It takes the "Manage" permission on all its applications. See [Teamwork](team.md
 ### Look of the parent page
 
 Name, description, color, language, visual template, page picture and sign-in picture are set in the group.
+
+## Users' email addresses
+
+Every user, in an application or in a group, has a name, an email address and a username.
+
+- The address receives the application's notifications and the forgotten password link.
+- The username is for signing in. Leave it empty to use the email address. It cannot change afterwards, because it signs the requests already sent; the address can.
+- The address is optional. Without it, the person receives no email, and the studio shows "No email address" beside their name.
+- For an account created before this setting, the username is used as the address if it is one.
+- When an application joins a group, someone already in the group keeps the group's address.
 
 ## Forgotten password
 
@@ -76,6 +87,6 @@ This is how it works at first. The request appears on the application's "Users" 
 
 Only an owner or administrator of n8n can turn on sending. The setting applies to all the studio's applications.
 
-The person receives a link valid for one hour, which works only once. Their username must be an email address; other requests keep appearing in the studio.
+The person enters their username or email address. They receive at that address a link valid for one hour, which works only once. If several accounts have the same address, the username is needed. Requests from people without an address keep appearing in the studio.
 
 The sign-in page always gives the same answer, whether the account exists or not: it does not reveal who has an account.

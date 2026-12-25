@@ -34,6 +34,14 @@ module.exports = function rangement({ quitter, images, donnees, Erreur, lire, ec
       });
       return {};
     },
+    // A single branch goes offline: its workflows stop, its tables and its draft stay. The grid's workflow is installed again when needed.
+    async depublier(id) {
+      const f = lire(id); if (!f.publie) throw new Erreur(409, T`Cette branche n’est pas publiée.`);
+      await chacun([f], async () => {
+        await arreter(f); const g = lire(id); if (g.n8n?.grille) g.n8n.grille = { id: g.n8n.grille.id };
+        Object.assign(g, { publie: null, publieLe: null, iaPubliee: null, publieReel: null, publieCommit: null, depublieLe: new Date().toISOString() }); ecrire(g);
+      });
+    },
     // Deleted: the workflows are archived in n8n, and everything the studio kept goes to the trash.
     async supprimer(id, nom) {
       const l = famille(id), f = l[0]; if (f.publie && !f.archivee) throw new Erreur(409, T`Archivez d’abord cette application.`);
