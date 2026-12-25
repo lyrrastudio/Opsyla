@@ -75,6 +75,10 @@ Write in "Ask for a change", for example: "if the amount exceeds 10,000 euros, s
 
 The AI suggests, you decide: the suggestion shows each screen before and after, with the list of changes. Nothing is modified until you choose "Accept the changes".
 
+The clock icon next to the title opens the application's request history: the date, the person, the text, the AI's answer and what became of it. "Use this text again" puts it back in the input box. The history keeps the last 300 requests, across all branches. Everyone who can edit the application sees all of it.
+
+![The request history](../images/historique-demandes.webp)
+
 ## Screens and their blocks
 
 ![A selected screen, with the available blocks on the right](../images/ecran.webp)

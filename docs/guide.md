@@ -75,6 +75,10 @@ Le brouillon s'enregistre tout seul.
 
 L'IA propose, vous décidez : la proposition montre chaque écran avant et après, avec la liste des changements. Rien n'est modifié tant que vous n'avez pas choisi « Accepter les changements ».
 
+L'icône en forme d'horloge, à côté du titre, ouvre l'historique des demandes de l'application : la date, la personne, le texte, la réponse de l'IA et la suite donnée. « Reprendre ce texte » le remet dans la zone de saisie. L'historique garde les 300 dernières demandes, toutes branches comprises. Les personnes qui peuvent modifier l'application le voient en entier.
+
+![L'historique des demandes](images/historique-demandes.webp)
+
 ## Les écrans et leurs blocs
 
 ![Un écran choisi, avec les blocs disponibles à droite](images/ecran.webp)

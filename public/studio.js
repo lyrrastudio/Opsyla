@@ -24,6 +24,7 @@ import { disposer, hauteur, hautSortie, LARGE as L, ENTREE } from './disposition
 import { installerPlan, outils, poserPlan, cadrerPlan, montrerPion, echelle } from './toile.js';
 import { installerDonnees, dessinerDonnees, relireDonnees } from './grille.js';
 import { demander, suivre, travailDe, creations } from './travaux.js';
+import { montrerDemandes } from './demandes.js';
 import { PLACES, choixImage, brancherImages } from './images.js';
 
 /* ---------- vocabulary ---------- */
@@ -92,7 +93,7 @@ async function ouvrir(id) {
   while (r.version < (appliquees[id] || 0)) r = await api(`apps/${id}`); // the AI has just changed it while it was being opened
   g = e; f = r; passe = []; futur = []; sel = { ecran: r.app.ecrans[0].id, processus: r.app.processus[0]?.id, quoi: 'ecran' }; mode = lecture() ? 'essayer' : 'modifier'; remettreEssai();
   racine.innerHTML = `<div class="s${lecture() ? ' lecture' : ''}"><header class="haut"></header>
-    <aside class="gauche"><div class="arbre"></div><div class="arbre bas-arbre"></div><form class="assistant"><label for="modif">${ic('etincelle')}${T`Demander une modification`}</label><textarea id="modif" placeholder="${T`Par exemple : si le montant dépasse 10 000 euros, affiche une justification obligatoire`}"></textarea><div class="bas"><button class="b doux">${T`Modifier avec l’IA`}</button>${dictee() ? `<button type="button" class="b" data-dicter="modif" aria-pressed="false" title="${T`Le son est traité par votre navigateur.`}">${T`Dicter`}</button>` : ''}</div><p role="status"></p></form></aside>
+    <aside class="gauche"><div class="arbre"></div><div class="arbre bas-arbre"></div><form class="assistant"><div class="assistant-t"><label for="modif">${ic('etincelle')}${T`Demander une modification`}</label><button type="button" class="histo" title="${T`Historique des demandes`}" aria-label="${T`Historique des demandes`}">${ic('versions')}</button></div><textarea id="modif" placeholder="${T`Par exemple : si le montant dépasse 10 000 euros, affiche une justification obligatoire`}"></textarea><div class="bas"><button class="b doux">${T`Modifier avec l’IA`}</button>${dictee() ? `<button type="button" class="b" data-dicter="modif" aria-pressed="false" title="${T`Le son est traité par votre navigateur.`}">${T`Dicter`}</button>` : ''}</div><p role="status"></p></form></aside>
     <main class="centre"><div class="scene"><div class="cadre"></div>${poignee()}<div class="barre-scene"></div></div><section class="atelier" aria-label="${T`Schéma du processus`}"></section><section class="tableur" aria-label="${T`Données`}"></section><section class="fiche-app" aria-label="${T`Réglages de l’application`}"></section></main>
     <aside class="droite" aria-label="${T`Réglages`}"></aside></div>`;
   arriver = null; arriver = brancher($('.cadre'), () => ({ app: app(), e: essai }), apercu, {
@@ -122,7 +123,9 @@ async function ouvrir(id) {
     if (b.dataset.largeur) { largeur = b.dataset.largeur; apercu(); } else { if ('exemples' in b.dataset) { exemples = !exemples; localStorage.setItem('exemples', exemples ? 'oui' : 'non'); } remettreEssai(); apercu(); schema(); }
     $(b.dataset.largeur ? `[data-largeur=${largeur}]` : 'exemples' in b.dataset ? '[data-exemples]' : '.rejouer')?.focus();
   };
-  $('.assistant').onsubmit = demanderIA; etatAssistant();
+  $('.assistant').onsubmit = demanderIA;
+  // A request used again joins what is already being written, it does not replace it.
+  $('.histo').onclick = () => montrerDemandes(app(), (texte) => { const z = $('#modif'); z.value = [z.value.trim(), texte].filter(Boolean).join('\n\n'); z.focus(); }).catch((e) => dire(e.message, true)); etatAssistant();
   new ResizeObserver(cadrer).observe($('.scene'));
   rafraichir(true);
 }

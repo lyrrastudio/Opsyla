@@ -84,7 +84,7 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `serveur/suivi.js`, `serveur/rangement.js` | Suivi des dossiers ; dupliquer, archiver, supprimer |
 | `serveur/versions.js`, `serveur/depot.js`, `serveur/fusion.js` | Branches, commandes git, comparaison et fusion |
 | `serveur/ia.js`, `serveur/fournisseurs.js`, `serveur/ia-reglages.js`, `serveur/agent.js`, `serveur/claude-code.js` | Demandes à l'IA, fournisseurs, réglages, code des agents |
-| `serveur/travaux.js` | Demandes à l'IA en arrière-plan |
+| `serveur/travaux.js`, `serveur/demandes.js` | Demandes à l'IA en arrière-plan ; leur historique |
 | `serveur/grille.js`, `serveur/classeur.js` | Lignes des tables, lecture Excel et CSV |
 | `serveur/importer/` | Lecture des exports, un fichier par système |
 | `public/studio.js`, `public/studio.css` | Éditeur |

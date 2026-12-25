@@ -83,6 +83,13 @@ button { cursor: pointer; }
 .arbre li button .pb { flex: none; margin-left: auto; width: .55rem; height: .55rem; border-radius: 50%; background: var(--alerte); }
 .assistant { flex: none; margin: .6rem; padding: .85rem; border-radius: 16px; background: linear-gradient(160deg, light-dark(#efeaff, #2c2650), light-dark(#fbeef6, #3a2440)); }
 .assistant label { display: flex; align-items: center; gap: .4rem; font-weight: 600; margin-bottom: .5rem; }
+.assistant-t { display: flex; align-items: flex-start; justify-content: space-between; gap: .4rem; margin-bottom: .5rem; } .assistant .assistant-t label { margin: .3rem 0 0; }
+.histo { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--second); } .histo:hover { background: var(--feuille); color: var(--encre); } .histo .ico { width: 1.15rem; height: 1.15rem; }
+dialog.demandes-d { box-sizing: border-box; width: min(43rem, calc(100vw - 2rem)); } .d-liste { margin: 0 0 1.25rem; padding: 0; list-style: none; max-height: 60dvh; overflow: auto; }
+.d-liste li { padding: .95rem 0; border-top: 1px solid var(--trait); } .d-liste li:first-child { border-top: 0; padding-top: 0; } .d-liste p { margin: 0 0 .4rem; overflow-wrap: anywhere; }
+.d-entete { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .75rem; color: var(--second); font-size: .8438rem; } .d-demande { white-space: pre-line; } .d-liste .d-reponse { color: var(--second); font-size: .9063rem; }
+.d-issue { padding: .1rem .6rem; border-radius: 1rem; background: light-dark(#eeecf5, #37324f); color: var(--encre); font-weight: 600; } .d-issue.ok { background: light-dark(#d5f3e2, #1d4a35); } .d-issue.att { background: light-dark(#ffedb8, #55420f); } .d-issue.non { background: light-dark(#fddfe2, #5b2430); }
+.d-liste .b.nu { padding-inline: 0; }
 .assistant label .ico { color: var(--signe); }
 .assistant textarea { display: block; width: 100%; min-height: 5rem; resize: vertical; }
 .assistant .bas { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; }

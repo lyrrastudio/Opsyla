@@ -44,7 +44,7 @@ module.exports = function rangement({ quitter, images, donnees, Erreur, lire, ec
         const bouger = (de, vers) => { const a = path.join(donnees, de); if (!fs.existsSync(a)) return; const b = path.join(c, vers); fs.mkdirSync(path.dirname(b), { recursive: true }); fs.renameSync(a, b); };
         for (const x of [...l].reverse()) { const i = x.brouillon.id; bouger(`fichiers/${i}`, `fichiers/${i}`); bouger(`apps/${i}.json`, `apps/${i}.json`); }
         for (const x of fs.existsSync(path.join(donnees, 'depots')) ? fs.readdirSync(path.join(donnees, 'depots')).filter((n) => n === id || n === `${id}.git`) : []) bouger(`depots/${x}`, `depots/${x}`);
-        bouger(`comptes/${id}.json`, `comptes/${id}.json`); bouger(`images/${id}`, `images/${id}`);
+        bouger(`comptes/${id}.json`, `comptes/${id}.json`); bouger(`images/${id}`, `images/${id}`); bouger(`demandes/${id}.json`, `demandes/${id}.json`);
       });
       return {};
     },

@@ -194,7 +194,9 @@ function garderPlaces(neuve, ancienne) {
 }
 const rattachable = (q) => { if (!q.studio?.gestion) throw new Erreur(403, T`Seul un propriétaire ou un administrateur de n8n peut faire ce changement.`); };
 const permisDe = (f) => [...new Set([...f.brouillon.roles, ...(f.publie?.roles || [])])];
+const demandes = require('./demandes')({ dossier: path.join(DONNEES, 'demandes'), racineDe: (id) => lire(id).racine || id });
 const travaux = require('./travaux')({
+  noter: demandes.noter,
   fichier: path.join(DONNEES, 'travaux.json'), Erreur, lire, ecrire, creer, vue, concevoir: (demande, app) => concevoir(ia, demande, app),
   normaliser: (app, base, id) => (base ? garderPlaces(normaliser({ ...app, ia: base.ia, gain: base.gain, voix: base.voix, images: base.images, langue: app.langue || base.langue }, base.id), base) : normaliser(app, id)),
 });
@@ -299,7 +301,7 @@ const routes = {
   'POST /api/apps/:id/image': (p, c) => { const f = lire(p.id); return images.recevoir(f.racine || p.id, c); },
   // Requests to the AI continue without the page that sent them.
   'GET /api/ia/travaux': (_, __, q) => ({ travaux: travaux.lister(q.studio.email) }),
-  'POST /api/ia/travaux': (_, c, q) => { if (c.app) droits.exiger(String(c.app), q.studio, 'modifier'); return travaux.commencer(q.studio.email, c); },
+  'POST /api/ia/travaux': (_, c, q) => { if (c.app) droits.exiger(String(c.app), q.studio, 'modifier'); return travaux.commencer(q.studio.email, c, q.studio.prenom); },
   'POST /api/ia/travaux/:id/appliquer': (p, _, q) => ({ ...travaux.appliquer(surTravail(p, q), p.id), droit: droits.droitDe(lire(travaux.cible(q.studio.email, p.id)), q.studio) }),
   'GET /api/ia/travaux/:id/proposition': (p, _, q) => travaux.proposition(surTravail(p, q), p.id),
   'POST /api/ia/travaux/:id/refuser': (p, _, q) => travaux.refuser(q.studio.email, p.id),
@@ -334,6 +336,11 @@ const routes = {
   'POST /api/apps/:id/donnees/:table': (p, c, q) => grille.modifier(p.id, p.table, c, q),
   'POST /api/lire-tableau': (_, c) => { try { return lireClasseur(c); } catch (e) { if (e instanceof Illisible) throw new Erreur(400, e.message); throw e; } },
   'GET /api/apps/:id/suivi': (p, _, q) => suivi(p.id, q),
+  // The other members' addresses stay on the server: their name is enough.
+  'GET /api/apps/:id/demandes': (p, _, q) => {
+    const { racine } = personnes(p.id), branches = Object.fromEntries(fiches().filter((f) => f.racine === racine).map((f) => [f.brouillon.id, f.branche]));
+    return { demandes: demandes.lister(racine).map(({ qui, app, auteur, ...x }) => ({ ...x, moi: qui === q.studio.email, auteur: String(auteur).split('@')[0], ...(app !== p.id && { branche: app === racine ? 'main' : branches[app] || app }) })) };
+  },
   'GET /api/apps/:id/mesures': (p) => mesurer(lire(p.id)),
   'GET /api/voix': async () => ({ voix: await voix.voix().catch(() => []) }),
   'POST /api/voix': (_, c) => voix.clip(c).catch(lisible(400)),

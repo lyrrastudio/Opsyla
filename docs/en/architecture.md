@@ -84,7 +84,7 @@ The server is written in JavaScript for Node.js, without dependencies. The inter
 | `serveur/suivi.js`, `serveur/rangement.js` | Request tracking; duplicate, archive, delete |
 | `serveur/versions.js`, `serveur/depot.js`, `serveur/fusion.js` | Branches, git commands, comparison and merging |
 | `serveur/ia.js`, `serveur/fournisseurs.js`, `serveur/ia-reglages.js`, `serveur/agent.js`, `serveur/claude-code.js` | Requests to the AI, providers, settings, agent code |
-| `serveur/travaux.js` | Background requests to the AI |
+| `serveur/travaux.js`, `serveur/demandes.js` | Background requests to the AI; their history |
 | `serveur/grille.js`, `serveur/classeur.js` | Table rows, reading Excel and CSV |
 | `serveur/importer/` | Reading exports, one file per system |
 | `public/studio.js`, `public/studio.css` | Editor |
