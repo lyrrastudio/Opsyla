@@ -489,3 +489,18 @@ dialog { background: var(--feuille); }
 .scene:has([data-champ-choisi]) [data-choisi] { outline: 1px dashed var(--action); }
 .trait-depot.dedans { opacity: .3; border-radius: 8px; }
 .arbre li.cote { margin-left: .55rem; border-left: 2px solid var(--action); } .arbre li.cote.debut { margin-top: 2px; }
+
+/* Pictures: a way in on the preview, then where to take them from */
+.cadre.modifie :where(.a-tete.grand, .a-entree > header) { position: relative; cursor: pointer; }
+.a-changer { position: absolute; right: 1rem; top: 1rem; z-index: 3; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 1.1rem; border: 0; border-radius: 99px; background: #1d1a33 !important; color: #fff !important; font: 600 1.0625rem/1.2 "Avenir Next", "Segoe UI", "Noto Sans", sans-serif; box-shadow: 0 0 0 2px rgb(255 255 255 / .85), 0 .4rem 1.2rem rgb(29 26 51 / .35); }
+.m-pilotage .a-tete .a-changer.en-haut, .a-changer.en-haut { top: 1rem; bottom: auto; } .a-changer.en-bas { top: auto; bottom: 1rem; } .m-pilotage .a-tete .a-changer.en-ligne, .a-changer.en-ligne { position: relative; inset: auto; }
+.a-changer:hover { background: #5b3fe0 !important; } .m-pilotage .a-tete .a-changer { top: auto; bottom: 1rem; } .a-changer:focus-visible { outline: 4px solid #5b3fe0 !important; outline-offset: 4px; }
+[data-image-choisie] { outline: 3px solid var(--action); outline-offset: -3px; }
+.cadre.modifie .a-couverture { cursor: pointer !important; } .cadre.modifie .a-couverture:hover { outline: 3px solid var(--action); outline-offset: 2px; }
+.choix-image { display: grid; gap: .9rem; margin-top: .9rem; } .choix-image[aria-busy] { opacity: .55; }
+.apercu-image { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
+.sans-image { display: grid; place-items: center; align-content: center; gap: .4rem; aspect-ratio: 16 / 7; border-radius: 14px; background: var(--plan-2); color: var(--second); }
+.choix-image .depuis { position: relative; justify-self: start; cursor: pointer; } .depuis input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; } .depuis:focus-within { outline: 3px solid var(--lien); outline-offset: 2px; }
+.choix-image .r { margin: 0; } .page-app .choix-image .r { grid-template-columns: minmax(0, 1fr); padding: 0; border: 0; } .page-app .choix-image .r > :not(:first-child) { grid-column: 1; }
+.choix-image .rang input { flex: 1; min-width: 0; } .choix-image .actions { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0; } .choix-image .b { white-space: normal; }
+.images-app { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.5rem 2.5rem; margin-top: 1.1rem; } .images-app h4 { margin: 0; font-size: 1rem; font-weight: 600; }

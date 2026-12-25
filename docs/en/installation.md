@@ -53,7 +53,7 @@ By default, the studio designs applications with Claude Code, if it is installed
 
 ## 5. Plan for emails
 
-An "Email" step needs an SMTP credential in n8n, under Credentials. Without it, publication stops and says so.
+An "Email" step needs an SMTP credential in n8n, under Credentials. Without it, publication stops and says so. The same credential lets the studio send a link to users who have [forgotten their password](groups.md#forgotten-password).
 
 ## Startup settings
 

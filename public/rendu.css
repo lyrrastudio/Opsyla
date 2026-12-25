@@ -88,6 +88,7 @@
 .a-compte summary::-webkit-details-marker { display: none; }
 .a-compte summary::after { content: ""; flex: none; width: .4rem; height: .4rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; translate: 0 -.1rem; }
 .a-compte[open] > div { position: absolute; right: 0; top: calc(100% + .35rem); z-index: 3; display: grid; min-width: 15rem; padding: .35rem; border-radius: 8px; background: #fff; color: #14161c; box-shadow: 0 0 0 1px rgb(20 22 28 / .16), 0 .8rem 2rem rgb(20 22 28 / .2); }
+.a .a-compte div a { display: flex; align-items: center; min-height: 2.6rem; padding: 0 .75rem; border-radius: 5px; color: inherit; text-decoration: none; } .a .a-compte div a:hover { background: #eef0f4; } .a a.a-nom { color: inherit; text-decoration: none; } .a a.a-bouton { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; text-decoration: none; }
 .a .a-compte button { min-height: 2.6rem; padding: 0 .75rem; border: 0; border-radius: 5px; background: none; text-align: left; }
 .a .a-compte button:hover { background: #eef0f4; }
 .a .a-compte button:focus-visible { outline-color: #14161c; outline-offset: -3px; }

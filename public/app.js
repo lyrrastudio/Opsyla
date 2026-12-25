@@ -1,14 +1,11 @@
 // Published application: data and decisions go through n8n. In integration and production, an application account is required.
-import { dessiner, dessinerConnexion, brancher, montrerOnglet, mesTaches } from './rendu.js';
+import { dessiner, brancher, montrerOnglet, mesTaches } from './rendu.js';
+import { appeler, guichet } from './guichet.js';
 import { traduire } from './langue.js';
 const base = `${location.pathname.replace(/\/$/, '')}/api`, racine = document.getElementById('app');
-let app = null, entree = null, arriver = null, minuterie; // "entree": the sign-in page is showing
-const T = (m, ...v) => traduire((app || entree?.vitrine)?.langue || (navigator.language.startsWith('fr') ? 'fr' : 'en'))(m, ...v);
-async function api(chemin, corps) {
-  let r, j;
-  try { r = await fetch(`${base}/${chemin}`, corps && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) }); j = await r.json(); } catch { throw new Error(T`Le studio ne répond pas. Vérifiez qu’il est démarré.`); }
-  if (!r.ok) throw Object.assign(new Error(j.erreur), j); return j;
-}
+let app = null, arriver = null, langue = navigator.language.startsWith('fr') ? 'fr' : 'en', minuterie;
+const T = (m, ...v) => traduire(app?.langue || langue)(m, ...v);
+const api = appeler(base, T);
 let donneesVues = '', enRetard = false, titrePage = '';
 const vierge = () => ({ role: '', ecran: '', donnees: { tables: {}, taches: [], journal: [] }, message: '', fichiers: `${base.slice(0, -3)}fichier/` });
 let e = vierge();
@@ -21,7 +18,7 @@ function redessiner(haut) {
 }
 // Session over, account changed or branch mode changed: go back through the entrance.
 function perdu(err) {
-  if (err.connexion) { quitter(); connexion({ ...err, message: err.ferme ? err.message : '' }); return true; }
+  if (err.connexion) { quitter(); langue = err.connexion.langue; entree.montrer({ ...err, message: err.message }); return true; }
   if (err.studio) { location.href = `/?suite=${encodeURIComponent(location.pathname)}`; return true; }
   return false;
 }
@@ -46,34 +43,12 @@ function bandeau(m) {
 }
 function quitter() { clearInterval(minuterie); app = null; e = vierge(); donneesVues = ''; enRetard = false; document.querySelector('.bandeau-test')?.remove(); }
 
-/* ---------- sign-in ---------- */
-function connexion({ connexion: vitrine, provisoire, ferme, message }) { entree = { vitrine, provisoire, ferme, message }; montrerEntree(); }
-function montrerEntree() {
-  const v = entree.vitrine; document.title = v.nom; document.documentElement.lang = v.langue; racine.className = v.format === 'mobile' ? 'etroit' : '';
-  racine.innerHTML = dessinerConnexion(v, { ...entree, recu: !!entree.recu }); racine.querySelector('input')?.focus();
-}
-racine.addEventListener('submit', async (ev) => {
-  if (!('entree' in ev.target.dataset)) return; ev.preventDefault();
-  const q = ev.target, v = Object.fromEntries(new FormData(q)), erreur = q.querySelector('.a-erreur'), b = q.querySelector('.a-bouton'), vide = [...q.querySelectorAll('input')].find((x) => !x.value.trim());
-  if (vide) { erreur.textContent = T`Remplissez tous les champs.`; vide.focus(); return; }
-  if (entree.provisoire && v.nouveau !== v.encore) { erreur.textContent = T`Les deux mots de passe sont différents.`; q.elements.encore.focus(); return; }
-  b.disabled = true; erreur.textContent = '';
-  try {
-    if (entree.provisoire) await api('motdepasse', { actuel: entree.recu || v.actuel, nouveau: v.nouveau });
-    else if ((await api('connexion', v)).provisoire) { Object.assign(entree, { provisoire: true, recu: v.motDePasse, message: '' }); montrerEntree(); return; }
-    entree = null; await ouvrir();
-  } catch (err) { if (err.connexion) { connexion(err); return; } erreur.textContent = err.message; b.disabled = false; q.querySelector('input[type=password]')?.select(); }
-});
-racine.addEventListener('click', async (ev) => {
-  const a = ev.target.closest('[data-compte]')?.dataset.compte; if (!a) return;
-  if (a === 'sortir') { const v = app || entree.vitrine; await api('deconnexion', {}).catch(() => {}); quitter(); connexion({ connexion: v }); }
-  if (a === 'motdepasse') { const v = app; quitter(); entree = { vitrine: v, provisoire: true, change: true }; montrerEntree(); }
-  if (a === 'revenir') { entree = null; ouvrir(); }
-});
+const entree = guichet({ racine, api, ouvrir, fermer: quitter, vitrine: () => app });
 
 async function ouvrir() {
   let m; try { m = await api('modele'); } catch (err) { if (perdu(err)) return; racine.innerHTML = '<p></p>'; racine.firstChild.textContent = err.message; return; }
-  app = m.app; e = vierge(); e.compte = m.compte; bandeau(m);
+  if (entree.attendu() && m.compte) { entree.montrer({ connexion: m.app }); return; } // a link to choose a new password was opened
+  app = m.app; langue = app.langue; e = vierge(); e.compte = m.compte; e.parent = m.parent; bandeau(m);
   titrePage = document.title = m.branche ? `${app.nom} (${m.branche})` : app.nom; document.documentElement.lang = app.langue; racine.className = app.format === 'mobile' ? 'etroit' : '';
   const garde = sessionStorage.getItem(cleRole); e.role = app.roles.includes(garde) ? garde : app.roles[0];
   if (!arriver) {

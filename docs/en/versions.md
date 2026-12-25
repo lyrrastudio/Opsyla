@@ -54,7 +54,8 @@ Open "Application settings", then "Users".
 - A user has one or more profiles. Their account is shared by all the branches of the application and does not give access to the studio.
 - On creation, the studio displays a temporary password once only. Pass it on: the person chooses their own at first sign-in.
 - "Edit" changes the name and profiles, prevents sign-in or gives a new password.
-- Someone who has lost their password asks the person who manages the application for a new one: nothing is sent by email.
+- Someone who has forgotten their password asks for a new one from the sign-in page. The request appears on this page, or a link is sent by email if you have set it up. See [Forgotten password](groups.md#forgotten-password).
+- If the application belongs to a [group](groups.md), its accounts are those of the group. Profiles stay specific to the application.
 
 The server only sends each person the screens and cases of their profiles. A list set to "Only cases from the current profile" follows the person, not the profile.
 

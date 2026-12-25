@@ -1,0 +1,81 @@
+# Dossiers, groupes et mots de passe
+
+[Retour à la présentation](../README.md) | [English](en/groups.md)
+
+Un **dossier** range vos applications dans le studio. Un **groupe** réunit des applications qui ont les mêmes utilisateurs. Les deux sont indépendants : une application peut être dans un dossier, dans un groupe, dans les deux ou dans aucun.
+
+## Ranger les applications dans des dossiers
+
+![Les dossiers sur la page d'accueil](images/dossiers.webp)
+
+- « Nouveau dossier » crée un dossier à l'endroit où vous êtes. Un dossier peut en contenir d'autres, sur 8 niveaux.
+- Glissez une application sur un dossier, ou choisissez « Ranger dans un dossier » dans son menu « … ».
+- Le menu « … » d'un dossier permet de le renommer, de le déplacer ou de le supprimer. Supprimer un dossier ne supprime aucune application : ce qu'il contient remonte d'un niveau.
+- La recherche porte sur toutes les applications, quel que soit leur dossier.
+
+Les dossiers sont communs aux personnes qui utilisent le studio. Ils ne changent rien aux droits : chacun n'y voit que les applications partagées avec lui.
+
+## Réunir des applications dans un groupe
+
+Les applications d'un groupe partagent les mêmes comptes. Une page parent les présente, et une seule connexion les ouvre toutes.
+
+![La page parent, une fois connecté](images/groupe-parent.webp)
+
+1. Ouvrez « Groupes », puis « Créer un groupe ».
+2. Ajoutez les applications.
+3. Donnez à chaque personne ses profils, application par application.
+4. Transmettez l'adresse de la page parent.
+
+![Les réglages d'un groupe](images/groupe-reglages.webp)
+
+### Ce qui est commun, ce qui ne l'est pas
+
+| Commun au groupe | Propre à chaque application |
+| --- | --- |
+| Identifiant, nom et mot de passe | Profils |
+| Connexion et déconnexion | Écrans, données et processus |
+| Compte autorisé ou non à se connecter | Mode : test, intégration ou production |
+
+- Une personne qui se connecte à la page parent ou à une application du groupe est connectée à toutes. Se déconnecter vaut aussi pour toutes.
+- La page parent ne montre que les applications où la personne a un profil. Elle signale les décisions qui l'attendent.
+- Une application en test, archivée ou pas encore publiée n'apparaît pas sur la page parent. Le groupe le signale.
+- Dans l'application, son nom et l'entrée « Mes applications » ramènent à la page parent.
+
+### Ajouter une application qui a déjà des utilisateurs
+
+Ses utilisateurs rejoignent le groupe avec leurs profils. Si le même identifiant existe déjà dans le groupe, les deux comptes n'en font plus qu'un, et la personne utilise le mot de passe du groupe. Vérifiez donc avant l'ajout qu'un même identifiant désigne bien la même personne. Tout le monde devra se connecter de nouveau à cette application.
+
+### Retirer une application ou supprimer le groupe
+
+Chaque application garde les personnes qui y ont un profil, avec leur mot de passe. Quand un groupe est supprimé, les personnes sans aucun profil perdent leur compte.
+
+### Qui gère un groupe
+
+Il faut le droit « Gérer » sur toutes ses applications. Voir [Travailler en équipe](equipe.md). Une application appartient à un seul groupe, et un groupe réunit 60 applications au plus.
+
+### Apparence de la page parent
+
+Nom, description, couleur, langue, modèle visuel, image de la page et image de la connexion se règlent dans le groupe.
+
+## Mot de passe oublié
+
+Chaque page de connexion, celle des applications comme celle d'un groupe, porte le lien « Mot de passe oublié ? ».
+
+![La demande d'un nouveau mot de passe](images/mot-de-passe-oublie.webp)
+
+### Sans envoi d'e-mail
+
+C'est le fonctionnement de départ. La demande s'affiche sur la page « Utilisateurs » de l'application, ou dans le groupe. Vérifiez qu'elle vient bien de cette personne, puis donnez-lui un nouveau mot de passe : il est provisoire, et elle choisit le sien en se connectant.
+
+### Avec un lien par e-mail
+
+1. Dans n8n, menu Credentials, ajoutez un accès SMTP et saisissez les réglages de votre messagerie.
+2. Dans le studio, ouvrez « Utilisateurs », puis « Quand quelqu'un oublie son mot de passe ».
+3. Indiquez l'adresse d'expédition et choisissez « Activer l'envoi ».
+4. Vérifiez avec « M'envoyer un essai ».
+
+Seul un propriétaire ou un administrateur de n8n peut activer l'envoi. Le réglage vaut pour toutes les applications du studio.
+
+La personne reçoit un lien valable une heure, qui sert une seule fois. Il faut que son identifiant soit une adresse e-mail ; les autres demandes continuent de s'afficher dans le studio.
+
+La page de connexion répond toujours la même chose, que le compte existe ou non : elle ne révèle pas qui a un compte.

@@ -6,7 +6,7 @@ import { occuper, ecouter } from './pages.js';
 
 const hote = (u) => u.replace(/^https?:\/\//, '');
 // Return to an application under test, never to any other address.
-const suite = () => { const s = new URLSearchParams(location.search).get('suite') || ''; return /^\/app\/[a-z][a-z0-9_]{0,29}\/?$/.test(s) ? s : ''; };
+const suite = () => { const s = new URLSearchParams(location.search).get('suite') || ''; return /^\/(app|groupe)\/[a-z][a-z0-9_]{0,29}\/?$/.test(s) ? s : ''; };
 
 export function pageEntree() {
   let adresse = session.n8n, double = false, email = '';

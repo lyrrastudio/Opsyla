@@ -30,6 +30,8 @@ The AI carries on if you change pages or close the tab. A notification at the bo
 
 Your applications are listed under the request, each shown as it really is, with its mode and links. The "…" menu lets you duplicate, [share](team.md) or archive. An archived application is found under "Archived". Deletion is final in the studio; a copy stays in `donnees/corbeille`, and the tables stay in n8n.
 
+To file them in folders, or bring together those that have the same users, see [Folders, groups and passwords](groups.md).
+
 Dark mode is chosen in your account menu.
 
 ![Applications on the home page](../images/applications.webp)
@@ -200,6 +202,17 @@ The first screen serves as the home page. Its title, text and buttons form the b
 
 The pictures are drawn by Opsyla from the application's name and color. The fonts come with the studio: the look is the same everywhere, without calling any external site.
 
+#### Changing a picture
+
+![Changing the banner picture in the editor](../images/changer-image.webp)
+
+In the preview, click the banner picture or "Change the picture". Choose a file from your computer, or give the address of a picture on the web. The picture of the sign-in page changes the same way, from "Sign-in page" in the list of screens. Both are also on the Appearance page.
+
+- Accepted formats: PNG, JPEG and WebP, 8 MB at most. The studio lightens large pictures chosen on your computer.
+- With an address, the studio keeps a copy of the picture. Check that you have the right to use it.
+- "Visible part" chooses what stays in view when the picture is cropped.
+- You can go back to the template's drawing at any time.
+
 ### Languages
 
 The application has its language, the studio has yours. French and English are available. The application's language sets its buttons, messages, dates and history; ask the AI to translate your own texts.
@@ -214,7 +227,7 @@ A profile decides which screens are visible and which requests to approve. Each 
 
 ### Users
 
-See [Versions and environments](versions.md#users).
+See [Versions and environments](versions.md#users), and [Groups](groups.md) for accounts shared by several applications.
 
 ### Team
 

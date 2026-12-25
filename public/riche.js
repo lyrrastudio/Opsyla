@@ -5,7 +5,7 @@ import { dessinerRangees } from './rangees.js';
 import { traduire } from './langue.js';
 import { graphique, trace } from './graphique.js';
 import { calendrier, tableLignes } from './vues.js';
-import { graine, scene } from './scenes.js';
+import { graine, photo, tableau } from './scenes.js';
 
 // duo: the record opens beside the list. cartes: how a list is shown as cards. scene: large picture of the first screen and the sign-in page. acces: the first screen leads to the others through large cards.
 export const RICHES = {
@@ -75,9 +75,14 @@ function liste(b, t, app, e, genre) {
     const tete = (id, nom, n) => `<th${n ? ' class="n"' : ''} aria-sort="${v.tri === id ? (v.sens === 'bas' ? 'descending' : 'ascending') : 'none'}"><button data-tri="${esc(b.id)}" data-colonne="${esc(id)}">${esc(nom)}</button></th>`;
     return `${barre}<div class="a-defile"><table><thead><tr>${cs.map((c) => tete(c.id, c.nom, c.type === 'nombre')).join('')}${tete('statut', T`Statut`)}</tr></thead><tbody>${ls.map((l) => `<tr ${attrs(l)}>${cs.map((c, i) => `<td${c.type === 'nombre' ? ' class="n"' : ''}>${i ? c.type === 'ouinon' ? `<span class="a-oui${l[c.id] ? '' : ' non'}">${esc(valeur(c, l[c.id]))}</span>` : `<span class="a-cellule">${esc(valeur(c, l[c.id]))}</span>` : `<button class="a-titre" ${ouvrir(l)}>${nomDe(l)}</button>`}</td>`).join('')}<td>${statut(l.statut)}</td></tr>`).join('')}</tbody></table></div>${rien}`;
   }
+  // Cover of a card: the record's own photo, else the picture chosen for all cards, else the template's drawing.
+  const couverture = (l) => {
+    const doc = b.photo && e.fichiers && /^([0-9a-f]{36}\.(?:png|jpg|webp))\//.exec(String(l[b.photo] || '')); if (doc) return `<img src="${esc(e.fichiers + doc[1])}" alt="" loading="lazy">`;
+    return app.images?.cartes ? photo(app, app.images.cartes) : motif(`${t.id}${valeur(cs[0] || { type: 'texte' }, l[cs[0]?.id])}${l.id}`, 6, 3);
+  };
   const carte = (l) => {
     const x = infos(cs.slice(1), l), fort = x.find(([c]) => c.type === 'nombre' && !/ann[ée]e|exercice/i.test(c.nom)), reste = x.filter((y) => y !== fort).slice(0, 4);
-    return `<li ${attrs(l)}>${genre === 'couvertures' && !colonnes ? `<span class="a-couverture">${motif(`${t.id}${valeur(cs[0] || { type: 'texte' }, l[cs[0]?.id])}${l.id}`, 6, 3)}</span>` : ''}<button ${ouvrir(l)}><strong>${nomDe(l)}</strong></button>${fort ? `<span class="a-fort"><b>${esc(fort[1])}${unite(fort[0]) ? ` ${esc(unite(fort[0]))}` : ''}</b><small>${esc(fort[0].nom.replace(UNITE, ''))}</small></span>` : ''}${reste.length ? `<dl>${reste.map(([c, y]) => `<div><dt>${esc(c.nom)}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>` : ''}<span class="a-etat">${statut(l.statut)}</span>${personne(l)}</li>`;
+    return `<li ${attrs(l)}>${genre === 'couvertures' && !colonnes ? `<span class="a-couverture">${couverture(l)}</span>` : ''}<button ${ouvrir(l)}><strong>${nomDe(l)}</strong></button>${fort ? `<span class="a-fort"><b>${esc(fort[1])}${unite(fort[0]) ? ` ${esc(unite(fort[0]))}` : ''}</b><small>${esc(fort[0].nom.replace(UNITE, ''))}</small></span>` : ''}${reste.length ? `<dl>${reste.map(([c, y]) => `<div><dt>${esc(c.nom)}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>` : ''}<span class="a-etat">${statut(l.statut)}</span>${personne(l)}</li>`;
   };
   if (colonnes) return `${barre}<div class="a-colonnes">${[...comptes].sort((x, y) => rang(x[0]) - rang(y[0])).map(([s, n]) => `<section><h3>${statut(s)}<b>${n}</b></h3><ul class="a-cartes">${ls.filter((l) => l.statut === s).map(carte).join('')}</ul></section>`).join('')}</div>${rien}`;
   return `${barre}<ul class="a-cartes ${genre}">${ls.map(carte).join('')}</ul>${rien}`;
@@ -150,7 +155,7 @@ export function composer(app, e, ecran, regles, edition, visibles) {
   // A row laid out by hand splits the automatic widths in two.
   const w = {}; let suite = []; for (const b of [...reste, { rang: 'fin' }]) { if (b.rang) { Object.assign(w, largeurs(suite)); suite = []; } else if (!regles.caches.has(b.id)) suite.push(b); }
   const section = (b, place = '') => `<section class="a-bloc t-${b.type}${b.vue ? ` v-${b.vue}` : ''} l${w[b.id] || 12}"${place}${edition ? ` data-bloc="${esc(b.id)}"${edition.bloc === b.id ? ' data-choisi' : ''}` : ''} data-el="${esc(b.id)}"${regles.caches.has(b.id) ? ' hidden' : ''}>${bloc(b, app, e, regles, genre)}</section>`;
-  const corps = `${tete.length ? `<div class="a-tete${premier ? ' grand' : ''}">${premier ? `<div class="a-image">${scene(R.scene, app.nom)}</div>` : ''}<div class="a-dire">${tete.map((b) => section(b)).join('')}</div>${actions.length ? `<div class="a-actions">${actions.map((b) => section(b)).join('')}</div>` : ''}</div>` : ''}${premier && R.acces ? acces(app, e, ecran, visibles, actions) : ''}<div class="a-grille">${dessinerRangees(reste, section)}</div>`;
+  const corps = `${tete.length ? `<div class="a-tete${premier ? ' grand' : ''}">${premier ? tableau(app, 'accueil', R.scene) : ''}<div class="a-dire">${tete.map((b) => section(b)).join('')}</div>${actions.length ? `<div class="a-actions">${actions.map((b) => section(b)).join('')}</div>` : ''}</div>` : ''}${premier && R.acces ? acces(app, e, ecran, visibles, actions) : ''}<div class="a-grille">${dessinerRangees(reste, section)}</div>`;
   return duo ? `<div class="a-duo"><div class="a-gauche">${corps}</div><aside class="a-volet t-dossier">${dossier(app, e)}</aside></div>` : corps;
 }
 // Search: rows are hidden without redrawing, so that people keep focus on what they are typing.

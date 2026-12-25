@@ -32,7 +32,7 @@ function normaliser(brut, id) {
     id: id || ident(a.id || a.nom, 'application'), nom: texte(a.nom, 60).trim() || T`Application sans nom`, description: texte(a.description, 300),
     ia: { fournisseur: ['anthropic', 'openai', 'local'].includes(a.ia?.fournisseur) ? a.ia.fournisseur : '', modele: texte(a.ia?.modele, 120), comportement: texte(a.ia?.comportement, 2000), budget: borne(a.ia?.budget, 1e6) },
     gain: { avant: borne(a.gain?.avant, 1e5), apres: borne(a.gain?.apres, 1e5), cout: borne(a.gain?.cout, 1e4), volume: Math.round(borne(a.gain?.volume, 1e6)) }, voix: a.voix === true, langue: ['fr', 'en'].includes(a.langue) ? a.langue : a.id ? 'fr' : langue(),
-    couleur: /^#[0-9a-f]{6}$/i.test(a.couleur) ? a.couleur.toLowerCase() : '#2f6f5e', format: a.format === 'web' ? 'web' : 'mobile', modele: Object.hasOwn(MODELES, a.modele) ? a.modele : 'classique', roles: mots(a.roles, 12, 40),
+    couleur: /^#[0-9a-f]{6}$/i.test(a.couleur) ? a.couleur.toLowerCase() : '#2f6f5e', format: a.format === 'web' ? 'web' : 'mobile', modele: Object.hasOwn(MODELES, a.modele) ? a.modele : 'classique', roles: mots(a.roles, 12, 40), ...images(a.images),
   };
   if (!app.roles.length) app.roles = [T`Utilisateur`, T`Responsable`];
 
@@ -101,13 +101,15 @@ function processus(p, uProc) {
 }
 
 // Position in a row. Nothing is written when nothing is chosen: an existing application keeps exactly the same design.
+const PLACES_IMAGE = ['accueil', 'connexion', 'cartes'];
+const images = (x) => { const r = {}; for (const k of PLACES_IMAGE) { const v = x?.[k]; if (v && /^[0-9a-f]{36}\.(png|jpg|webp)$/.test(v.fichier)) r[k] = { fichier: v.fichier, ...(['haut', 'bas'].includes(v.cadrage) && { cadrage: v.cadrage }) }; } return Object.keys(r).length ? { images: r } : {}; };
 const place = (x) => { const rang = ident(x.rang, ''), largeur = arrondir(x.largeur); return { ...(rang && { rang }), ...(rang && largeur && { largeur }) }; };
 function bloc(b, u) {
   const r = { id: u(ident(b.id, b.type)), type: b.type, texte: texte(b.texte, b.type === 'texte' ? 1000 : 120) };
   if (['formulaire', 'liste', 'chiffre', 'graphique'].includes(b.type)) r.table = ident(b.table, '');
   if (b.type === 'formulaire') { r.processus = ident(b.processus, ''); r.action = texte(b.action, 40) || T`Envoyer`; }
   if (['formulaire', 'liste'].includes(b.type)) r.champs = mots(b.champs, 40, 40).map((c) => ident(c, '')).filter((c) => c && !RESERVES.includes(c));
-  if (b.type === 'liste') { r.vue = ['tableau', 'colonnes', 'calendrier'].includes(b.vue) ? b.vue : 'cartes'; r.miens = !!b.miens; if (r.vue === 'calendrier') r.date = ident(b.date, ''); }
+  if (b.type === 'liste') { r.vue = ['tableau', 'colonnes', 'calendrier'].includes(b.vue) ? b.vue : 'cartes'; r.miens = !!b.miens; if (r.vue === 'calendrier') r.date = ident(b.date, ''); if (ident(b.photo, '')) r.photo = ident(b.photo, ''); }
   if (['liste', 'chiffre', 'graphique'].includes(b.type)) r.filtre = texte(b.filtre, 60);
   if (b.type === 'graphique') { r.vue = ['barres', 'parts', 'courbe'].includes(b.vue) ? b.vue : 'barres'; r.groupe = ident(b.groupe, '') || 'statut'; }
   if (['chiffre', 'graphique'].includes(b.type)) { r.calcul = ['nombre', 'somme', 'moyenne'].includes(b.calcul) ? b.calcul : 'nombre'; r.champ = ident(b.champ, ''); r.unite = texte(b.unite, 10); }
@@ -279,4 +281,4 @@ function processusDirects(app) {
   const ids = new Set(app.ecrans.flatMap((e) => e.blocs).filter((b) => b.type === 'formulaire' && !b.processus).map((b) => b.table));
   return app.tables.filter((t) => ids.has(t.id)).map((t) => ({ id: cleDirecte(t.id), nom: traduire(app.langue)`Enregistrer (${t.nom})`, table: t.id, direct: true, noeuds: [{ id: 'depart', type: 'depart', x: 40, y: 40 }], liens: [] }));
 }
-module.exports = { cleDirecte, processusDirects, normaliser, verifier, sortiesDe, ident };
+module.exports = { images, cleDirecte, processusDirects, normaliser, verifier, sortiesDe, ident };

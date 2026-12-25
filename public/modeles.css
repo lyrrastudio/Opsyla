@@ -230,6 +230,16 @@
   .m-registre .l12 form:not(.a-dispose) { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 68rem; } .m-registre .t-formulaire.l12 { max-width: 70rem; }
 }
 
+/* ========== chosen pictures: a template that draws nothing on its first screen gives them a band, the others keep their own place ========== */
+.riche:is(.m-cockpit, .m-flux, .m-registre, .m-cabinet, .m-guichet) .a-tete.grand .a-image.photo { display: block; order: -1; flex: 1 0 100%; height: 9rem; border-radius: var(--rc); opacity: 1; }
+.m-cockpit .a-tete.grand:has(.photo) { position: relative; }
+.m-signal .a-tete .a-image.photo, .m-nuit .a-tete .a-image.photo { opacity: .8; } .m-pilotage .a-tete .a-image.photo { opacity: 1; } .m-classique .a-tete .a-image.photo { opacity: .4; }
+.m-pilotage .a-image.photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, oklch(from var(--cf) l c h / .92), oklch(from var(--cf) l c h / .5)); }
+@container (min-width: 45rem) {
+  .riche:is(.m-cockpit, .m-flux, .m-registre) .a-tete.grand .a-image.photo { height: 12rem; } .m-classique .a-tete.grand .a-image.photo { opacity: 1; }
+  .riche.m-cabinet .a-tete.grand .a-image.photo { position: absolute; height: auto; border-radius: 0; opacity: .95; } .riche.m-guichet .a-tete.grand .a-image.photo { position: absolute; height: auto; border-radius: 0; }
+}
+
 /* ========== sign-in page: the template's picture, its heading, its fields ========== */
 .a.a-entree { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "haut" "main"; overflow-y: auto; background: var(--carte); }
 .a.a-entree > header { --nuit: oklch(from var(--cf) .25 min(c, .07) h); grid-area: haut; display: grid; align-content: end; justify-items: start; gap: .6rem; position: relative; isolation: isolate; overflow: hidden; min-height: 14rem; padding: 1.5rem; border: 0; background: var(--nuit); color: #fff; }

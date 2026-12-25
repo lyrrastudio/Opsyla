@@ -44,6 +44,8 @@ Publishing again updates the same workflows and replaces their nodes. A change m
 - In integration and production, permissions are enforced by the server: people only receive the screens and cases of their profiles, and only handle their own tasks.
 - Permissions on each application in the studio are checked by the server on every request.
 - Repeated password attempts are throttled.
+- The link for a forgotten password works only once, for one hour. The studio only keeps a fingerprint of it, and n8n does not keep the execution that sends it.
+- A picture taken from an address is copied once. Addresses on the internal network are refused.
 
 To report a vulnerability, open an issue asking for a contact, without giving the details publicly.
 
@@ -77,6 +79,8 @@ The server is written in JavaScript for Node.js, without dependencies. The inter
 | `serveur/compilateur.js`, `serveur/publier.js`, `serveur/mcp.js` | Translation and delivery to n8n |
 | `serveur/acces.js`, `serveur/comptes.js`, `serveur/visible.js` | Signing in to the studio, application users, what each one receives |
 | `serveur/droits.js` | Who views, edits or manages each application |
+| `serveur/groupes.js`, `serveur/dossiers.js` | Groups of applications and shared accounts; studio folders |
+| `serveur/courrier.js`, `serveur/images.js` | Sending password links through n8n; pictures chosen by the person |
 | `serveur/suivi.js`, `serveur/rangement.js` | Request tracking; duplicate, archive, delete |
 | `serveur/versions.js`, `serveur/depot.js`, `serveur/fusion.js` | Branches, git commands, comparison and merging |
 | `serveur/ia.js`, `serveur/fournisseurs.js`, `serveur/ia-reglages.js`, `serveur/agent.js`, `serveur/claude-code.js` | Requests to the AI, providers, settings, agent code |
@@ -85,6 +89,8 @@ The server is written in JavaScript for Node.js, without dependencies. The inter
 | `serveur/importer/` | Reading exports, one file per system |
 | `public/studio.js`, `public/studio.css` | Editor |
 | `public/rendu.js`, `public/riche.js`, `public/app.js` | Drawing applications, in the preview and once published |
+| `public/groupe.js`, `public/guichet.js` | Parent page of a group; signing in and forgotten password |
+| `public/groupes.js`, `public/utilisateurs.js`, `public/motdepasse.js`, `public/images.js` | In the studio: groups, users, password requests, choice of pictures |
 | `public/modeles.css`, `public/scenes.js`, `public/polices/` | Character of each visual template, drawn pictures, fonts |
 | `public/calculs.js`, `public/vues.js` | Formulas and multiple lines, columns by status and calendar |
 | `public/rangees.js` | Rows and columns: `rang` and `largeur` (in twelfths) of a block, `dispo` for the fields of a form. Nothing is written until something is laid out |

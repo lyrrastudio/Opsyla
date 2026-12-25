@@ -25,7 +25,9 @@ const mcp = clientN8n({ adresse: N8N, retour: `${PUBLIQUE}/n8n/retour`, fichier:
 const ia = require('./ia-reglages')({ fichier: path.join(DONNEES, 'ia.json'), mcp, adresseN8n: N8N });
 // The port is in the name: localhost cookies are shared by all ports.
 const SESSION = `studio_${PORT}`;
-const sess = sessions(path.join(DONNEES, 'sessions.json'), (req) => SERVEUR && req.headers.host === new URL(PUBLIQUE).host), essais = frein(), essaisAdresse = frein(30), comptes = require('./comptes')({ dossier: path.join(DONNEES, 'comptes'), Erreur });
+const sess = sessions(path.join(DONNEES, 'sessions.json'), (req) => SERVEUR && req.headers.host === new URL(PUBLIQUE).host), essais = frein(), essaisAdresse = frein(30), comptes = require('./comptes')({ dossier: path.join(DONNEES, 'comptes'), Erreur, groupeDe: (r) => groupes.de(r)?.id });
+const courrier = require('./courrier')({ fichier: path.join(DONNEES, 'courrier.json'), Erreur, mcp, adresseN8n: N8N }), dossiers = require('./dossiers')({ fichier: path.join(DONNEES, 'dossiers.json'), Erreur });
+const images = require('./images')({ dossier: path.join(DONNEES, 'images'), Erreur });
 const lisible = (code) => (e) => { throw e instanceof Erreur ? e : new Erreur(e.code === 401 ? 428 : code, e.message === 'fetch failed' ? T`n8n ne répond pas. Vérifiez qu’il est démarré.` : e.message); };
 
 /* ---------- application records ---------- */
@@ -40,7 +42,8 @@ const reelDe = (f) => !f.racine || modeDe(f) === 'production' || !!f.reel;
 // Published to an n8n the studio is no longer linked to: its identifiers are worthless there.
 const ailleurs = (f) => !!f.n8n?.adresse && f.n8n.adresse !== adresse;
 const signature = (a) => JSON.stringify(ia.resoudre(a));
-const vue = (f) => ({ app: f.brouillon, version: f.version, problemes: verifier(f.brouillon), publieLe: f.publieLe || null, aJour: !!f.publie && comparable(f.publie) === comparable(f.brouillon) && (!avecIA(f.brouillon) || f.iaPubliee === signature(f.brouillon)) && (!f.racine || reelDe(f) === !!f.publieReel) && !ailleurs(f), mode: modeDe(f), utilisateurs: comptes.liste(f.racine || f.brouillon.id).length, workflows: f.n8n?.workflows || {}, ...git.resume(f) });
+const vue = (f) => ({ app: f.brouillon, version: f.version, problemes: verifier(f.brouillon), publieLe: f.publieLe || null, aJour: !!f.publie && comparable(f.publie) === comparable(f.brouillon) && (!avecIA(f.brouillon) || f.iaPubliee === signature(f.brouillon)) && (!f.racine || reelDe(f) === !!f.publieReel) && !ailleurs(f), mode: modeDe(f), utilisateurs: comptes.liste(f.racine || f.brouillon.id).length, workflows: f.n8n?.workflows || {}, groupe: groupeCourt(f.racine || f.brouillon.id), ...git.resume(f) });
+const groupeCourt = (racine) => { const g = groupes.de(racine); return g ? { id: g.id, nom: g.nom } : null; };
 function creer(brut, email) {
   const base = ident(brut?.nom, 'application').slice(0, 24).replace(/_$/, ''); let id = base, n = 2;
   while (fs.existsSync(fichier(id)) || rangement.pris(id)) id = `${base}_${n++}`;
@@ -61,6 +64,9 @@ const fiches = () => fs.readdirSync(APPS).filter((x) => x.endsWith('.json')).map
 const git = require('./versions')({ dossier: path.join(DONNEES, 'depots'), Erreur, lire, ecrire, existe: (id) => fs.existsSync(fichier(id)), fiches, retirer, aJour: (f) => vue(f).aJour, modeDe, reelDe });
 
 /* ---------- published applications ---------- */
+// Where a session is valid: in a single application, or on the parent page and in every application of its group.
+const porteGroupe = (g) => ({ ref: `groupe.${g.id}`, nom: `groupe_${g.id}`, chemins: ['/app', `/groupe/${g.id}`], groupe: g });
+const porteDe = (id, racine) => { const g = groupes.de(racine); return g ? porteGroupe(g) : { ref: racine, nom: `app_${id}`, chemins: `/app/${id}` }; };
 async function webhook(f, chemin, corps) {
   if (ailleurs(f)) throw new Erreur(409, T`Cette application a été publiée dans un autre n8n. Publiez-la de nouveau.`);
   let r, j;
@@ -74,16 +80,56 @@ async function webhook(f, chemin, corps) {
 const publiee = (id) => { const f = lire(id); if (!f.publie) throw new Erreur(404, T`Cette application n’est pas encore publiée.`); if (f.archivee) throw new Erreur(403, T`Cette application est archivée. Adressez-vous à la personne qui la gère.`); return f; };
 const roleDe = (f, r, permis = f.publie.roles) => { if (!permis.includes(r)) throw new Erreur(400, T`Profil inconnu.`); return r; };
 // Who is opening this application? In test mode, someone signed in to the studio. Otherwise, an application account.
-const vitrine = ({ nom, description, couleur, modele, langue: l, format }) => ({ nom, description, couleur, modele, langue: l, format });
+const vitrine = ({ id, nom, description, couleur, modele, langue: l, format, images: i }) => ({ id, nom, description, couleur, modele, langue: l, format, ...(i?.connexion && { images: { connexion: i.connexion } }) });
 function entrer(p, q, provisoirePermis) {
   const f = publiee(p.id), racine = f.racine || p.id;
   if (modeDe(f) === 'test') { if (!q.studio) throw new Erreur(401, T`Cette application est en test. Connectez-vous au studio pour l’essayer.`, { studio: true }); droits.exiger(p.id, q.studio, 'consulter'); return { f, racine }; }
-  const u = comptes.actuel(racine, sess.lire(q.req, `app_${p.id}`)); if (!u) throw new Erreur(401, T`Connectez-vous pour continuer.`, { connexion: vitrine(f.publie) });
+  const porte = porteDe(p.id, racine), u = comptes.actuel(racine, sess.lire(q.req, porte.nom)); if (!u) throw new Erreur(401, T`Connectez-vous pour continuer.`, { connexion: vitrine(f.publie) });
   if (u.provisoire && !provisoirePermis) throw new Erreur(401, T`Choisissez votre mot de passe pour continuer.`, { connexion: vitrine(f.publie), provisoire: true });
   const roles = f.publie.roles.filter((r) => u.roles.includes(r));
-  if (!roles.length && !provisoirePermis) throw new Erreur(403, T`Votre compte n’a plus de profil dans cette application. Adressez-vous à la personne qui la gère.`, { connexion: vitrine(f.publie), ferme: true });
-  return { f, racine, compte: u, roles };
+  if (!roles.length && !provisoirePermis) throw new Erreur(403, porte.groupe ? T`Votre compte n’a pas de profil dans cette application. Adressez-vous à la personne qui la gère.` : T`Votre compte n’a plus de profil dans cette application. Adressez-vous à la personne qui la gère.`, { connexion: vitrine(f.publie), ferme: true, ...(porte.groupe && { parent: `/groupe/${porte.groupe.id}` }) });
+  return { f, racine, compte: u, roles, porte };
 }
+// The same three gestures on an application's sign-in page and on a group's parent page.
+const guichet = {
+  async entrer(porte, c, q) {
+    const cle = `${porte.ref}/${String(c.identifiant || '').trim().toLowerCase().slice(0, 100)}`; freiner(q, cle);
+    const u = await comptes.verifier(porte.ref, c.identifiant, c.motDePasse); if (!u) { rate(q, cle); throw new Erreur(401, T`Identifiant ou mot de passe incorrect.`); }
+    essais.reussite(cle); sess.ouvrir(q.res, porte.nom, porte.chemins, { compte: u.id, marque: u.marque }); return { provisoire: u.provisoire };
+  },
+  async changer(porte, compte, c, q) {
+    const cle = `${porte.ref}/${compte.identifiant}`; try { essais.verifier(cle); } catch (e) { throw new Erreur(429, e.message); }
+    if (!await comptes.verifier(porte.ref, compte.identifiant, c.actuel)) { essais.echec(cle); throw new Erreur(400, T`Le mot de passe actuel n’est pas le bon.`); }
+    if (c.nouveau === c.actuel) throw new Erreur(400, T`Choisissez un mot de passe différent de l’actuel.`);
+    const u = await comptes.changer(porte.ref, compte.id, c.nouveau); sess.ouvrir(q.res, porte.nom, porte.chemins, { compte: u.id, marque: u.marque }); return {};
+  },
+  // The answer is the same, and leaves at the same time, whether the account exists or not. Each request counts as an attempt.
+  oublier(porte, page, nom, c, q) {
+    const identifiant = String(c.identifiant || '').trim().slice(0, 100), cle = `oubli/${porte.ref}/${identifiant.toLowerCase()}`, parLien = courrier.actif(); if (!identifiant) throw new Erreur(400, T`Indiquez votre identifiant.`);
+    freiner(q, cle); rate(q, cle);
+    setImmediate(() => {
+      try {
+        const r = comptes.demander(porte.ref, identifiant, parLien); if (!r?.jeton) return;
+        courrier.envoyer({ a: r.identifiant, objet: T`Nouveau mot de passe pour ${nom}`, texte: [T`Bonjour ${r.nom},`, T`Vous avez demandé un nouveau mot de passe pour ${nom}. Choisissez-le ici :`, `${PUBLIQUE}${page}#nouveau=${r.jeton}`, T`Ce lien sert une seule fois, pendant une heure. Si vous n’avez rien demandé, ignorez ce message : votre mot de passe ne change pas.`].join('\n\n') }).catch((e) => console.error(`Password email not sent: ${e.message}`));
+      } catch (e) { console.error(e); }
+    });
+    return { parLien };
+  },
+  async remplacer(porte, c, q) {
+    const cle = adresseDe(q.req); try { essaisAdresse.verifier(cle); } catch (e) { throw new Erreur(429, e.message); }
+    const u = await comptes.changerParLien(porte.ref, String(c.jeton || '').slice(0, 100), c.nouveau).catch((e) => { if (e.plus?.perime) essaisAdresse.echec(cle); throw e; });
+    essais.reussite(`${porte.ref}/${u.identifiant}`); sess.ouvrir(q.res, porte.nom, porte.chemins, { compte: u.id, marque: u.marque }); return {};
+  },
+};
+const avecCompte = (p) => { const f = publiee(p.id); if (modeDe(f) === 'test') throw new Erreur(409, T`Rechargez la page.`); return { f, porte: porteDe(p.id, f.racine || p.id) }; };
+// Parent page of a group: who is there, and which applications they can open.
+function accueillir(p, q, provisoirePermis) {
+  const g = groupes.trouver(p.id), porte = porteGroupe(g), u = comptes.actuel(porte.ref, sess.lire(q.req, porte.nom)); if (!u) throw new Erreur(401, T`Connectez-vous pour continuer.`, { connexion: groupes.vitrine(g) });
+  if (u.provisoire && !provisoirePermis) throw new Erreur(401, T`Choisissez votre mot de passe pour continuer.`, { connexion: groupes.vitrine(g), provisoire: true });
+  return { g, porte, compte: u };
+}
+const ouvertes = (g, u) => g.apps.map((a) => { try { const f = lire(a); return { f, roles: (f.publie?.roles || []).filter((r) => u.acces[a]?.includes(r)) }; } catch { return { roles: [] }; } }).filter(({ f, roles }) => roles.length && !f.archivee && modeDe(f) !== 'test');
+const image = (nom, ou, res) => { const x = images.lire(ou, nom); res.writeHead(200, { 'content-type': x.type, 'cache-control': 'private, max-age=86400' }); return res.end(x.octets); };
 async function donneesDe(f) {
   const { taches__: taches, journal__: journal, passages__: passages, ia__: usages = [], ...tables } = (await webhook(f, 'lire__')).tables;
   return { tables, taches, journal, passages, usages };
@@ -129,13 +175,14 @@ async function mesurer(f) {
 }
 const enTraitement = new Set();
 const droits = require('./droits')({ fichier: path.join(DONNEES, 'equipe.json'), Erreur, lire, ecrire });
-const rangement = require('./rangement')({ donnees: DONNEES, Erreur, lire, ecrire, creer, fiches, ailleurs, enTraitement, lisible, appeler: (...a) => mcp.appeler(...a) });
+const groupes = require('./groupes')({ fichier: path.join(DONNEES, 'groupes.json'), corbeille: path.join(DONNEES, 'corbeille'), Erreur, lire, normaliser, ident, comptes: () => comptes, droitDe: (f, c) => droits.droitDe(f, c) });
+const rangement = require('./rangement')({ quitter: (id) => { groupes.retirer(id); dossiers.ranger(id, ''); }, images, donnees: DONNEES, Erreur, lire, ecrire, creer, fiches, ailleurs, enTraitement, lisible, appeler: (...a) => mcp.appeler(...a) });
 const suivi = require('./suivi')({ Erreur, lire, modeDe, ailleurs, donneesDe, noms: (r) => comptes.noms(r), adresse: N8N });
 const grille = require('./grille')({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, noms: (r) => comptes.noms(r), document, ranger, enTraitement, appeler: (...a) => mcp.appeler(...a) });
 
 function resumeListe(f, toutes, compte) {
   const b = f.brouillon, { ia: _ia, gain: _gain, processus: _p, ...apercu } = b;
-  return { id: b.id, nom: b.nom, description: b.description, couleur: b.couleur, publiee: !!f.publie, archivee: f.archivee || null, droit: droits.droitDe(f, compte), mode: modeDe(f), apercu, ecrans: b.ecrans.length, processus: b.processus.length, branches: toutes.filter((x) => x.racine === b.id).length, maj: fs.statSync(fichier(b.id)).mtimeMs };
+  return { id: b.id, nom: b.nom, description: b.description, couleur: b.couleur, publiee: !!f.publie, archivee: f.archivee || null, droit: droits.droitDe(f, compte), mode: modeDe(f), apercu, ecrans: b.ecrans.length, processus: b.processus.length, branches: toutes.filter((x) => x.racine === b.id).length, dossier: dossiers.de(b.id), groupe: groupeCourt(b.id), maj: fs.statSync(fichier(b.id)).mtimeMs };
 }
 // A step added by the AI: the whole diagram is tidied up. Otherwise, each step keeps its position.
 function garderPlaces(neuve, ancienne) {
@@ -149,7 +196,7 @@ const rattachable = (q) => { if (!q.studio?.gestion) throw new Erreur(403, T`Seu
 const permisDe = (f) => [...new Set([...f.brouillon.roles, ...(f.publie?.roles || [])])];
 const travaux = require('./travaux')({
   fichier: path.join(DONNEES, 'travaux.json'), Erreur, lire, ecrire, creer, vue, concevoir: (demande, app) => concevoir(ia, demande, app),
-  normaliser: (app, base, id) => (base ? garderPlaces(normaliser({ ...app, ia: base.ia, gain: base.gain, voix: base.voix, langue: app.langue || base.langue }, base.id), base) : normaliser(app, id)),
+  normaliser: (app, base, id) => (base ? garderPlaces(normaliser({ ...app, ia: base.ia, gain: base.gain, voix: base.voix, images: base.images, langue: app.langue || base.langue }, base.id), base) : normaliser(app, id)),
 });
 // An address that fails too often has to wait, whichever account is tried. Behind the https proxy, the proxy gives the real address.
 const adresseDe = (req) => (SERVEUR && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress || '';
@@ -160,6 +207,13 @@ const n8nVoulu = (c) => (SERVEUR ? N8N_PROPOSE : String(c.adresse || '').trim())
 // A request to the AI follows the permissions of the moment, even if they have changed since.
 const surTravail = (p, q) => { const a = travaux.cible(q.studio.email, p.id); if (a) droits.exiger(a, q.studio, 'modifier'); return q.studio.email; };
 const personnes = (id) => { const f = lire(id); return { f, racine: f.racine || id }; };
+// The accounts of a group open all its applications: whoever manages only one of them gives profiles in it, and nothing more.
+const comptesDe = (id, q) => { const x = personnes(id), g = groupes.de(x.racine); if (g && !groupes.gere(g, q.studio)) throw new Erreur(403, T`Ces comptes sont ceux du groupe « ${g.nom} ». Il se gère avec le droit « Gérer » sur toutes ses applications.`); return x; };
+const permisGroupe = (g) => Object.fromEntries(g.apps.map((a) => [a, permisDe(lire(a))]));
+const vueGroupe = (g, q) => {
+  const gere = groupes.gere(g, q.studio), apps = g.apps.map((a) => { const f = lire(a), droit = droits.droitDe(f, q.studio); return { id: a, droit, ...(droit ? { nom: f.brouillon.nom, couleur: f.brouillon.couleur, publiee: !!f.publie, archivee: !!f.archivee, mode: modeDe(f), roles: f.brouillon.roles, utilisateurs: comptes.liste(a).length } : {}) }; });
+  const { proprietaire: _p, creeLe: _c, apps: _a, ...reste } = g; return { ...reste, base: `/groupe/${g.id}`, gere, apps: apps.filter((a) => a.droit), cachees: apps.filter((a) => !a.droit).length, utilisateurs: gere ? comptes.liste(`groupe.${g.id}`).length : null };
+};
 // Open without signing in: the rest of /api requires a studio session.
 const LIBRES = new Set(['GET /api/session', 'POST /api/n8n/reconnaitre', 'POST /api/connexion', 'POST /api/deconnexion']);
 const routes = {
@@ -177,12 +231,39 @@ const routes = {
   },
   'POST /api/deconnexion': (_, __, q) => { sess.fermer(q.req, q.res, SESSION, '/'); return {}; },
   // Unlinking deletes nothing in n8n: linking the same n8n again finds the published applications.
-  'POST /api/n8n/detacher': (_, __, q) => { rattachable(q); for (const f of fiches()) if (f.n8n && !f.n8n.adresse) { f.n8n.adresse = adresse; ecrire(f); } mcp.oublier(); ia.oublier(); garderAdresse(''); sess.fermerTout(SESSION); return {}; },
-  'GET /api/apps/:id/utilisateurs': (p) => { const { f, racine } = personnes(p.id); return { nom: f.brouillon.nom, roles: f.brouillon.roles, utilisateurs: comptes.liste(racine), ...git.resume(f), mode: modeDe(f) }; },
-  'POST /api/apps/:id/utilisateurs': (p, c) => { const { f, racine } = personnes(p.id); return comptes.creer(racine, c, permisDe(f)); },
-  'PUT /api/apps/:id/utilisateurs/:u': (p, c) => { const { f, racine } = personnes(p.id); return comptes.modifier(racine, p.u, c, permisDe(f)); },
-  'POST /api/apps/:id/utilisateurs/:u/motdepasse': (p) => comptes.reinitialiser(personnes(p.id).racine, p.u),
-  'POST /api/apps/:id/utilisateurs/:u/supprimer': (p) => comptes.supprimer(personnes(p.id).racine, p.u),
+  'POST /api/n8n/detacher': (_, __, q) => { rattachable(q); for (const f of fiches()) if (f.n8n && !f.n8n.adresse) { f.n8n.adresse = adresse; ecrire(f); } mcp.oublier(); ia.oublier(); courrier.oublier(); garderAdresse(''); sess.fermerTout(SESSION); return {}; },
+  'GET /api/apps/:id/utilisateurs': async (p, _, q) => { const { f, racine } = personnes(p.id), g = groupes.de(racine); return { nom: f.brouillon.nom, roles: f.brouillon.roles, utilisateurs: comptes.liste(racine), ...git.resume(f), mode: modeDe(f), groupe: g ? { id: g.id, nom: g.nom, gere: groupes.gere(g, q.studio), autres: comptes.autres(racine) } : null, courrier: await courrier.lire(), gestion: !!q.studio.gestion }; },
+  'POST /api/apps/:id/utilisateurs': (p, c, q) => { const { f, racine } = comptesDe(p.id, q); return comptes.creer(racine, c, permisDe(f)); },
+  'PUT /api/apps/:id/utilisateurs/:u': (p, c, q) => { const { f, racine } = personnes(p.id), g = groupes.de(racine); return g && !groupes.gere(g, q.studio) ? comptes.donner(racine, p.u, c.roles, permisDe(f)) : comptes.modifier(racine, p.u, c, permisDe(f)); },
+  'POST /api/apps/:id/utilisateurs/:u/profils': (p, c) => { const { f, racine } = personnes(p.id); if (!groupes.de(racine)) throw new Erreur(409, T`Rechargez la page.`); return comptes.donner(racine, p.u, c.roles, permisDe(f)); },
+  'POST /api/apps/:id/utilisateurs/:u/motdepasse': (p, _, q) => comptes.reinitialiser(comptesDe(p.id, q).racine, p.u),
+  'POST /api/apps/:id/utilisateurs/:u/ecarter': (p, _, q) => comptes.ecarter(comptesDe(p.id, q).racine, p.u),
+  // In a group, the account stays: only its profiles in this application go.
+  'POST /api/apps/:id/utilisateurs/:u/supprimer': (p) => { const { racine } = personnes(p.id); if (groupes.de(racine)) { comptes.donner(racine, p.u, [], []); return {}; } return comptes.supprimer(racine, p.u); },
+  'POST /api/apps/:id/groupe': (p, c, q) => {
+    const { racine } = personnes(p.id); if (racine !== p.id) throw new Erreur(400, T`Ce geste se fait depuis la branche principale.`); if (!c.groupe) { groupes.retirer(racine); return {}; }
+    groupes.exiger(String(c.groupe), q.studio, 'gerer'); return groupes.ajouter(String(c.groupe), racine);
+  },
+  'POST /api/apps/:id/dossier': (p, c) => dossiers.ranger(personnes(p.id).racine, String(c.dossier || '')),
+  'POST /api/dossiers': (_, c) => dossiers.creer(c),
+  'PUT /api/dossiers/:d': (p, c) => dossiers.regler(p.d, c),
+  'POST /api/dossiers/:d/supprimer': (p) => dossiers.supprimer(p.d),
+  'GET /api/groupes': (_, __, q) => ({ groupes: groupes.liste().filter((g) => groupes.voit(g, q.studio)).map((g) => vueGroupe(g, q)) }),
+  'POST /api/groupes': (_, c, q) => vueGroupe(groupes.creer({ ...c, images: undefined }, q.studio), q),
+  'GET /api/groupes/:g': (p, _, q) => vueGroupe(groupes.trouver(p.g), q),
+  'PUT /api/groupes/:g': (p, c, q) => vueGroupe(groupes.regler(p.g, c), q),
+  'POST /api/groupes/:g/image': (p, c) => images.recevoir(`groupe.${p.g}`, c),
+  'POST /api/groupes/:g/supprimer': (p) => groupes.supprimer(p.g),
+  'GET /api/groupes/:g/utilisateurs': async (p, _, q) => { const g = groupes.trouver(p.g); return { nom: g.nom, apps: vueGroupe(g, q).apps, utilisateurs: comptes.liste(`groupe.${g.id}`), courrier: await courrier.lire(), gestion: !!q.studio.gestion }; },
+  'POST /api/groupes/:g/utilisateurs': (p, c) => comptes.creer(`groupe.${p.g}`, c, permisGroupe(groupes.trouver(p.g))),
+  'PUT /api/groupes/:g/utilisateurs/:u': (p, c) => comptes.modifier(`groupe.${p.g}`, p.u, c, permisGroupe(groupes.trouver(p.g))),
+  'POST /api/groupes/:g/utilisateurs/:u/motdepasse': (p) => comptes.reinitialiser(`groupe.${p.g}`, p.u),
+  'POST /api/groupes/:g/utilisateurs/:u/ecarter': (p) => comptes.ecarter(`groupe.${p.g}`, p.u),
+  'POST /api/groupes/:g/utilisateurs/:u/supprimer': (p) => comptes.supprimer(`groupe.${p.g}`, p.u),
+  'GET /api/courrier': () => courrier.lire(),
+  'POST /api/courrier': (_, c, q) => (rattachable(q), courrier.activer(c)),
+  'POST /api/courrier/essai': async (_, __, q) => { rattachable(q); if (!courrier.actif()) throw new Erreur(409, T`Rechargez la page.`); await courrier.envoyer({ a: q.studio.email, objet: T`Essai d’envoi du studio`, texte: T`Ce message confirme que les e-mails de mot de passe partent bien.` }); return { a: q.studio.email }; },
+  'POST /api/courrier/couper': (_, __, q) => (rattachable(q), courrier.couper()),
   'POST /api/apps/:id/mode': (p, c) => {
     const { f, racine } = personnes(p.id); if (!['test', 'integration', 'production'].includes(c.mode)) throw new Erreur(400, T`Mode inconnu.`);
     if (c.mode !== 'test' && !comptes.liste(racine).some((u) => u.actif)) throw new Erreur(400, T`Ajoutez d’abord un utilisateur : dans ce mode, il faut un compte pour ouvrir l’application.`, { utilisateurs: true });
@@ -190,9 +271,9 @@ const routes = {
   },
   'GET /api/apps/:id/droits': (p) => droits.montrer(p.id),
   'POST /api/apps/:id/droits': (p, c, q) => droits.regler(p.id, c, q.studio),
-  'GET /api/etat': (_, __, q) => ({ ia: ia.lire(), n8n: mcp.connecte(), n8nUrl: adresse, apps: fiches().map((f, _i, l) => (f.racine || !droits.droitDe(f, q.studio) ? null : resumeListe(f, l, q.studio))).filter(Boolean).sort((a, b) => b.maj - a.maj) }),
+  'GET /api/etat': (_, __, q) => ({ dossiers: dossiers.lister((a) => { try { return !!droits.droitDe(lire(a), q.studio); } catch { return false; } }), groupes: groupes.liste().filter((g) => groupes.voit(g, q.studio)).map((g) => ({ id: g.id, nom: g.nom, couleur: g.couleur, gere: groupes.gere(g, q.studio) })), ia: ia.lire(), n8n: mcp.connecte(), n8nUrl: adresse, apps: fiches().map((f, _i, l) => (f.racine || !droits.droitDe(f, q.studio) ? null : resumeListe(f, l, q.studio))).filter(Boolean).sort((a, b) => b.maj - a.maj) }),
   'POST /api/apps': (_, c, q) => ({ ...vue(creer(c.app, q.studio.email)), droit: 'gerer' }),
-  'POST /api/apps/:id/dupliquer': (p, _, q) => rangement.dupliquer(p.id, q.studio.email),
+  'POST /api/apps/:id/dupliquer': (p, _, q) => { const r = rangement.dupliquer(p.id, q.studio.email), d = dossiers.de(personnes(p.id).racine); if (d) dossiers.ranger(r.id, d); return r; },
   'POST /api/apps/:id/archiver': (p) => rangement.archiver(p.id),
   'POST /api/apps/:id/remettre': (p) => rangement.remettre(p.id),
   'POST /api/apps/:id/supprimer': (p, c) => rangement.supprimer(p.id, c.nom),
@@ -214,6 +295,8 @@ const routes = {
     const f = lire(p.id); if (c.version !== f.version) throw new Erreur(409, T`Cette application a été modifiée ailleurs. Rechargez la page.`);
     f.brouillon = normaliser(c.app, p.id); f.version++; ecrire(f); return vue(f);
   },
+  // The picture is kept at once; it is the application's record that says where it is shown.
+  'POST /api/apps/:id/image': (p, c) => { const f = lire(p.id); return images.recevoir(f.racine || p.id, c); },
   // Requests to the AI continue without the page that sent them.
   'GET /api/ia/travaux': (_, __, q) => ({ travaux: travaux.lister(q.studio.email) }),
   'POST /api/ia/travaux': (_, c, q) => { if (c.app) droits.exiger(String(c.app), q.studio, 'modifier'); return travaux.commencer(q.studio.email, c); },
@@ -268,23 +351,29 @@ const routes = {
   },
   'POST /api/n8n/connecter': async (_, __, q) => (rattachable(q), { adresse: await mcp.commencer().catch((e) => { throw new Erreur(502, e.message.startsWith('n8n') ? e.message : T`n8n ne répond pas. Vérifiez qu’il est démarré.`); }) }),
   'GET /app/:id/api/modele': (p, _, q) => {
-    const { f, compte, roles } = entrer(p, q), mode = modeDe(f), publie = compte ? modeleVisible(f.publie, roles) : f.publie;
-    return { mode, branche: f.racine ? f.branche : null, reel: !f.racine || !!f.publieReel, compte: compte && { nom: compte.nom, identifiant: compte.identifiant }, app: { ...publie, ia: undefined, gain: undefined, processus: publie.processus.map(({ id, nom, table }) => ({ id, nom, table })) } };
+    const { f, compte, roles, porte } = entrer(p, q), mode = modeDe(f), publie = compte ? modeleVisible(f.publie, roles) : f.publie;
+    return { mode, branche: f.racine ? f.branche : null, reel: !f.racine || !!f.publieReel, compte: compte && { nom: compte.nom, identifiant: compte.identifiant }, parent: porte?.groupe ? { nom: porte.groupe.nom, adresse: `/groupe/${porte.groupe.id}` } : null, app: { ...publie, ia: undefined, gain: undefined, processus: publie.processus.map(({ id, nom, table }) => ({ id, nom, table })) } };
   },
-  'POST /app/:id/api/connexion': async (p, c, q) => {
-    const f = publiee(p.id), racine = f.racine || p.id, cle = `${racine}/${String(c.identifiant || '').trim().toLowerCase().slice(0, 100)}`; if (modeDe(f) === 'test') throw new Erreur(409, T`Rechargez la page.`);
-    freiner(q, cle);
-    const u = await comptes.verifier(racine, c.identifiant, c.motDePasse); if (!u) { rate(q, cle); throw new Erreur(401, T`Identifiant ou mot de passe incorrect.`); }
-    essais.reussite(cle); sess.ouvrir(q.res, `app_${p.id}`, `/app/${p.id}`, { compte: u.id, marque: u.marque }); return { provisoire: u.provisoire };
+  'POST /app/:id/api/connexion': (p, c, q) => guichet.entrer(avecCompte(p).porte, c, q),
+  'POST /app/:id/api/motdepasse': (p, c, q) => { const { compte, porte } = entrer(p, q, true); if (!compte) throw new Erreur(409, T`Rechargez la page.`); return guichet.changer(porte, compte, c, q); },
+  'POST /app/:id/api/oubli': (p, c, q) => { const { f, porte } = avecCompte(p); return guichet.oublier(porte, `/app/${p.id}`, f.publie.nom, c, q); },
+  'POST /app/:id/api/nouveau': (p, c, q) => guichet.remplacer(avecCompte(p).porte, c, q),
+  'POST /app/:id/api/deconnexion': (p, _, q) => { const x = porteDe(p.id, publiee(p.id).racine || p.id); sess.fermer(q.req, q.res, x.nom, x.chemins); return {}; },
+  'GET /groupe/:id/api/modele': (p, _, q) => {
+    const { g, compte } = accueillir(p, q);
+    return { groupe: groupes.vitrine(g), compte: { nom: compte.nom, identifiant: compte.identifiant }, apps: ouvertes(g, compte).map(({ f }) => { const { id, nom, description, couleur, modele, images: i } = f.publie; return { id, nom, description, couleur, modele, ...(i && { images: i }) }; }) };
   },
-  'POST /app/:id/api/motdepasse': async (p, c, q) => {
-    const { racine, compte } = entrer(p, q, true); if (!compte) throw new Erreur(409, T`Rechargez la page.`); const cle = `${racine}/${compte.identifiant}`;
-    try { essais.verifier(cle); } catch (e) { throw new Erreur(429, e.message); }
-    if (!await comptes.verifier(racine, compte.identifiant, c.actuel)) { essais.echec(cle); throw new Erreur(400, T`Le mot de passe actuel n’est pas le bon.`); }
-    if (c.nouveau === c.actuel) throw new Erreur(400, T`Choisissez un mot de passe différent de l’actuel.`);
-    const u = await comptes.changer(racine, compte.id, c.nouveau); sess.ouvrir(q.res, `app_${p.id}`, `/app/${p.id}`, { compte: u.id, marque: u.marque }); return {};
+  // Decisions waiting in each application. One that does not answer does not hold back the others.
+  'GET /groupe/:id/api/attente': async (p, _, q) => {
+    const { g, compte } = accueillir(p, q), l = ouvertes(g, compte).filter(({ f }) => f.publie.processus.some((x) => x.noeuds.some((n) => n.type === 'tache')));
+    const n = await Promise.all(l.map(({ f, roles }) => donneesDe(f).then((d) => d.taches.filter((t) => t.statut === 'a_traiter' && roles.includes(t.role)).length, () => null)));
+    return { attente: Object.fromEntries(l.map(({ f }, i) => [f.publie.id, n[i]])) };
   },
-  'POST /app/:id/api/deconnexion': (p, _, q) => { sess.fermer(q.req, q.res, `app_${p.id}`, `/app/${p.id}`); return {}; },
+  'POST /groupe/:id/api/connexion': (p, c, q) => guichet.entrer(porteGroupe(groupes.trouver(p.id)), c, q),
+  'POST /groupe/:id/api/motdepasse': (p, c, q) => { const { compte, porte } = accueillir(p, q, true); return guichet.changer(porte, compte, c, q); },
+  'POST /groupe/:id/api/oubli': (p, c, q) => { const g = groupes.trouver(p.id); return guichet.oublier(porteGroupe(g), `/groupe/${g.id}`, g.nom, c, q); },
+  'POST /groupe/:id/api/nouveau': (p, c, q) => guichet.remplacer(porteGroupe(groupes.trouver(p.id)), c, q),
+  'POST /groupe/:id/api/deconnexion': (p, _, q) => { const x = porteGroupe(groupes.trouver(p.id)); sess.fermer(q.req, q.res, x.nom, x.chemins); return {}; },
   'GET /app/:id/api/donnees': async (p, _, q) => {
     const { f, racine, compte, roles } = entrer(p, q), { usages, passages, ...tout } = await donneesDe(f), d = compte ? donneesVisibles(f.publie, tout, roles, compte.identifiant) : tout;
     const cites = new Set([...Object.values(d.tables).flat().map((l) => l.auteur), ...d.journal.map((j) => j.acteur)]), noms = Object.fromEntries(Object.entries(comptes.noms(racine)).filter(([k]) => cites.has(k)));
@@ -332,7 +421,7 @@ const corps = (req, max) => new Promise((ok, non) => {
   req.on('data', (d) => { t += d; if (t.length > max) { non(new Erreur(413, T`Envoi trop volumineux.`)); req.destroy(); } });
   req.on('end', () => { try { ok(t ? JSON.parse(t) : {}); } catch { non(new Erreur(400, T`Envoi illisible.`)); } });
 });
-const langueDe = (req) => { const m = /^\/app\/([a-z][a-z0-9_]{0,29})(\/|$)/.exec(req.url); try { if (m) return lire(m[1]).publie.langue || 'fr'; } catch { /* studio language */ } return /(?:^|;\s*)langue=en\b/.exec(req.headers.cookie || '') ? 'en' : 'fr'; };
+const langueDe = (req) => { const m = /^\/app\/([a-z][a-z0-9_]{0,29})(\/|$)/.exec(req.url); const k = /^\/groupe\/([a-z][a-z0-9_]{0,29})(\/|$)/.exec(req.url); try { if (m) return lire(m[1]).publie.langue || 'fr'; if (k) return groupes.trouver(k[1]).langue; } catch { /* studio language */ } return /(?:^|;\s*)langue=en\b/.exec(req.headers.cookie || '') ? 'en' : 'fr'; };
 const service = http.createServer((req, res) => avecLangue(langueDe(req), async () => {
   const json = (code, o) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
   res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('referrer-policy', 'same-origin');
@@ -355,7 +444,8 @@ const service = http.createServer((req, res) => avecLangue(langueDe(req), async 
       if (u.pathname.startsWith('/api/') && !q.studio && !LIBRES.has(`${req.method} ${u.pathname}`)) throw new Erreur(401, T`Votre session est terminée. Rechargez la page pour vous reconnecter.`);
       // Permissions are checked here, once, for all the addresses of an application.
       const app = /^\/api\/apps\/([^/]+)(.*)$/.exec(u.pathname), droit = app && droits.exiger(app[1], q.studio, droits.demande(req.method, app[2]));
-      const x = await r.fn(m.groups || {}, req.method === 'GET' ? {} : await corps(req, /\/(envoyer|essai|importer|lire-tableau)$|\/donnees\//.test(u.pathname) ? 24e6 : 2e6), q);
+      const gr = /^\/api\/groupes\/([^/]+)(.*)$/.exec(u.pathname); if (gr) groupes.exiger(gr[1], q.studio, req.method === 'GET' && !gr[2] ? 'consulter' : 'gerer');
+      const x = await r.fn(m.groups || {}, req.method === 'GET' ? {} : await corps(req, /\/(envoyer|essai|importer|lire-tableau|image)$|\/donnees\//.test(u.pathname) ? 24e6 : 2e6), q);
       return json(200, droit ? { ...x, droit } : x);
     }
     if (req.method !== 'GET') throw new Erreur(404, T`Page introuvable.`);
@@ -365,7 +455,15 @@ const service = http.createServer((req, res) => avecLangue(langueDe(req), async 
       const c = path.join(FICHIERS, doc[1], doc[2]); if (!fs.existsSync(c)) throw new Erreur(404, T`Ce document n’existe plus.`);
       res.writeHead(200, { 'content-type': SIGNATURES.find((s) => s[1] === doc[3])[0], 'content-disposition': 'inline', 'cache-control': 'private, no-store' }); return res.end(fs.readFileSync(c));
     }
-    const f = u.pathname === '/' ? 'studio.html' : /^\/app\/[a-z0-9_]+\/?$/.test(u.pathname) ? 'app.html' : /^\/polices\/[A-Za-z-]+\.(ttf|woff2)$/.test(u.pathname) ? u.pathname.slice(1) : path.basename(u.pathname);
+    const img = /^\/app\/([a-z][a-z0-9_]{0,29})\/image\/([0-9a-f]{36}\.(?:png|jpg|webp))$/.exec(u.pathname);
+    if (img) {
+      const f = lire(img[1]); // The sign-in picture is seen before signing in; the others are for the people of the application or of the studio.
+      const ouverte = f.publie && !f.archivee && f.publie.images?.connexion?.fichier === img[2]; if (!ouverte && !(q.studio && droits.droitDe(f, q.studio))) entrer({ id: img[1] }, q);
+      return image(img[2], f.racine || img[1], res);
+    }
+    const ig = /^\/groupe\/([a-z][a-z0-9_]{0,29})\/image\/([0-9a-f]{36}\.(?:png|jpg|webp))$/.exec(u.pathname);
+    if (ig) { const g = groupes.trouver(ig[1]); if (g.images?.connexion?.fichier !== ig[2] && !(q.studio && groupes.voit(g, q.studio))) accueillir({ id: g.id }, q); return image(ig[2], `groupe.${g.id}`, res); }
+    const f = u.pathname === '/' ? 'studio.html' : /^\/app\/[a-z0-9_]+\/?$/.test(u.pathname) ? 'app.html' : /^\/groupe\/[a-z0-9_]+\/?$/.test(u.pathname) ? 'groupe.html' : /^\/polices\/[A-Za-z-]+\.(ttf|woff2)$/.test(u.pathname) ? u.pathname.slice(1) : path.basename(u.pathname);
     const c = path.join(PUBLIC, f); if (!MIME[path.extname(c)] || !fs.existsSync(c)) throw new Erreur(404, T`Page introuvable.`);
     res.writeHead(200, { 'content-type': MIME[path.extname(c)], 'cache-control': f.startsWith('polices/') ? 'public, max-age=2592000' : 'no-cache' }); res.end(fs.readFileSync(c));
   } catch (e) { if (!(e instanceof Erreur)) console.error(e); if (!res.headersSent) json(e instanceof Erreur ? e.code : 500, { erreur: e instanceof Erreur ? e.message : T`Erreur interne du studio.`, ...(e instanceof Erreur ? e.plus : {}) }); }

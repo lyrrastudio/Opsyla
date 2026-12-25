@@ -53,7 +53,7 @@ Par défaut, le studio conçoit les applications avec Claude Code, s'il est inst
 
 ## 5. Prévoir les e-mails
 
-Une étape « E-mail » demande un accès SMTP dans n8n, menu Credentials. Sans lui, la publication s'arrête et le dit.
+Une étape « E-mail » demande un accès SMTP dans n8n, menu Credentials. Sans lui, la publication s'arrête et le dit. Le même accès permet d'envoyer un lien aux utilisateurs qui ont [oublié leur mot de passe](groupes.md#mot-de-passe-oublié).
 
 ## Réglages au démarrage
 

@@ -15,6 +15,7 @@ The interface is available in French and English. The screenshots show the Frenc
 - [Data](#data)
 - [AI and agents](#ai-and-agents)
 - [Users, versions and environments](#users-versions-and-environments)
+- [Folders and groups](#folders-and-groups)
 - [Teamwork and record tracking](#teamwork-and-record-tracking)
 - [Running on a server](#running-on-a-server)
 - [Importing an existing process](#importing-an-existing-process)
@@ -83,7 +84,7 @@ A rule reacts while someone fills in a screen: when something happens, if condit
 
 ### Look
 
-Twelve visual templates, each with its own typography, navigation and layout, on desktop and mobile. One color drives every shade.
+Twelve visual templates, each with its own typography, navigation and layout, on desktop and mobile. One color drives every shade. Pictures can be replaced with your own, from a file or an address.
 
 ![The twelve visual templates on the same application](docs/images/modeles.webp)
 
@@ -126,6 +127,12 @@ Each application has its own git repository. A branch is a full environment with
 | Test | Studio account, any role | Sent on `main`; on other branches only noted in the history unless you tick the option |
 | Integration | Application account | Same as test |
 | Production | Application account | Sent |
+
+## Folders and groups
+
+File your applications in folders and subfolders. Bring together in a group those that have the same users: a parent page presents them, a single sign-in opens them all, and each application keeps its own profiles. [Learn more](docs/en/groups.md)
+
+![The parent page of a group](docs/images/groupe-parent.webp)
 
 ## Teamwork and record tracking
 
@@ -186,6 +193,7 @@ Your data lives in n8n. The `donnees/` folder holds the designs, versions, user 
 | [Installation](docs/en/installation.md) | Prepare n8n, start, sign in, choose the AI, update, back up |
 | [Building an application](docs/en/guide.md) | Screens, blocks, processes, rules, appearance, profiles and publishing |
 | [Teamwork](docs/en/team.md) | Access per application, due dates, reminders and request tracking |
+| [Folders, groups and passwords](docs/en/groups.md) | Subfolders, shared accounts, parent page, forgotten password |
 | [Installing on a server](docs/en/server.md) | Docker, https address, protection, backup |
 | [Catalogue](docs/en/catalogue.md) | The 22 ready-made applications, by industry and area of use |
 | [Data](docs/en/data.md) | Grid, keyboard shortcuts, import and export |

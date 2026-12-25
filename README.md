@@ -73,7 +73,7 @@ Chaque table s'ouvre comme un tableur : tri, filtres, recherche, saisie directe,
 
 ### Choisir une apparence
 
-Douze modèles visuels, chacun avec sa typographie, sa navigation et sa mise en page, sur ordinateur et sur téléphone. Une seule couleur donne toutes les teintes.
+Douze modèles visuels, chacun avec sa typographie, sa navigation et sa mise en page, sur ordinateur et sur téléphone. Une seule couleur donne toutes les teintes. Les images se remplacent par les vôtres, depuis un fichier ou une adresse.
 
 ![Les douze modèles visuels sur la même application](docs/images/modeles.webp)
 
@@ -82,6 +82,12 @@ Douze modèles visuels, chacun avec sa typographie, sa navigation et sa mise en 
 Les profils décident des écrans visibles et des validations. Les utilisateurs se créent par profil, dans les réglages de l'application.
 
 ![La page Utilisateurs, rangée par profil](docs/images/reglages-utilisateurs.webp)
+
+### Réunir des applications
+
+Rangez vos applications dans des dossiers et des sous-dossiers. Réunissez dans un groupe celles qui ont les mêmes utilisateurs : une page parent les présente, une seule connexion les ouvre toutes, et chaque application garde ses profils. [En savoir plus](docs/groupes.md)
+
+![La page parent d'un groupe](docs/images/groupe-parent.webp)
 
 ### Confier une étape à un agent IA
 
@@ -136,6 +142,7 @@ Le rapport compare le temps passé avec et sans l'application, d'après les doss
 | [Installation](docs/installation.md) | Préparer n8n, démarrer, se connecter, choisir l'IA, mettre à jour, sauvegarder |
 | [Créer une application](docs/guide.md) | Écrans, blocs, processus, règles, apparence, profils et publication |
 | [Travailler en équipe](docs/equipe.md) | Droits par application, échéances, relances et suivi des dossiers |
+| [Dossiers, groupes et mots de passe](docs/groupes.md) | Sous-dossiers, comptes communs, page parent, mot de passe oublié |
 | [Installer sur un serveur](docs/serveur.md) | Docker, adresse https, protection, sauvegarde |
 | [Catalogue](docs/catalogue.md) | Les 22 applications prêtes à l'emploi, par secteur et par domaine |
 | [Données](docs/donnees.md) | Grille, raccourcis clavier, import et export |

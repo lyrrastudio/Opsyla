@@ -1,0 +1,81 @@
+# Folders, groups and passwords
+
+[Back to the overview](../../README.en.md) | [Français](../groupes.md)
+
+A **folder** files your applications in the studio. A **group** brings together applications that have the same users. The two are independent: an application can be in a folder, in a group, in both or in neither.
+
+## Filing applications in folders
+
+![Folders on the home page](../images/dossiers.webp)
+
+- "New folder" creates a folder where you are. A folder can contain others, up to 8 levels deep.
+- Drag an application onto a folder, or choose "File in a folder" in its "…" menu.
+- The "…" menu of a folder lets you rename, move or delete it. Deleting a folder deletes no application: what it contains moves up one level.
+- Search covers all applications, whatever their folder.
+
+Folders are shared by everyone who uses the studio. They change nothing about permissions: people only see the applications shared with them.
+
+## Bringing applications together in a group
+
+The applications of a group share the same accounts. A parent page presents them, and a single sign-in opens them all.
+
+![The parent page, once signed in](../images/groupe-parent.webp)
+
+1. Open "Groups", then "Create a group".
+2. Add the applications.
+3. Give each person their profiles, application by application.
+4. Pass on the address of the parent page.
+
+![The settings of a group](../images/groupe-reglages.webp)
+
+### What is shared, what is not
+
+| Shared by the group | Specific to each application |
+| --- | --- |
+| Username, name and password | Profiles |
+| Signing in and out | Screens, data and processes |
+| Whether the account may sign in | Mode: test, integration or production |
+
+- Someone who signs in to the parent page or to one application of the group is signed in to all of them. Signing out also applies to all.
+- The parent page only shows the applications where the person has a profile. It points out the decisions waiting for them.
+- An application that is in test, archived or not yet published does not appear on the parent page. The group says so.
+- In the application, its name and the "My applications" entry lead back to the parent page.
+
+### Adding an application that already has users
+
+Its users join the group with their profiles. If the same username already exists in the group, the two accounts become one, and the person uses the group's password. So check before adding it that the same username really is the same person. Everyone will have to sign in to that application again.
+
+### Removing an application or deleting the group
+
+Each application keeps the people who have a profile in it, with their password. When a group is deleted, people without any profile lose their account.
+
+### Who manages a group
+
+It takes the "Manage" permission on all its applications. See [Teamwork](team.md). An application belongs to one group only, and a group holds 60 applications at most.
+
+### Look of the parent page
+
+Name, description, color, language, visual template, page picture and sign-in picture are set in the group.
+
+## Forgotten password
+
+Every sign-in page, for applications and groups alike, has the link "Forgotten your password?".
+
+![Asking for a new password](../images/mot-de-passe-oublie.webp)
+
+### Without sending emails
+
+This is how it works at first. The request appears on the application's "Users" page, or in the group. Check that it really comes from this person, then give them a new password: it is temporary, and they choose their own when signing in.
+
+### With a link by email
+
+1. In n8n, Credentials menu, add an SMTP credential and enter your mailbox settings.
+2. In the studio, open "Users", then "When someone forgets their password".
+3. Enter the sending address and choose "Turn on sending".
+4. Check with "Send me a trial".
+
+Only an owner or administrator of n8n can turn on sending. The setting applies to all the studio's applications.
+
+The person receives a link valid for one hour, which works only once. Their username must be an email address; other requests keep appearing in the studio.
+
+The sign-in page always gives the same answer, whether the account exists or not: it does not reveal who has an account.

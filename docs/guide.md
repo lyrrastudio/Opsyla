@@ -30,6 +30,8 @@ L'IA continue si vous changez de page ou fermez l'onglet. Une notification en ba
 
 Vos applications sont rangées sous la demande, chacune montrée telle qu'elle est, avec son mode et ses liens. Le menu « … » permet de dupliquer, [partager](equipe.md) ou archiver. Une application archivée se retrouve dans « Archivées ». La suppression est définitive dans le studio ; une copie reste dans `donnees/corbeille`, et les tables restent dans n8n.
 
+Pour les ranger dans des dossiers, ou réunir celles qui ont les mêmes utilisateurs, voir [Dossiers, groupes et mots de passe](groupes.md).
+
 Le mode sombre se choisit dans le menu de votre compte.
 
 ![Les applications sur l'accueil](images/applications.webp)
@@ -200,6 +202,17 @@ Le premier écran sert d'accueil. Son titre, son texte et ses boutons forment le
 
 Les images sont dessinées par Opsyla à partir du nom et de la couleur de l'application. Les polices sont fournies avec le studio : l'aspect est le même partout, sans appel à un site extérieur.
 
+#### Changer une image
+
+![Changer l'image du bandeau dans l'éditeur](images/changer-image.webp)
+
+Dans l'aperçu, cliquez sur l'image du bandeau ou sur « Changer l'image ». Choisissez un fichier de votre ordinateur, ou donnez l'adresse d'une image sur le web. L'image de la page de connexion se change de la même façon, depuis « Page de connexion » dans la liste des écrans. Les deux se trouvent aussi sur la page Apparence.
+
+- Formats acceptés : PNG, JPEG et WebP, 8 Mo au plus. Le studio allège les grandes images choisies sur votre ordinateur.
+- Avec une adresse, le studio garde une copie de l'image. Vérifiez que vous avez le droit de l'utiliser.
+- « Partie visible » choisit la partie visible quand l'image est coupée.
+- Vous pouvez à tout moment revenir au dessin du modèle.
+
 ### Langues
 
 L'application a sa langue, le studio a la vôtre. Français et anglais sont disponibles. La langue de l'application règle ses boutons, ses messages, ses dates et son suivi ; demandez à l'IA de traduire vos propres textes.
@@ -214,7 +227,7 @@ Un profil décide des écrans visibles et des demandes à valider. Chaque ligne 
 
 ### Utilisateurs
 
-Voir [Versions et environnements](versions.md#les-utilisateurs).
+Voir [Versions et environnements](versions.md#les-utilisateurs), et [Groupes](groupes.md) pour des comptes communs à plusieurs applications.
 
 ### Équipe
 

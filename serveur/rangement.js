@@ -2,7 +2,7 @@
 const { T } = require('./langue');
 const fs = require('fs'), path = require('path');
 
-module.exports = function rangement({ donnees, Erreur, lire, ecrire, creer, fiches, ailleurs, enTraitement, appeler, lisible }) {
+module.exports = function rangement({ quitter, images, donnees, Erreur, lire, ecrire, creer, fiches, ailleurs, enTraitement, appeler, lisible }) {
   const CORBEILLE = path.join(donnees, 'corbeille');
   const principale = (id) => { const f = lire(id); if (f.racine) throw new Erreur(400, T`Ce geste se fait depuis la branche principale.`); return f; };
   // The application and its test branches move together.
@@ -20,9 +20,9 @@ module.exports = function rangement({ donnees, Erreur, lire, ecrire, creer, fich
     // An identifier already used by a deleted application is not reused: its tables still exist in n8n.
     pris: (id) => fs.existsSync(path.join(CORBEILLE, id)),
     dupliquer(id, email) {
-      const { brouillon: b } = lire(id), noms = new Set(fiches().map((f) => f.brouillon.nom)); let nom = T`${b.nom.slice(0, 48)} (copie)`, n = 2;
+      const { brouillon: b, racine } = lire(id), noms = new Set(fiches().map((f) => f.brouillon.nom)); let nom = T`${b.nom.slice(0, 48)} (copie)`, n = 2;
       while (noms.has(nom)) nom = T`${b.nom.slice(0, 48)} (copie ${n++})`;
-      return { id: creer({ ...b, nom }, email).brouillon.id, nom };
+      const neuve = creer({ ...b, nom }, email).brouillon.id; if (b.images) images.copier(racine || id, neuve); return { id: neuve, nom };
     },
     // Archived: the application closes and its processes stop, everything can be restored.
     async archiver(id) { const l = famille(id); await chacun(l, async () => { for (const f of l) await arreter(f); const quand = new Date().toISOString(); for (const f of l) ecrire({ ...lire(f.brouillon.id), archivee: quand }); }); return {}; },
@@ -40,11 +40,11 @@ module.exports = function rangement({ donnees, Erreur, lire, ecrire, creer, fich
       if (String(nom || '').trim() !== f.brouillon.nom) throw new Erreur(400, T`Le nom saisi n’est pas celui de l’application.`);
       await chacun(l, async () => {
         for (const x of l) await arreter(x, 'archive_workflow');
-        const c = path.join(CORBEILLE, id); fs.mkdirSync(c, { recursive: true, mode: 0o700 });
+        quitter(id); const c = path.join(CORBEILLE, id); fs.mkdirSync(c, { recursive: true, mode: 0o700 });
         const bouger = (de, vers) => { const a = path.join(donnees, de); if (!fs.existsSync(a)) return; const b = path.join(c, vers); fs.mkdirSync(path.dirname(b), { recursive: true }); fs.renameSync(a, b); };
         for (const x of [...l].reverse()) { const i = x.brouillon.id; bouger(`fichiers/${i}`, `fichiers/${i}`); bouger(`apps/${i}.json`, `apps/${i}.json`); }
         for (const x of fs.existsSync(path.join(donnees, 'depots')) ? fs.readdirSync(path.join(donnees, 'depots')).filter((n) => n === id || n === `${id}.git`) : []) bouger(`depots/${x}`, `depots/${x}`);
-        bouger(`comptes/${id}.json`, `comptes/${id}.json`);
+        bouger(`comptes/${id}.json`, `comptes/${id}.json`); bouger(`images/${id}`, `images/${id}`);
       });
       return {};
     },

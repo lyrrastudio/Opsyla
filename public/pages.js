@@ -23,7 +23,7 @@ addEventListener('scroll', () => document.documentElement.classList.toggle('desc
 document.addEventListener('pointerdown', (ev) => { const m = $('.moi[open]'); if (m && !m.contains(ev.target)) m.open = false; });
 document.addEventListener('keydown', (ev) => { const m = ev.key === 'Escape' && $('.moi[open]'); if (m) { m.open = false; $('summary', m).focus(); } });
 document.addEventListener('focusin', (ev) => { const m = $('.moi[open]'); if (m && !m.contains(ev.target)) m.open = false; });
-export const entete = (ici) => `<header class="tete"><a class="enseigne" href="#">${LOGO}</a><nav aria-label="${T`Pages d’Opsyla`}">${[['', T`Applications`], ['/catalogue', T`Catalogue`], ['/ia', T`Réglages de l’IA`], ['/outils', T`Outils`]].map(([h, n]) => `<a href="#${h}"${h === ici ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
+export const entete = (ici) => `<header class="tete"><a class="enseigne" href="#">${LOGO}</a><nav aria-label="${T`Pages d’Opsyla`}">${[['', T`Applications`], ['/groupes', T`Groupes`], ['/catalogue', T`Catalogue`], ['/ia', T`Réglages de l’IA`], ['/outils', T`Outils`]].map(([h, n]) => `<a href="#${h}"${h === ici ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>
   ${menuCompte()}</header>`;
 const options = (l, v) => l.map(([k, n]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
 export async function occuper(bouton, texte, fn) { const avant = bouton.textContent; bouton.disabled = true; bouton.textContent = texte; try { return await fn(); } catch (e) { dire(e.message, true); } finally { bouton.disabled = false; bouton.textContent = avant; } }

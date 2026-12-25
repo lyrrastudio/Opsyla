@@ -23,7 +23,8 @@ function sessions(fichier, sur = () => false) {
   let etat = {}; try { etat = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch { /* first use */ }
   const garder = () => { const t = Date.now(); for (const [k, s] of Object.entries(etat)) if (s.fin < t) delete etat[k]; fs.writeFileSync(`${fichier}.tmp`, JSON.stringify(etat), { mode: 0o600 }); fs.renameSync(`${fichier}.tmp`, fichier); };
   const jetonDe = (req, nom) => (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(`${nom}=`))?.slice(nom.length + 1) || '';
-  const poser = (res, nom, valeur, chemin, duree) => res.appendHeader('set-cookie', `${nom}=${valeur}; Path=${chemin}; Max-Age=${duree}; HttpOnly; SameSite=Lax${sur(res.req) ? '; Secure' : ''}`);
+  // "chemins": one path, or several when the same session opens several places.
+  const poser = (res, nom, valeur, chemins, duree) => { for (const chemin of [chemins].flat()) res.appendHeader('set-cookie', `${nom}=${valeur}; Path=${chemin}; Max-Age=${duree}; HttpOnly; SameSite=Lax${sur(res.req) ? '; Secure' : ''}`); };
   return {
     ouvrir(res, nom, chemin, donnees) { const j = crypto.randomBytes(32).toString('base64url'); etat[empreinte(j)] = { ...donnees, nom, debut: Date.now(), fin: Date.now() + DUREE }; garder(); poser(res, nom, j, chemin, DUREE / 1000); },
     lire(req, nom) {

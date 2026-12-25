@@ -274,4 +274,11 @@ function grille(app, cle) {
   const modif = poser(T`Modifier les lignes`, 4, 2, { ...table('update', nom, { ...filtreId(`${corps}.lignes[$itemIndex].id`), ...auto }), ...tout }, poser(T`Valeurs à modifier`, 3, 2, lignes('c.lignes.map((l) => ({ json: l.valeurs }))'), aj, 1)); poser(T`Rendre les lignes modifiées`, 5, 2, rendre(modif), modif);
   return { cle: 'grille__', nom: T`${app.nom} - Modifier les données`, noeuds, liens };
 }
-module.exports = { compiler, passerelle, avecIA, grille, typeDe };
+// Emails of the studio itself. Their content is not kept in n8n's executions: it may hold a link that opens an account.
+function courrier(cle, smtp, expediteur) {
+  const noeuds = [{ name: 'E-mail demandé', position: [0, 0], ...webhook('studio/courrier__', cle) },
+    { name: 'Envoyer l’e-mail', position: [PAS, 0], type: 'n8n-nodes-base.emailSend', typeVersion: 2.1, credentials: { smtp }, parameters: { resource: 'email', operation: 'send', fromEmail: expediteur, toEmail: expr('$json.body.a'), subject: expr('$json.body.objet'), emailFormat: 'text', text: expr('$json.body.texte'), options: { appendAttribution: false } } },
+    { name: 'Confirmer l’envoi', position: [2 * PAS, 0], ...repondre('JSON.stringify({ ok: true })') }];
+  return { cle: 'courrier__', nom: 'Studio - E-mails des comptes', noeuds, liens: [0, 1].map((i) => ({ source: noeuds[i].name, target: noeuds[i + 1].name, sourceIndex: 0 })), reglages: { saveDataSuccessExecution: 'none', saveDataErrorExecution: 'none', saveExecutionProgress: false } };
+}
+module.exports = { compiler, courrier, passerelle, avecIA, grille, typeDe };

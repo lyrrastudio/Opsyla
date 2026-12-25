@@ -1,5 +1,5 @@
 // Editor: screens on the left, live preview and diagram at the center, settings on the right.
-import { esc, dessiner, brancher, montrerOnglet, lireFichier, MODELES } from './rendu.js';
+import { esc, dessiner, dessinerConnexion, brancher, montrerOnglet, lireFichier, MODELES } from './rendu.js';
 import { donneesExemple } from './exemple.js';
 import { simulateur, donneesVides } from './simulateur.js';
 import { T, LANGUE, $, api, dire, racine, dialogue, changerLangue, menuLangue, session, MODES, nombre, euros, tokens, prix, NOMS_IA, modeleDe } from './commun.js';
@@ -12,10 +12,11 @@ import { champsDe } from './regles.js';
 import { installerGlisser, poignee, ranger as rangerListe } from './glisser.js';
 import { panneauUtilisateurs } from './utilisateurs.js';
 import { panneauEquipe } from './equipe.js';
-import { pageAccueil, rayon } from './accueil.js';
+import { pageAccueil, poserRayon } from './accueil.js';
 import { pageImporter } from './importer.js';
 import { pageCatalogue } from './catalogue.js';
 import { pageEntree } from './entree.js';
+import { pageGroupes, pageGroupe } from './groupes.js';
 import { dictee, dicter } from './voix.js';
 import { installer, dessinerRegles, voyants, eclair, designer, reglesDe, bougerCarte, rangerCartes } from './regles-editeur.js';
 import { ic } from './icones.js';
@@ -23,6 +24,7 @@ import { disposer, hauteur, hautSortie, LARGE as L, ENTREE } from './disposition
 import { installerPlan, outils, poserPlan, cadrerPlan, montrerPion, echelle } from './toile.js';
 import { installerDonnees, dessinerDonnees, relireDonnees } from './grille.js';
 import { demander, suivre, travailDe, creations } from './travaux.js';
+import { PLACES, choixImage, brancherImages } from './images.js';
 
 /* ---------- vocabulary ---------- */
 const CHAMPS = { texte: T`Texte court`, long: T`Texte long`, nombre: T`Nombre`, date: T`Date`, choix: T`Liste de choix`, fiche: T`Choix dans une table`, ouinon: T`Oui ou non`, fichier: T`Document (PDF ou image)`, calcul: T`Calcul`, lignes: T`Lignes multiples`, signature: T`Signature` };
@@ -103,10 +105,15 @@ async function ouvrir(id) {
   for (const k of ['pointerdown', 'mousedown']) $('.cadre').addEventListener(k, (ev) => { designer(ev) || retenir(ev); }, true);
   $('.cadre').addEventListener('keydown', (ev) => { if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(ev.key) && ev.target.matches('select, input, textarea, button')) retenir(ev); }, true);
   $('.cadre').addEventListener('click', (ev) => {
+    const im = !lecture() && ev.target.closest('[data-changer]')?.dataset.changer;
+    if (sel.quoi === 'connexion') { ev.preventDefault(); ev.stopPropagation(); if (im || ev.target.closest('header')) $('.droite [data-image-fichier]')?.focus(); return; }
     if (designer(ev)) return; retenir(ev); const b = ev.target.closest('[data-bloc]'), n = ev.target.closest('nav [data-vers]'), champ = ev.target.closest('[data-el*="."]')?.dataset.el || null;
     // While a rule is being written, the preview only serves to try it.
     if (sel.quoi === 'regles') { if (n) choisir({ ecran: n.dataset.vers, regle: null }); return; }
     if (!modifie()) return;
+    // The picture lies behind the words of the banner: a click anywhere around them selects it.
+    if (im || (!b && ev.target.closest('.a-tete.grand'))) { ev.stopPropagation(); choisir({ quoi: 'image', image: 'accueil' }); return; }
+    if (ev.target.closest('.a-couverture')) { choisir({ quoi: 'image', image: 'cartes', bloc: b.dataset.bloc, champ: null }); return; }
     if (n) choisir({ quoi: 'ecran', ecran: n.dataset.vers }, true); else if (b && !(sel.quoi === 'bloc' && sel.bloc === b.dataset.bloc && (sel.champ || null) === champ)) { sel = { ...sel, quoi: 'bloc', bloc: b.dataset.bloc, champ }; racine.querySelectorAll('.scene [data-bloc]').forEach((x) => x.toggleAttribute('data-choisi', x === b)); marquerChamp(); arbre(); reglages(); }
   }, true);
   $('.barre-scene').onclick = (ev) => {
@@ -142,7 +149,7 @@ async function appliquerTravail(t) {
       const r = await api(chemin, {}); appliquees[t.app] = r.version; if (f !== fiche) return r;
       passe.push(copie(app())); futur = []; derniereCle = ''; Object.assign(f, { app: r.app, version: r.version, problemes: r.problemes, aJour: r.aJour });
       if (!app().ecrans.some((x) => x.id === sel.ecran)) sel.ecran = app().ecrans[0].id;
-      if (!(sel.quoi === 'regles' || (sel.quoi === 'bloc' && ecran().blocs.some((x) => x.id === sel.bloc)) || (sel.quoi === 'noeud' && proc()?.noeuds.some((x) => x.id === sel.noeud)) || (sel.quoi === 'table' && table(sel.table)) || sel.quoi === 'ecran' || sel.quoi === 'app')) sel = { ecran: sel.ecran, processus: proc()?.id, quoi: 'ecran' };
+      if (!(sel.quoi === 'regles' || (sel.quoi === 'bloc' && ecran().blocs.some((x) => x.id === sel.bloc)) || (sel.quoi === 'noeud' && proc()?.noeuds.some((x) => x.id === sel.noeud)) || (sel.quoi === 'table' && table(sel.table)) || ['ecran', 'app', 'image', 'connexion'].includes(sel.quoi))) sel = { ecran: sel.ecran, processus: proc()?.id, quoi: 'ecran' };
       remettreEssai(); rafraichir(true); return r;
     } finally { z.inert = false; if (la) document.getElementById(la)?.focus({ preventScroll: true }); }
   }
@@ -150,7 +157,7 @@ async function appliquerTravail(t) {
 }
 async function travailFini(t) {
   if (f || !t.app) return; const h = location.hash;
-  if (/^#?$/.test(h)) { g = await api('etat'); const z = $('.rayon'); if (z) z.outerHTML = rayon(g); }
+  if (/^#?$/.test(h)) { g = await api('etat'); poserRayon(g); }
 }
 function travailChange() { etatAssistant(); $('.montage')?.classList.toggle('actif', !!creations().length); }
 
@@ -224,7 +231,7 @@ function arbre() {
   const z = $('.arbre'); if (!z || !f) return; const pb = (k, v) => (f.problemes.some((p) => p[k] === v) ? `<span class="pb" title="${T`À compléter`}"></span>` : ''), y = z.scrollTop, tenu = document.activeElement?.closest?.('.arbre button'), attr = tenu && ['data-choix-bloc', 'data-ecran', 'data-choix-table', 'data-choix-app'].find((k) => tenu.hasAttribute(k)), garde = attr && `.arbre [${attr}="${CSS.escape(tenu.getAttribute(attr))}"]`;
   const pbRegles = (e) => (f.problemes.some((p) => p.regle && p.ecran === e.id) ? `<span class="pb" title="${T`À compléter`}"></span>` : '');
   const ligne = (attrs, choisi, nom, p, i) => `<button ${attrs} class="${choisi ? 'choisi' : ''}"${choisi ? ' aria-current="true"' : ''}>${ic(i)}<span>${esc(nom)}</span>${p}</button>`, plus = (k) => `<button class="rond-b mini-b" data-plus="${k}" title="${T`Ajouter`}" aria-label="${T`Ajouter`}">${ic('plus')}</button>`;
-  z.innerHTML = `<div><h2>${T`Écrans`}</h2>${plus('ecran')}</div><ul>${app().ecrans.map((e) => `<li>${ligne(`data-ecran="${esc(e.id)}"`, sel.quoi === 'ecran' && e === ecran(), e.nom, e === ecran() ? '' : pb('ecran', e.id), 'ecran')}${e === ecran() ? `<ul>${e.blocs.map((b, i) => `<li${b.rang && [e.blocs[i - 1], e.blocs[i + 1]].some((k) => k?.rang === b.rang) ? ` class="cote${e.blocs[i - 1]?.rang === b.rang ? '' : ' debut'}"` : ''}>${ligne(`data-choix-bloc="${esc(b.id)}"`, sel.quoi === 'bloc' && sel.bloc === b.id, b.texte || BLOCS[b.type], pb('bloc', b.id), b.type)}</li>`).join('')}<li class="vers-regles">${ligne('data-choix-regles', sel.quoi === 'regles', T`Règles (${e.regles.length})`, pbRegles(e), 'regles')}</li></ul>` : ''}</li>`).join('')}</ul>
+  z.innerHTML = `<div><h2>${T`Écrans`}</h2>${plus('ecran')}</div><ul>${app().ecrans.map((e) => `<li>${ligne(`data-ecran="${esc(e.id)}"`, sel.quoi === 'ecran' && e === ecran(), e.nom, e === ecran() ? '' : pb('ecran', e.id), 'ecran')}${e === ecran() ? `<ul>${e.blocs.map((b, i) => `<li${b.rang && [e.blocs[i - 1], e.blocs[i + 1]].some((k) => k?.rang === b.rang) ? ` class="cote${e.blocs[i - 1]?.rang === b.rang ? '' : ' debut'}"` : ''}>${ligne(`data-choix-bloc="${esc(b.id)}"`, sel.quoi === 'bloc' && sel.bloc === b.id, b.texte || BLOCS[b.type], pb('bloc', b.id), b.type)}</li>`).join('')}<li class="vers-regles">${ligne('data-choix-regles', sel.quoi === 'regles', T`Règles (${e.regles.length})`, pbRegles(e), 'regles')}</li></ul>` : ''}</li>`).join('')}<li>${ligne('data-choix-connexion', sel.quoi === 'connexion', T`Page de connexion`, '', 'verrou')}</li></ul>
     <div><h2>${T`Données`}</h2>${plus('table')}</div><ul>${app().tables.map((t) => `<li>${ligne(`data-choix-table="${esc(t.id)}"`, sel.quoi === 'table' && sel.table === t.id, t.nom, pb('table', t.id), 'table')}</li>`).join('')}</ul>`;
   // Always visible under the list, even when it scrolls; once open, it shows one line per page.
   const la = sel.quoi === 'app'; $('.bas-arbre').innerHTML = `${la ? `<div><h2>${T`Réglages de l’application`}</h2></div>` : ''}<ul>${la ? Object.entries(PAGES).filter(([k]) => visible(k)).map(([k, [nom, i]]) => `<li>${ligne(`data-choix-app="${k}"`, sel.page === k, nom, '', i)}</li>`).join('') : `<li>${ligne(`data-choix-app="${sel.page || 'general'}"`, false, T`Réglages de l’application`, '', 'reglages')}</li>`}</ul>`;
@@ -233,7 +240,7 @@ function arbre() {
 racine.addEventListener('click', (ev) => {
   const b = ev.target.closest('.arbre button'); if (!b) return; const d = b.dataset;
   if (d.ecran) choisir({ quoi: sel.quoi === 'regles' && d.ecran !== sel.ecran ? 'regles' : 'ecran', ecran: d.ecran, regle: null });
-  else if ('choixRegles' in d) ouvrirRegles(sel.regle);
+  else if ('choixRegles' in d) ouvrirRegles(sel.regle); else if ('choixConnexion' in d) choisir({ quoi: 'connexion' });
   else if (d.choixBloc) choisir({ quoi: 'bloc', bloc: d.choixBloc, champ: null });
   else if (d.choixTable) choisir({ quoi: 'table', table: d.choixTable });
   else if (d.choixApp) ouvrirPage(d.choixApp);
@@ -245,9 +252,19 @@ racine.addEventListener('click', (ev) => {
 function apercu(suivre) {
   if (suivre && app().ecrans.some((x) => x.id === essai.ecran) && essai.ecran !== sel.ecran) { sel.ecran = essai.ecran; sel.regle = null; if (sel.quoi === 'bloc') sel.quoi = 'ecran'; arbre(); reglages(); }
   if (exemples && essai.tables !== JSON.stringify(app().tables)) { const { ecran: ou, dossier } = essai; remettreEssai(); Object.assign(essai, { ecran: ou, dossier }); }
-  $('.barre-scene').innerHTML = `${lecture() || sel.quoi === 'regles' ? '' : `<div class="formats modes" role="group" aria-label="${T`Usage de l’aperçu`}">${[['modifier', T`Modifier`, T`Un clic choisit un élément et ouvre ses réglages`], ['essayer', T`Essayer`, T`L’aperçu se comporte comme l’application`]].map(([k, nom, aide]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}" title="${aide}">${nom}</button>`).join('')}</div>`}<div class="formats" role="group" aria-label="${T`Format de l’aperçu`}">${Object.entries(LARGEURS).map(([k, [nom, i]]) => `<button type="button" data-largeur="${k}" aria-pressed="${k === largeurDe()}" title="${nom}" aria-label="${nom}">${ic(i)}</button>`).join('')}</div><button type="button" class="b petit" data-exemples aria-pressed="${exemples}">${T`Données d’exemple`}</button><button type="button" class="b petit rejouer">${T`Recommencer l’essai`}</button>`;
+  $('.barre-scene').innerHTML = `${lecture() || ['regles', 'connexion'].includes(sel.quoi) ? '' : `<div class="formats modes" role="group" aria-label="${T`Usage de l’aperçu`}">${[['modifier', T`Modifier`, T`Un clic choisit un élément et ouvre ses réglages`], ['essayer', T`Essayer`, T`L’aperçu se comporte comme l’application`]].map(([k, nom, aide]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}" title="${aide}">${nom}</button>`).join('')}</div>`}<div class="formats" role="group" aria-label="${T`Format de l’aperçu`}">${Object.entries(LARGEURS).map(([k, [nom, i]]) => `<button type="button" data-largeur="${k}" aria-pressed="${k === largeurDe()}" title="${nom}" aria-label="${nom}">${ic(i)}</button>`).join('')}</div>${sel.quoi === 'connexion' ? '' : `<button type="button" class="b petit" data-exemples aria-pressed="${exemples}">${T`Données d’exemple`}</button><button type="button" class="b petit rejouer">${T`Recommencer l’essai`}</button>`}`;
   const c = $('.cadre'), y = $('main', c)?.scrollTop || 0; essai.ecran = ecran().id; if (!app().roles.includes(essai.role)) essai.role = app().roles[0];
-  c.innerHTML = dessiner(app(), essai, { bloc: sel.quoi === 'bloc' && modifie() ? sel.bloc : null }); marquerChamp(); c.className = `cadre ${modifie() ? 'modifie ' : ''}${app().format} l-${largeurDe()}${suivre === true ? ' arrive' : ''}`; montrerOnglet(c); $('main', c).scrollTop = suivre === true ? 0 : y; cadrer(); voyants(); if (suivre && sel.quoi === 'regles' && $('.atelier').dataset.regle?.split('/')[0] !== sel.ecran) schema(); arriver?.();
+  if (sel.quoi === 'connexion') { c.innerHTML = dessinerConnexion(app(), {}); $('main', c).inert = true; c.className = `cadre ${lecture() ? '' : 'modifie '}${app().format} l-${largeurDe()}`; poserChangeur(c, 'connexion'); cadrer(); return; }
+  c.innerHTML = dessiner(app(), essai, { bloc: sel.quoi === 'bloc' && modifie() ? sel.bloc : null }); marquerChamp(); if (modifie()) poserChangeur(c, 'accueil'); c.className = `cadre ${modifie() ? 'modifie ' : ''}${app().format} l-${largeurDe()}${suivre === true ? ' arrive' : ''}`; montrerOnglet(c); $('main', c).scrollTop = suivre === true ? 0 : y; cadrer(); voyants(); if (suivre && sel.quoi === 'regles' && $('.atelier').dataset.regle?.split('/')[0] !== sel.ecran) schema(); arriver?.();
+}
+// A visible way in, even for the templates that show no picture on their first screen until one is chosen.
+function poserChangeur(c, place) {
+  const z = $(place === 'connexion' ? '.a-entree > header' : '.a-tete.grand', c); if (!z || lecture()) return;
+  z.insertAdjacentHTML('beforeend', `<button type="button" class="a-changer" data-changer="${place}">${ic('image')}${place === 'connexion' || app().images?.accueil || $('.a-image', z).offsetHeight ? T`Changer l’image` : T`Ajouter une image`}</button>`);
+  // The button never covers a button of the application: other corner, otherwise in the flow of the heading.
+  const b = z.lastElementChild, gene = () => { const r = b.getBoundingClientRect(); return [...z.querySelectorAll('[data-bouton]')].some((x) => { const q = x.getBoundingClientRect(); return q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; }); };
+  for (const place of ['en-bas', 'en-haut', 'en-ligne']) { if (!gene()) break; b.className = `a-changer ${place}`; }
+  z.toggleAttribute('data-image-choisie', sel.quoi === 'image' && sel.image === place);
 }
 const modifie = () => !!f && mode === 'modifier' && !lecture() && sel.quoi !== 'regles';
 function marquerChamp() { for (const x of racine.querySelectorAll('.scene form [data-el]')) x.toggleAttribute('data-champ-choisi', modifie() && sel.quoi === 'bloc' && x.dataset.el === sel.champ); }
@@ -404,7 +421,7 @@ function pageApp(a) {
   const minutes = (nom, k, aide) => ligne(nom, a.gain, k, aide, 'number').replace('<input', '<input data-zero min="0" step="any"');
   const P = {
     general: () => `${ligne(T`Nom`, a, 'nom')}${zone(T`Description`, a, 'description')}${menu(T`Format`, a, 'format', { mobile: T`Téléphone`, web: T`Ordinateur` }, T`La taille d’écran pour laquelle l’application est dessinée.`)}<div class="r"><span>${T`Voix`}</span>${coche(T`Dictée et lecture à voix haute`, a, 'voix')}</div>`,
-    apparence: () => `${ligne(T`Couleur`, a, 'couleur', '', 'color')}<div class="galerie-app"></div>`,
+    apparence: () => `${ligne(T`Couleur`, a, 'couleur', '', 'color')}<div class="galerie-app"></div><h3>${T`Images`}</h3><p class="aide">${T`Vous pouvez aussi cliquer sur une image dans l’aperçu.`}</p><div class="images-app">${['accueil', 'connexion'].map((k) => `<section><h4>${PLACES[k][0]}</h4>${choixImage(a, k, [k === 'accueil' ? 'connexion' : 'accueil'])}</section>`).join('')}</div>`,
     langue: () => `${menu(T`Langue de l’application`, a, 'langue', LANGUES, T`Boutons, messages, dates et suivi. Pour traduire aussi vos textes, demandez-le à l’IA.`, () => { const [x, y] = a.langue === 'en' ? ['Nouveau', 'New'] : ['New', 'Nouveau']; for (const e of a.ecrans) for (const k of e.blocs) if (k.filtre === x) k.filtre = y; for (const p of a.processus) for (const n of p.noeuds) if (n.type === 'condition' && n.champ === 'statut' && n.valeur === x) n.valeur = y; remettreEssai(); })}<div class="r"><span>${T`Langue du studio`}</span>${menuLangue()}<small>${T`Pour vous seulement, sur ce navigateur.`}</small></div>`,
     profils: () => `<ul class="profils">${a.roles.map((x, i) => { const vus = a.ecrans.filter((e) => !e.roles.length || e.roles.includes(x)), decide = a.processus.some((p) => p.noeuds.some((n) => n.type === 'tache' && n.role === x)); return `<li><div class="rang"><input aria-label="${T`Nom du profil`}" data-profil="${i}" value="${esc(x)}">${a.roles.length > 1 ? `<button class="b danger" data-geste="oter-profil" data-i="${i}">${T`Supprimer`}</button>` : ''}</div><p class="aide">${vus.length ? T`Voit : ${esc(vus.map((e) => e.nom).join(', '))}.` : T`Ne voit aucun écran.`}${decide ? ` ${T`Valide des demandes.`}` : ''}</p></li>`; }).join('')}</ul>
       <div class="gestes-app"><button class="b" data-geste="plus-profil">${T`Ajouter un profil`}</button>${gere() ? `<button class="b" data-choix-app="utilisateurs">${T`Utilisateurs`} (${f.utilisateurs})</button>` : ''}</div><p class="aide">${T`Les écrans d’un profil se choisissent dans les réglages de chaque écran, sous « Visible par ».`}</p>`,
@@ -452,11 +469,19 @@ function reglages() {
   else if (sel.quoi === 'lien') h = `<h2>${T`Lien`}</h2><p class="aide">${T`Tirez un cordon depuis une prise ronde pour changer la suite d’une étape.`}</p>${actions(['oter', T`Supprimer le lien`, 1])}`;
   else if (sel.quoi === 'processus' && p) h = `<h2>${T`Processus`}</h2>${f.problemes.filter((q) => q.processus === p.id && !q.noeud).map((q) => `<p class="souci">${esc(q.quoi)}</p>`).join('')}${ligne(T`Nom`, p, 'nom')}${menu(T`Table des dossiers`, p, 'table', tables)}<p class="aide">${p.noeuds.some((x) => x.chaque) ? T`Il démarre à heure fixe. Ajoutez des étapes avec les boutons au-dessus du schéma.` : T`Il démarre quand un formulaire relié à ce processus est envoyé. Ajoutez des étapes avec les boutons au-dessus du schéma.`}</p>${actions(['oter-processus', T`Supprimer le processus`, 1])}`;
   else if (sel.quoi === 'ecran') { const e = ecran(); h = `<h2>${T`Écran`}</h2>${ligne(T`Nom`, e, 'nom')}<h3>${T`Visible par`}</h3>${a.roles.map((x) => appartenir(x, e, 'roles', x)).join('')}<p class="aide">${T`Rien de coché : visible par tous.`}</p><h3>${T`Ajouter un bloc`}</h3><div class="jetons">${jetonsBlocs()}</div><h3>${T`Ajouter une ligne`}</h3><div class="jetons">${[2, 3, 4].map((n) => `<button data-geste="plus-ligne" data-n="${n}">${ic('ligne2')}${T`${n} colonnes`}</button>`).join('')}</div><p class="aide">${T`Glissez ensuite des blocs dans les emplacements, ou choisissez un emplacement pour y mettre un nouveau bloc.`}</p><h3>${T`Règles`}</h3><p class="aide">${T`Afficher un champ, ouvrir une fenêtre ou changer d’écran selon ce qui est saisi.`}</p><button class="b" data-geste="regles">${e.regles.length ? T`Ouvrir les règles (${e.regles.length})` : T`Ajouter des règles`}</button>${`<p class="aide">${T`Pour changer l’ordre, glissez les écrans et les blocs dans la liste de gauche, ou les blocs dans l’aperçu. Déposez un bloc au bord d’un autre pour les mettre côte à côte. Au clavier : Alt et les flèches.`}</p>` + actions( a.ecrans.length > 1 && ['oter-ecran', T`Supprimer l’écran`, 1])}`; }
+  else if (sel.quoi === 'image') h = `<h2>${PLACES[sel.image][0]}</h2><p class="aide">${PLACES[sel.image][1]}</p>${sel.image === 'cartes' ? photoCartes(ecran().blocs.find((x) => x.id === sel.bloc)) : ''}${choixImage(a, sel.image, sel.image === 'accueil' ? ['connexion'] : [])}`;
+  else if (sel.quoi === 'connexion') h = `<h2>${T`Page de connexion`}</h2><p class="aide">${T`Elle s’ouvre en intégration et en production. Elle suit le modèle visuel, la couleur, le nom et la description de l’application.`}</p><h3>${PLACES.connexion[0]}</h3>${choixImage(a, 'connexion', ['accueil'])}${gere() ? `<h3>${T`Utilisateurs`}</h3><button class="b" data-choix-app="utilisateurs">${T`Gérer les utilisateurs`}</button>` : ''}`;
   else if (auCentre) h = pageApp(a);
   const y = z.scrollTop; z.innerHTML = h; vignettes(); if (lecture()) for (const x of z.querySelectorAll('input, select:not([data-langue]), textarea, button:not([data-choix-app], [data-geste=regles], [data-geste=telecharger], [data-geste=imprimer])')) x.disabled = true;
   z.scrollTop = y; if (auCentre) completer();
   const dep = $('[data-depense]', z); if (dep && f.publieLe && a.processus.some((p2) => p2.noeuds.some((x) => x.type === 'ia'))) { const id = a.id; api(`apps/${id}/mesures`).then((m) => { if (dep.isConnected) dep.textContent = T`Dépensé ce mois-ci : ${euros(m.coutDuMois)}.`; }, () => {}); }
 }
+// A card can carry the photo its record holds, when the table has a document field.
+function photoCartes(b) {
+  const cs = table(b?.table)?.champs.filter((c) => c.type === 'fichier' && !c.signature) || [];
+  return `<h3>${T`Une photo par dossier`}</h3>${cs.length ? menu(T`Photo de chaque carte`, b, 'photo', { '': T`Aucune`, ...parNom(cs) }, T`Quand le document du dossier est une image, sa carte la montre dans l’application publiée.`) : `<p class="aide">${T`Ajoutez un champ « Document » à cette table pour que chaque carte montre sa propre photo.`}</p>`}<h3>${T`La même image partout`}</h3>`;
+}
+brancherImages(racine, (z) => (f && z.closest('.droite, .fiche-app') && !lecture() ? { objet: app(), envoyer: (c) => api(`apps/${app().id}/image`, c), poser: (place, i) => changer((a) => { const x = { ...a.images }; if (i) x[place] = i; else delete x[place]; if (Object.keys(x).length) a.images = x; else delete a.images; }) } : null));
 // Who answers this application's agents, how, and up to what amount.
 function reglagesIA(a) {
   const r0 = modeleDe({}, g.ia), r1 = modeleDe(a.ia, g.ia), ms = g.ia.fournisseurs[r1.fournisseur].modeles;
@@ -524,6 +549,7 @@ function reglagesBloc(b, tables) {
   if (b.type === 'liste') h += menu(T`Présentation`, b, 'vue', { cartes: T`Cartes`, tableau: T`Tableau`, colonnes: T`Colonnes par statut`, calendrier: T`Calendrier` }, '', () => { if (b.vue === 'calendrier') b.date = t?.champs.find((c) => c.type === 'date')?.id || ''; else delete b.date; }) + (b.vue !== 'calendrier' ? '' : t?.champs.some((c) => c.type === 'date') ? menu(T`Placer selon la date`, b, 'date', parNom(t.champs.filter((c) => c.type === 'date'))) : `<p class="souci">${T`Ajoutez d’abord un champ « Date » à cette table.`}</p>`) + coche(T`Seulement les dossiers du profil connecté`, b, 'miens');
   if (b.type === 'graphique') h += menu(T`Présentation`, b, 'vue', { barres: T`Barres`, parts: T`Parts d’un total`, courbe: T`Évolution dans le temps` }) + (b.vue === 'courbe' ? '' : menu(T`Regrouper par`, b, 'groupe', { statut: T`Statut`, ...parNom((t?.champs || []).filter((c) => !['long', 'fichier', 'date', 'nombre', 'lignes'].includes(c.type))) }));
   if (['chiffre', 'graphique'].includes(b.type)) h += menu(T`Calcul`, b, 'calcul', { nombre: T`Nombre de dossiers`, somme: T`Somme`, moyenne: T`Moyenne` }) + (b.calcul === 'nombre' ? '' : menu(T`Champ`, b, 'champ', parNom((t?.champs || []).filter((c) => c.type === 'nombre')))) + ligne(T`Unité`, b, 'unite');
+  if (b.type === 'liste' && b.vue === 'cartes' && a.modele === 'galerie') h += `<button class="b" data-geste="image-cartes">${T`Images des cartes`}</button>`;
   if ('filtre' in b) h += ligne(T`Seulement avec le statut`, b, 'filtre', T`Vide : tous les statuts.`);
   if (b.champs && t) h += `<h3>${T`Champs affichés`}</h3>${t.champs.map((c) => appartenir(c.nom, b, 'champs', c.id)).join('')}<p class="aide">${T`Rien de coché : tous les champs.`}</p>`;
   if (b.type === 'formulaire' && t) h += `<h3>${T`Disposition des champs`}</h3><div class="jetons">${[1, 2, 3].map((n) => `<button data-geste="colonnes" data-n="${n}">${n === 1 ? T`1 colonne` : T`${n} colonnes`}</button>`).join('')}${b.dispo ? `<button data-geste="colonnes" data-n="0">${T`Comme le modèle`}</button>` : ''}</div><p class="aide">${T`Pour régler un seul champ, sa place ou ses règles, cliquez dessus dans l’aperçu.`}</p>`;
@@ -596,7 +622,7 @@ racine.addEventListener('change', async (ev) => {
   const v = await lireFichier(x).catch(() => null); if (!v) { dire(T`Ce document est illisible.`, true); return; } ((essai.saisies ||= {})[bloc] ||= {})[c] = v; apercu(); reglages();
 });
 racine.addEventListener('click', (ev) => {
-  const pg = ev.target.closest(':is(.haut, .fiche-app) [data-choix-app]'); if (pg) { const k = pg.dataset.choixApp, haut = pg.closest('.haut'); ouvrirPage(k); if (haut) $(`.haut [data-choix-app=${k}]`)?.focus(); return; }
+  const pg = ev.target.closest(':is(.haut, .fiche-app, .droite) [data-choix-app]'); if (pg) { const k = pg.dataset.choixApp, haut = pg.closest('.haut'); ouvrirPage(k); if (haut) $(`.haut [data-choix-app=${k}]`)?.focus(); return; }
   const m = ev.target.closest('.fiche-app [data-modele]')?.dataset.modele; if (m) { if (m !== app().modele) changer((a) => { a.modele = m; }); $(`.fiche-app [data-modele="${m}"]`).focus({ preventScroll: true }); return; }
   const el = ev.target.closest(':is(.droite, .fiche-app) [data-geste]'); if (!el) return; const { geste, i } = el.dataset, e = ecran(), b = e.blocs.find((x) => x.id === sel.bloc);
   const G = {
@@ -610,6 +636,7 @@ racine.addEventListener('click', (ev) => {
     cote: () => { const c = sel.champ?.split('.')[1]; let ok; changer(() => { if (c) placer(b, (l) => { ok = rejoindre(l, l.find((x) => x.id === c)); }); else ok = rejoindre(e.blocs, b); }); if (!ok) dire(T`Une ligne contient ${PAR_LIGNE} éléments au plus.`, true); montrerColonnes(); },
     seul: () => changer(() => { const c = sel.champ?.split('.')[1]; if (c) placer(b, (l) => isoler(l, l.find((x) => x.id === c))); else isoler(e.blocs, b); }),
     colonnes: () => { const n = Number(el.dataset.n); changer(() => { if (n) b.dispo = enColonnes(champsDe(b, table(b.table)), n); else delete b.dispo; }); if (n > 1) montrerColonnes(); },
+    'image-cartes': () => choisir({ quoi: 'image', image: 'cartes' }),
     'voir-formulaire': () => { sel.champ = null; marquerChamp(); reglages(); }, 'voir-table': () => choisir({ quoi: 'table', table: b.table }),
     'retirer-champ': () => changer(() => { const c = sel.champ.split('.')[1]; b.champs = champsDe(b, table(b.table)).map((x) => x.id).filter((x) => x !== c); if (b.dispo) { b.dispo = rangerRangs(b.dispo.filter((x) => x.id !== c)); if (!b.dispo.length) delete b.dispo; } sel.champ = null; }),
     'plus-bloc': () => changer((a) => { const k = el.dataset.type, id = libre(k, a.ecrans.flatMap((x) => x.blocs.map((y) => y.id))), cible = a.tables[0]?.id || '', place = sel.quoi === 'bloc' && b?.type === 'vide' ? b : null; e.blocs.splice(place ? e.blocs.indexOf(place) : e.blocs.length, place ? 1 : 0, { ...(place?.rang && { rang: place.rang }), ...(place?.largeur && { largeur: place.largeur }), id, type: k, texte: BLOCS[k], ...{ formulaire: { table: cible, processus: a.processus.find((p) => p.table === cible)?.id || '', action: T`Envoyer`, champs: [] }, liste: { table: cible, champs: [], vue: 'cartes', miens: false, filtre: '' }, chiffre: { table: cible, calcul: 'nombre', champ: '', unite: '', filtre: '' }, graphique: { table: cible, vue: 'barres', groupe: 'statut', calcul: 'nombre', champ: '', unite: '', filtre: '' }, bouton: { vers: a.ecrans[0].id } }[k] }); sel = { ...sel, quoi: 'bloc', bloc: id }; }),
@@ -630,7 +657,7 @@ async function aller() {
     if (f && (f.sale || enCours)) await pousser();
     Object.assign(session, await api('session')); if (!session.compte || !session.relie) { quitter(); f = null; pageEntree(); return; }
     if (!suivis) { suivis = true; suivre({ appliquer: appliquerTravail, fini: travailFini, change: travailChange, ouverte: () => f?.app.id }); }
-    const id = decodeURIComponent(location.hash.slice(1)); quitter(); if (id.startsWith('/')) { f = null; const [, page, x, y] = id.split('/'); if (x && page in PAGES) { await ouvrir(x); ouvrirPage(page); } else if (page === 'ia') await pageIA(); else if (page === 'outils') await pageOutils(); else if (page === 'importer') pageImporter({ schemaLu, galerie }); else if (page === 'catalogue') pageCatalogue(x, y, { schemaLu, galerie }); else location.hash = ''; } else if (id) await ouvrir(id); else { f = null; g = await api('etat'); pageAccueil(g, { galerie }); }
+    const id = decodeURIComponent(location.hash.slice(1)); quitter(); if (id.startsWith('/')) { f = null; const [, page, x, y] = id.split('/'); if (x && page in PAGES) { await ouvrir(x); ouvrirPage(page); } else if (page === 'ia') await pageIA(); else if (page === 'outils') await pageOutils(); else if (page === 'groupes') await (x ? pageGroupe(x, { galerie }) : pageGroupes()); else if (page === 'importer') pageImporter({ schemaLu, galerie }); else if (page === 'catalogue') pageCatalogue(x, y, { schemaLu, galerie }); else location.hash = ''; } else if (id) await ouvrir(id); else { f = null; g = await api('etat'); pageAccueil(g, { galerie }); }
   } catch (e) { dire(e.message, true); if (location.hash) location.hash = ''; }
 }
 window.addEventListener('hashchange', aller);

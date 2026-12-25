@@ -49,6 +49,12 @@ function arches(n) {
   return s;
 }
 const SCENES = { horizon, facade, ruban, relief, arches };
+const propre = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const adresseImage = (app, i) => `${app.base || `/app/${app.id}`}/image/${i.fichier}`;
+const cadrage = (i) => (i.cadrage ? ` style="object-position:50% ${i.cadrage === 'haut' ? 0 : 100}%"` : '');
+export const photo = (app, i) => `<img src="${propre(adresseImage(app, i))}" alt=""${cadrage(i)}>`;
+// The template's picture, or the one chosen for this place.
+export const tableau = (app, place, genre) => { const i = app.images?.[place]; return `<div class="a-image${i ? ' photo' : ''}">${i ? photo(app, i) : scene(genre, app.nom)}</div>`; };
 export function scene(genre, nom) {
   const r = graine(`${genre}${nom}`), n = (a, b) => a + r() * (b - a); for (let i = 0; i < 4; i++) r();
   return `<svg class="a-scene s-${genre}" viewBox="0 0 ${L} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENES[genre](n)}</svg>`;

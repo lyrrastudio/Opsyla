@@ -54,7 +54,8 @@ Ouvrez « Réglages de l'application », puis « Utilisateurs ».
 - Un utilisateur a un ou plusieurs profils. Ses comptes sont communs à toutes les branches de l'application et ne donnent pas accès au studio.
 - À la création, le studio affiche une seule fois un mot de passe provisoire. Transmettez-le : la personne choisit le sien à la première connexion.
 - « Modifier » change le nom et les profils, empêche la connexion ou donne un nouveau mot de passe.
-- Une personne qui a perdu son mot de passe en demande un nouveau à la personne qui gère l'application : rien n'est envoyé par e-mail.
+- Une personne qui a oublié son mot de passe en demande un nouveau depuis la page de connexion. La demande s'affiche sur cette page, ou un lien part par e-mail si vous l'avez réglé. Voir [Mot de passe oublié](groupes.md#mot-de-passe-oublié).
+- Si l'application fait partie d'un [groupe](groupes.md), ses comptes sont ceux du groupe. Les profils restent propres à l'application.
 
 Le serveur n'envoie à chaque personne que les écrans et les dossiers de ses profils. Une liste réglée sur « Seulement les dossiers du profil connecté » suit la personne, pas le profil.
 

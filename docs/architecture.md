@@ -44,6 +44,8 @@ Publier de nouveau met à jour les mêmes workflows et remplace leurs nœuds. Un
 - En intégration et en production, les droits sont contrôlés par le serveur : une personne ne reçoit que les écrans et les dossiers de ses profils, et ne traite que ses tâches.
 - Les droits de chaque application dans le studio sont contrôlés par le serveur à chaque demande.
 - Les essais de mot de passe répétés sont freinés.
+- Le lien d'un mot de passe oublié sert une seule fois, pendant une heure. Le studio n'en garde qu'une empreinte, et n8n ne garde pas l'exécution qui l'envoie.
+- Une image prise à une adresse est copiée une fois. Les adresses du réseau interne sont refusées.
 
 Pour signaler une faille, ouvrez un ticket qui demande un contact, sans donner les détails publiquement.
 
@@ -77,6 +79,8 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `serveur/compilateur.js`, `serveur/publier.js`, `serveur/mcp.js` | Traduction et envoi à n8n |
 | `serveur/acces.js`, `serveur/comptes.js`, `serveur/visible.js` | Connexion au studio, utilisateurs des applications, ce que chacun reçoit |
 | `serveur/droits.js` | Qui consulte, modifie ou gère chaque application |
+| `serveur/groupes.js`, `serveur/dossiers.js` | Groupes d'applications et comptes communs ; dossiers du studio |
+| `serveur/courrier.js`, `serveur/images.js` | Envoi des liens de mot de passe par n8n ; images choisies par la personne |
 | `serveur/suivi.js`, `serveur/rangement.js` | Suivi des dossiers ; dupliquer, archiver, supprimer |
 | `serveur/versions.js`, `serveur/depot.js`, `serveur/fusion.js` | Branches, commandes git, comparaison et fusion |
 | `serveur/ia.js`, `serveur/fournisseurs.js`, `serveur/ia-reglages.js`, `serveur/agent.js`, `serveur/claude-code.js` | Demandes à l'IA, fournisseurs, réglages, code des agents |
@@ -85,6 +89,8 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `serveur/importer/` | Lecture des exports, un fichier par système |
 | `public/studio.js`, `public/studio.css` | Éditeur |
 | `public/rendu.js`, `public/riche.js`, `public/app.js` | Dessin des applications, dans l'aperçu et une fois publiées |
+| `public/groupe.js`, `public/guichet.js` | Page parent d'un groupe ; connexion et mot de passe oublié |
+| `public/groupes.js`, `public/utilisateurs.js`, `public/motdepasse.js`, `public/images.js` | Dans le studio : groupes, utilisateurs, demandes de mot de passe, choix des images |
 | `public/modeles.css`, `public/scenes.js`, `public/polices/` | Caractère de chaque modèle visuel, images dessinées, polices |
 | `public/calculs.js`, `public/vues.js` | Formules et lignes multiples, colonnes par statut et calendrier |
 | `public/rangees.js` | Lignes et colonnes : `rang` et `largeur` (en douzièmes) d'un bloc, `dispo` pour les champs d'un formulaire. Rien n'est écrit tant que rien n'est disposé |
