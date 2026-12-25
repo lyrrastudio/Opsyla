@@ -9,7 +9,7 @@ v('the panel scrolls on a small screen', d > 0, d);
 await js(`$$('.rayonnage nav li a').at(-1).click()`); await pause(900); const s = await r('.rayonnage section h2'); v('change of department: title visible, panel in place', s[0] >= 60 && s[0] < 640 && Math.abs(await js(`return $('.rayonnage > nav').scrollTop`) - d) < 3, s); await photo('f3');
 await taille(1440, 900); await bas(500); await cliquer('.moi summary'); await pause(200); await photo('f4'); v('account menu usable after scrolling', (await r('.carte-moi'))[0] > 0);
 await aller('/catalogue/app/visites'); await bas(700); await photo('f5'); v('record: creation block under the header', (await r('.finir'))[0] >= (await r('.tete'))[1]);
-await aller('/outils'); await bas(300); await photo('f6'); v('tools', (await r('.tete'))[0] === 0);
+await taille(1440, 480); await aller('/outils'); await bas(300); await photo('f6'); v('tools', (await r('.tete'))[0] === 0); await taille(1440, 900);
 for (const [l, h] of [[1000, 800], [390, 844]]) { await taille(l, h); await aller('/catalogue'); await photo(`f7-${l}`); await bas(1800); await photo(`f8-${l}`); const n = await r('.tete nav'), c = await r('.choix-rayon'); v(`${l}: pages and choice visible`, n[0] >= 0 && c[0] >= n[1] && c[1] < 200, [n, c]); v('width', await large()); }
 await js(`const s = $('.choix-rayon select'); s.value = 'immobilier'; s.dispatchEvent(new Event('change'))`); await pause(900); v('choice on a phone', await js(`return location.hash`) === '#/catalogue/immobilier'); await photo('f9');
 fin();
