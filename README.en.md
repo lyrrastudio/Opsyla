@@ -82,9 +82,9 @@ A rule reacts while someone fills in a screen: when something happens, if condit
 
 ### Look
 
-Twelve visual templates, six of which have their own layout on desktop and mobile. One color drives every shade.
+Twelve visual templates, each with its own typography, navigation and layout, on desktop and mobile. One color drives every shade.
 
-![The look page and its templates](docs/images/reglages-apparence.webp)
+![The twelve visual templates on the same application](docs/images/modeles.webp)
 
 ### Publishing
 
