@@ -40,7 +40,7 @@ function normaliser(brut, id) {
   app.tables = liste(a.tables, 12).map((t) => {
     const uChamp = uniques();
     return {
-      id: uTable(ident(t.id || t.nom, 'table')), nom: texte(t.nom, 60).trim() || T`Table`,
+      id: uTable(ident(t.id || t.nom, 'table')), nom: texte(t.nom, 60).trim() || T`Table`, ...(/^src_[0-9a-f]{10}$/.test(t.partage) && { partage: t.partage }),
       champs: liste(t.champs, 40).map((c) => {
         let cid = ident(c.id || c.nom, 'champ'); if (RESERVES.includes(cid)) cid += '_saisi';
         const { type, plus } = genre(c), champ = { id: uChamp(cid), nom: texte(c.nom, 60).trim() || T`Champ`, type, requis: !!c.requis && !plus.formule, ...plus };

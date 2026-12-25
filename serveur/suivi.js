@@ -10,7 +10,9 @@ module.exports = ({ Erreur, lire, modeDe, ailleurs, donneesDe, noms, adresse }) 
   const taches = par(d.taches), passages = par(d.passages || []), journal = par(d.journal), nom = (x) => (Object.hasOwn(qui, x) ? qui[x] : x);
   const flux = (p) => { const k = app.processus.find((x) => x.nom === p)?.id; return k && f.n8n?.workflows?.[k]; };
   for (const t of app.tables) if (suivies.has(t.id)) for (const l of d.tables[t.id] || []) {
-    const k = `${t.id}/${l.id}`, attend = (taches.get(k) || []).filter((x) => x.statut === 'a_traiter').map((x) => ({ titre: x.titre, role: x.role, depuis: x.createdAt, echeance: x.echeance || '', relances: x.relances || 0 })), p = (passages.get(k) || []).at(-1);
+    // In a source shared by another application, only the records this one has followed.
+    const k = `${t.id}/${l.id}`; if (t.partage && !passages.has(k) && !taches.has(k)) continue;
+    const attend = (taches.get(k) || []).filter((x) => x.statut === 'a_traiter').map((x) => ({ titre: x.titre, role: x.role, depuis: x.createdAt, echeance: x.echeance || '', relances: x.relances || 0 })), p = (passages.get(k) || []).at(-1);
     const rate = p?.etat === 'echec' ? { etape: p.etape, message: p.message, quand: p.updatedAt, lien: flux(p.processus) && p.execution ? `${adresse()}/workflow/${flux(p.processus)}/executions/${p.execution}` : '' } : null;
     const etat = rate ? 'echec' : attend.some((x) => x.echeance && Date.parse(x.echeance) < Date.now()) ? 'retard' : attend.length ? 'attente' : 'calme';
     const lignes = (journal.get(k) || []).sort((a, b) => a.id - b.id).slice(-40).map((j) => ({ action: j.action, acteur: nom(j.acteur), detail: j.detail, quand: j.createdAt }));

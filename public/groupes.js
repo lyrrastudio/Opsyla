@@ -6,6 +6,7 @@ import { LANGUES } from './langue.js';
 import { T, $, api, dire, dialogue, racine, MODES } from './commun.js';
 import { entete, occuper, ecouter } from './pages.js';
 import { ic } from './icones.js';
+import { blocSources } from './sources.js';
 import { choixImage, brancherImages } from './images.js';
 import { situation, remettre, demandes, reglageCourrier, brancherCourrier, identite, champsPersonne } from './motdepasse.js';
 
@@ -37,7 +38,7 @@ export async function pageGroupe(id, { galerie }) {
     <section class="bloc-g"><h2>${T`Supprimer le groupe`}</h2><p>${T`Les applications restent. Chacune garde les personnes qui y ont un profil, avec leur mot de passe.`}</p><p><button type="button" class="b danger" data-g="supprimer">${T`Supprimer le groupe`}</button></p></section>`;
   function tracer() {
     const y = scrollY; document.title = g.nom;
-    racine.innerHTML = `<main class="accueil groupes un">${entete('/groupes')}<p class="retour"><a href="#/groupes">${T`Tous les groupes`}</a></p><div class="titre-page"><h1>${esc(g.nom)}</h1><a class="b fort" href="${esc(g.base)}" target="_blank" rel="noopener">${T`Ouvrir la page parent`}</a></div><p class="chapo">${T`Adresse à donner aux utilisateurs :`} <a class="adresse-g" href="${esc(g.base)}" target="_blank" rel="noopener">${esc(adresse())}</a></p>${g.gere ? '' : `<p class="souci">${T`Un groupe se gère avec le droit « Gérer » sur toutes ses applications.`}</p>`}${lesApps()}${g.gere ? lesGens() + allure() : ''}</main>`; scrollTo(0, y);
+    racine.innerHTML = `<main class="accueil groupes un">${entete('/groupes')}<p class="retour"><a href="#/groupes">${T`Tous les groupes`}</a></p><div class="titre-page"><h1>${esc(g.nom)}</h1><a class="b fort" href="${esc(g.base)}" target="_blank" rel="noopener">${T`Ouvrir la page parent`}</a></div><p class="chapo">${T`Adresse à donner aux utilisateurs :`} <a class="adresse-g" href="${esc(g.base)}" target="_blank" rel="noopener">${esc(adresse())}</a></p>${g.gere ? '' : `<p class="souci">${T`Un groupe se gère avec le droit « Gérer » sur toutes ses applications.`}</p>`}${lesApps()}${blocSources(g)}${g.gere ? lesGens() + allure() : ''}</main>`; scrollTo(0, y);
   }
   const regler = async (c) => { try { g = await api(`groupes/${id}`, c, 'PUT'); dessiner(); dire(T`Groupe enregistré.`); } catch (e) { dire(e.message, true); await relire(); } };
   const essayer = async (d, b, fn) => { b.disabled = true; $('.faute', d).textContent = ''; try { await fn(); } catch (x) { $('.faute', d).textContent = x.message; b.disabled = false; } };
@@ -63,6 +64,7 @@ export async function pageGroupe(id, { galerie }) {
     ajouter, modele: () => galerie(EXEMPLE, g.modele, (m) => regler({ modele: m }), true),
     monter: (a) => deplacer(a, -1), descendre: (a) => deplacer(a, 1),
     retirer: (a) => confirmer(T`Retirer « ${esc(nomApp(a))} » du groupe ?`, T`L’application garde les personnes qui y ont un profil, avec leur mot de passe. Elles devront se connecter de nouveau.`, T`Retirer du groupe`, async () => { await api(`apps/${a}/groupe`, { groupe: '' }); await relire(); dire(T`Application retirée du groupe.`); }),
+    arreter: (x) => { const s = g.sources.find((y) => y.id === x); confirmer(T`Arrêter de partager « ${esc(s.nom)} » ?`, T`Aucune ligne n’est effacée : l’application « ${esc(s.de)} » garde ses données.`, T`Arrêter le partage`, async () => { await api(`apps/${s.app}/sources/${s.table}`, { partager: false }); await relire(); dire(T`« ${s.nom} » n’est plus partagée. Vos lignes restent.`); }); },
     supprimer: () => confirmer(T`Supprimer le groupe « ${esc(g.nom)} » ?`, T`La page parent disparaît et chaque application retrouve ses propres comptes. Les personnes sans profil perdent leur compte.`, T`Supprimer le groupe`, async () => { await api(`groupes/${id}/supprimer`, {}); location.hash = '/groupes'; dire(T`Groupe supprimé.`); }),
   };
   async function deplacer(a, sens) { const l = g.apps.map((x) => x.id), i = l.indexOf(a); [l[i], l[i + sens]] = [l[i + sens], l[i]]; await regler({ apps: l }); const memes = `[data-id="${a}"]`; ($(`[data-g=${sens < 0 ? 'monter' : 'descendre'}]${memes}:not(:disabled)`) || $(`[data-g=${sens < 0 ? 'descendre' : 'monter'}]${memes}`))?.focus(); }

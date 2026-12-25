@@ -45,6 +45,7 @@ Each branch has a mode.
 | Emails and web services on `main` | Sent | Sent | Sent |
 | Emails and web services on another branch | Noted in the history, unless the box is ticked | Noted in the history, unless the box is ticked | Sent |
 | AI agents | Called | Called | Called |
+| Sources shared by the group | Test data | Integration data | Production data |
 
 In integration and production, the application opens on its sign-in page, in its own visual template, color and language. It does not display any account.
 

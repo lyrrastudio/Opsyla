@@ -46,7 +46,7 @@ Une ligne dont une valeur ne convient pas est signalée et n'est pas importée. 
 
 ## Qui voit et modifie ces lignes
 
-- Chaque branche a ses propres lignes. Le nom de la branche et son mode sont affichés à côté du titre.
+- Chaque branche a ses propres lignes, sauf dans une table [partagée avec le groupe](groupes.md#partager-des-données-entre-les-applications), dont les lignes sont communes aux branches du même environnement. Le nom de la branche et son mode sont affichés à côté du titre.
 - En production, la grille est en lecture seule tant qu'on n'a pas choisi « Autoriser les modifications ».
 - Il faut le droit « Modifier » sur l'application.
 - Hors du mode test, seuls un propriétaire ou un administrateur de n8n voient ces lignes.

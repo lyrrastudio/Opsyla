@@ -6,7 +6,9 @@ const { completer, dependants, verifierLignes } = require('../public/calculs.js'
 const { choixFiche } = require('../public/rendu.js'), { traduire } = require('../public/langue.js');
 
 const VERSION = 2, PAR_ENVOI = 200; // 2: several rows per request
-module.exports = ({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, noms, document, ranger, enTraitement, appeler }) => {
+// The workflow holds the names of the shared tables: it is installed again when they change.
+const lieux = (f) => (Object.keys(f.publieSur || {}).length ? JSON.stringify(f.publieSur) : '');
+module.exports = ({ decalee, Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, noms, document, ranger, enTraitement, appeler }) => {
   // In test mode, the whole studio sees these rows. Elsewhere they are real data: n8n administration rights are required.
   const entrer = (id, q) => {
     const f = lire(id), mode = modeDe(f);
@@ -14,21 +16,21 @@ module.exports = ({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, 
     return { f, mode, prete: !!f.publie && !ailleurs(f) };
   };
   async function montrer(id, q) {
-    const { f, mode, prete } = entrer(id, q); if (!prete) return { publiee: false, mode, champs: {}, tables: {}, noms: {} };
+    const { f, mode, prete } = entrer(id, q); if (!prete || decalee(f)) return { publiee: false, decalee: prete, mode, champs: {}, tables: {}, noms: {} };
     return { publiee: true, mode, champs: Object.fromEntries(f.publie.tables.map((t) => [t.id, Object.fromEntries(t.champs.map((c) => [c.id, c.type]))])), tables: (await donneesDe(f)).tables, noms: noms(f.racine || id) };
   }
 
   const poses = new Map(); // one installation at a time per application
   function preparer(id, refaire) {
-    if (!refaire && lire(id).n8n.grille?.version === VERSION) return null;
+    const posee = lire(id); if (!refaire && posee.n8n.grille?.version === VERSION && (posee.n8n.grille.sur || '') === lieux(posee)) return null;
     if (poses.has(id)) return poses.get(id);
     if (enTraitement.has(id)) throw new Erreur(409, T`Une publication est en cours. Recommencez dans un instant.`);
     enTraitement.add(id);
     const garder = (x) => { const f = lire(id); f.n8n.grille = x; ecrire(f); };
     const pose = (async () => {
       const f = lire(id), { projet, dossier } = await dossierStudio(appeler, f.n8n.dossier);
-      const w = await installer(appeler, grille(f.publie, f.cle), { id: f.n8n.grille?.id, projet, dossier, description: T`Enregistre les lignes modifiées dans l’éditeur du studio.`, retenir: (x) => garder({ id: x }) });
-      garder({ id: w, version: VERSION });
+      const w = await installer(appeler, grille({ ...f.publie, physiques: f.publieSur }, f.cle), { id: f.n8n.grille?.id, projet, dossier, description: T`Enregistre les lignes modifiées dans l’éditeur du studio.`, retenir: (x) => garder({ id: x }) });
+      garder({ id: w, version: VERSION, ...(lieux(f) && { sur: lieux(f) }) });
     })().catch((e) => { throw new Erreur(e.code === 401 ? 428 : 502, e.message === 'fetch failed' ? T`n8n ne répond pas. Vérifiez qu’il est démarré.` : e.message); }).finally(() => { poses.delete(id); enTraitement.delete(id); });
     poses.set(id, pose); return pose;
   }
@@ -52,7 +54,7 @@ module.exports = ({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, 
       else if (c.type === 'date') { if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(v))) throw mauvais(); }
       else if (c.type === 'choix') { if (!c.options.includes(v)) throw mauvais(); }
       else if (c.type === 'fiche') { if (!choixFiche(f.brouillon, c, await lire()).includes(v)) throw mauvais(); }
-      else if (c.type === 'fichier') { if (typeof v !== 'object') throw mauvais(); v = ranger(f.publie.id, document(v, c.nom)); }
+      else if (c.type === 'fichier') { if (typeof v !== 'object') throw mauvais(); v = ranger(f, t.id, document(v, c.nom)); }
       else v = String(v).trim().slice(0, c.type === 'long' ? 5000 : 300);
       propre[k] = v;
     }

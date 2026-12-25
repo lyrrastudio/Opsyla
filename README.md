@@ -85,7 +85,7 @@ Les profils décident des écrans visibles et des validations. Les utilisateurs 
 
 ### Réunir des applications
 
-Rangez vos applications dans des dossiers et des sous-dossiers. Réunissez dans un groupe celles qui ont les mêmes utilisateurs : une page parent les présente, une seule connexion les ouvre toutes, et chaque application garde ses profils. [En savoir plus](docs/groupes.md)
+Rangez vos applications dans des dossiers et des sous-dossiers. Réunissez dans un groupe celles qui ont les mêmes utilisateurs : une page parent les présente, une seule connexion les ouvre toutes, et chaque application garde ses profils. Partagez aussi une table entre ces applications, avec des données séparées en test, en intégration et en production. [En savoir plus](docs/groupes.md)
 
 ![La page parent d'un groupe](docs/images/groupe-parent.webp)
 

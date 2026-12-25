@@ -5,8 +5,8 @@ const fs = require('fs');
 const NIVEAUX = ['consulter', 'modifier', 'gerer'], rang = (d) => NIVEAUX.indexOf(d) + 1;
 
 // What each /api/apps/:id address requires. An address forgotten here requires "modifier", never less.
-const CONSULTER = new Set(['GET ', 'GET /git', 'GET /mesures', 'GET /droits', 'POST /dupliquer']);
-const GERER = /^(GET|POST|PUT) \/(utilisateurs(\/.*)?|droits)$|^POST \/(mode|groupe|archiver|remettre|supprimer|git\/depot|git\/reel)$/;
+const CONSULTER = new Set(['GET ', 'GET /git', 'GET /sources', 'GET /mesures', 'GET /droits', 'POST /dupliquer']);
+const GERER = /^(GET|POST|PUT) \/(utilisateurs(\/.*)?|droits)$|^POST \/(mode|groupe|sources\/[^/]+|archiver|remettre|supprimer|git\/depot|git\/reel)$/;
 const demande = (methode, reste) => { const k = `${methode} ${reste}`; return CONSULTER.has(k) ? 'consulter' : GERER.test(k) ? 'gerer' : 'modifier'; };
 
 module.exports = function droits({ fichier, Erreur, lire, ecrire }) {

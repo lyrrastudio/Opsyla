@@ -23,6 +23,7 @@ import { ic } from './icones.js';
 import { disposer, hauteur, hautSortie, LARGE as L, ENTREE } from './disposition.js';
 import { installerPlan, outils, poserPlan, cadrerPlan, montrerPion, echelle } from './toile.js';
 import { installerDonnees, dessinerDonnees, relireDonnees } from './grille.js';
+import { pastille } from './sources.js';
 import { demander, suivre, travailDe, creations } from './travaux.js';
 import { montrerDemandes } from './demandes.js';
 import { depublier } from './depublier.js';
@@ -79,7 +80,9 @@ async function pousser() {
     do {
       encore = false; fiche.sale = false;
       const r = await api(`apps/${fiche.app.id}`, { app: fiche.app, version: fiche.version }, 'PUT');
-      fiche.version = r.version; fiche.problemes = r.problemes; fiche.aJour = r.aJour; fiche.echec = false;
+      fiche.version = r.version; fiche.problemes = r.problemes; fiche.aJour = r.aJour; fiche.echec = false; let neuve = false;
+      // The fields of a shared source are those of the application that shares it.
+      for (const t of r.app.tables) { const ici = t.partage && fiche.app.tables.find((x) => x.id === t.id && x.partage === t.partage); if (ici && JSON.stringify(ici) !== JSON.stringify(t)) { Object.assign(ici, t); neuve = true; } } if (neuve && f === fiche) apercu();
     } while (encore || fiche.sale);
   })();
   try { await enCours; } catch (e) { fiche.sale = true; fiche.echec = true; dire(e.message, true); } finally { enCours = null; if (f === fiche) { etatHaut(); arbre(); schema(); dessinerDonnees(); } }
@@ -128,7 +131,7 @@ async function ouvrir(id) {
   // A request used again joins what is already being written, it does not replace it.
   $('.histo').onclick = () => montrerDemandes(app(), (texte) => { const z = $('#modif'); z.value = [z.value.trim(), texte].filter(Boolean).join('\n\n'); z.focus(); }).catch((e) => dire(e.message, true)); etatAssistant();
   new ResizeObserver(cadrer).observe($('.scene'));
-  rafraichir(true);
+  rafraichir(true); lireSources();
 }
 function rafraichir(tout) { if (sel.quoi === 'table' && !table(sel.table)) sel.quoi = 'ecran'; $('.s')?.classList.toggle('regles', sel.quoi === 'regles'); $('.s')?.classList.toggle('en-table', sel.quoi === 'table'); $('.s')?.classList.toggle('en-app', sel.quoi === 'app'); document.title = `${app().nom} - Opsyla`; etatHaut(); arbre(); apercu(); schema(); dessinerDonnees(); if (tout) reglages(); else vignettes(); }
 function ouvrirPage(page) { choisir({ quoi: 'app', page: visible(page) ? page : 'general' }); $('.fiche-app').scrollTop = 0; $('.bas-arbre .choisi')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
@@ -218,7 +221,7 @@ async function publier() {
   if (!g.n8n) { const d = dialogue(`<h2>${T`Relier le studio à n8n`}</h2><p>${T`n8n va vous demander d’autoriser le studio à créer des workflows et des tables. Une seule fois suffit. Vous reviendrez ici ensuite.`}</p><div class="fin"><button class="b" data-fin>${T`Plus tard`}</button><button class="b fort" data-ok>${T`Ouvrir n8n`}</button></div>`); $('[data-ok]', d).onclick = connecter; return; }
   const fiche = f; occupe = T`Publication dans n8n…`; etatHaut();
   try {
-    const r = await api(`apps/${app().id}/publier`, {}); fiche.publieLe = r.publieLe; fiche.depublieLe = null; fiche.aJour = r.aJour; fiche.mode = r.mode; relireDonnees();
+    const r = await api(`apps/${app().id}/publier`, {}); fiche.publieLe = r.publieLe; fiche.depublieLe = null; fiche.aJour = r.aJour; fiche.mode = r.mode; relireDonnees(); lireSources();
     const n = Object.values(r.workflows).length;
     dialogue(`<h2>${T`L’application est publiée`}</h2><p>${T`${n} workflows sont actifs dans le dossier « Studio » de n8n.`}</p><p>${r.mode === 'test' ? T`Cette branche est en test : on y change de profil librement. Le mode se choisit dans la page Versions.` : T`Il faut un compte de l’application pour l’ouvrir.`}</p>${r.exclus?.length ? `<p class="souci">${T`Ces utilisateurs n’ont plus de profil dans cette version et ne peuvent plus entrer : ${esc(r.exclus.join(', '))}.`}</p>` : ''}<div class="fin"><button class="b" data-fin>${T`Fermer`}</button><a class="b" href="${esc(g.n8nUrl)}/workflow/${esc(r.workflows[proc()?.id] || Object.values(r.workflows)[0])}" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;color:inherit;text-decoration:none">${T`Voir dans n8n`}</a><a class="b fort" href="/app/${esc(app().id)}" target="_blank" rel="noopener" style="display:inline-grid;place-items:center;color:inherit;text-decoration:none">${T`Ouvrir l’application`}</a></div>`);
     if (f === fiche && sel.quoi === 'app' && ['versions', 'suivi'].includes(sel.page)) reglages();
@@ -229,7 +232,9 @@ installer({
   app, ecran, sel: () => sel, essai: () => essai, problemes: () => f.problemes, regles: () => !!f && sel.quoi === 'regles' && !!$('.atelier'), changer, libre, nomBloc: (b) => b.texte || BLOCS[b.type],
   ouvrir: ouvrirRegles, fermer: () => choisir({ quoi: 'ecran' }),
 });
-installerDonnees({ f: () => f, app, sel: () => sel, changer, libre, publier: () => publier(), types: CHAMPS });
+installerDonnees({ f: () => f, app, sel: () => sel, changer, libre, publier: () => publier(), types: CHAMPS, sources: (s) => { f.sources = s; arbre(); dessinerDonnees(); } });
+// Sources shared inside the group: read apart, so that the editor opens without waiting for them.
+async function lireSources() { const fiche = f; try { fiche.sources = await api(`apps/${fiche.app.id}/sources`); if (f === fiche) { arbre(); dessinerDonnees(); } } catch { /* the next opening tries again */ } }
 function allerA(p) {
   if (p.regle) { sel.ecran = p.ecran; essai.ecran = p.ecran; ouvrirRegles(p.regle); return; }
   if (p.noeud) { if (vue === 'ecran') vue = 'deux'; choisir({ quoi: 'noeud', processus: p.processus, noeud: p.noeud }); } else if (p.processus) choisir({ quoi: 'processus', processus: p.processus });
@@ -237,12 +242,18 @@ function allerA(p) {
 }
 
 /* ---------- tree ---------- */
+const offertes = () => (lecture() ? [] : (f.sources?.offertes || []).filter((s) => !app().tables.some((t) => t.partage === s.id)));
+function prendreSource(id) {
+  const s = offertes().find((x) => x.id === id); if (!s) return; if (app().tables.length >= 12) { dire(T`Une application contient 12 tables au plus.`, true); return; }
+  changer((a) => { const t = libre(s.nom, a.tables.map((x) => x.id)); a.tables.push({ id: t, nom: s.nom, partage: s.id, champs: copie(s.champs) }); sel = { ...sel, quoi: 'table', table: t }; });
+  dire(T`« ${s.nom} » est ajoutée. Publiez pour lire et modifier ses lignes.`);
+}
 function arbre() {
   const z = $('.arbre'); if (!z || !f) return; const pb = (k, v) => (f.problemes.some((p) => p[k] === v) ? `<span class="pb" title="${T`À compléter`}"></span>` : ''), y = z.scrollTop, tenu = document.activeElement?.closest?.('.arbre button'), attr = tenu && ['data-choix-bloc', 'data-ecran', 'data-choix-table', 'data-choix-app'].find((k) => tenu.hasAttribute(k)), garde = attr && `.arbre [${attr}="${CSS.escape(tenu.getAttribute(attr))}"]`;
   const pbRegles = (e) => (f.problemes.some((p) => p.regle && p.ecran === e.id) ? `<span class="pb" title="${T`À compléter`}"></span>` : '');
   const ligne = (attrs, choisi, nom, p, i) => `<button ${attrs} class="${choisi ? 'choisi' : ''}"${choisi ? ' aria-current="true"' : ''}>${ic(i)}<span>${esc(nom)}</span>${p}</button>`, plus = (k) => `<button class="rond-b mini-b" data-plus="${k}" title="${T`Ajouter`}" aria-label="${T`Ajouter`}">${ic('plus')}</button>`;
   z.innerHTML = `<div><h2>${T`Écrans`}</h2>${plus('ecran')}</div><ul>${app().ecrans.map((e) => `<li>${ligne(`data-ecran="${esc(e.id)}"`, sel.quoi === 'ecran' && e === ecran(), e.nom, e === ecran() ? '' : pb('ecran', e.id), 'ecran')}${e === ecran() ? `<ul>${e.blocs.map((b, i) => `<li${b.rang && [e.blocs[i - 1], e.blocs[i + 1]].some((k) => k?.rang === b.rang) ? ` class="cote${e.blocs[i - 1]?.rang === b.rang ? '' : ' debut'}"` : ''}>${ligne(`data-choix-bloc="${esc(b.id)}"`, sel.quoi === 'bloc' && sel.bloc === b.id, b.texte || BLOCS[b.type], pb('bloc', b.id), b.type)}</li>`).join('')}<li class="vers-regles">${ligne('data-choix-regles', sel.quoi === 'regles', T`Règles (${e.regles.length})`, pbRegles(e), 'regles')}</li></ul>` : ''}</li>`).join('')}<li>${ligne('data-choix-connexion', sel.quoi === 'connexion', T`Page de connexion`, '', 'verrou')}</li></ul>
-    <div><h2>${T`Données`}</h2>${plus('table')}</div><ul>${app().tables.map((t) => `<li>${ligne(`data-choix-table="${esc(t.id)}"`, sel.quoi === 'table' && sel.table === t.id, t.nom, pb('table', t.id), 'table')}</li>`).join('')}</ul>`;
+    <div><h2>${T`Données`}</h2>${pastille(f.branches.find((b) => b.id === app().id)?.mode || 'test')}${plus('table')}</div><ul>${app().tables.map((t) => `<li>${ligne(`data-choix-table="${esc(t.id)}"`, sel.quoi === 'table' && sel.table === t.id, t.nom, `${t.partage || f.sources?.siennes.some((s) => s.ouverte && s.table === t.id) ? `<i class="partagee" title="${T`Partagée avec le groupe`}">${ic('partage')}</i>` : ''}${pb('table', t.id)}`, 'table')}</li>`).join('')}</ul>${offertes().length ? `<div class="du-groupe"><h3>${T`Partagées par le groupe`}</h3></div><ul>${offertes().map((s) => `<li>${ligne(`data-source="${esc(s.id)}" title="${esc(T`Utiliser « ${s.nom} », partagée par ${s.de}`)}"`, false, s.nom, `<small>${esc(s.de)}</small><i class="partagee">${ic('plus')}</i>`, 'table')}</li>`).join('')}</ul>` : ''}`;
   // Always visible under the list, even when it scrolls; once open, it shows one line per page.
   const la = sel.quoi === 'app'; $('.bas-arbre').innerHTML = `${la ? `<div><h2>${T`Réglages de l’application`}</h2></div>` : ''}<ul>${la ? Object.entries(PAGES).filter(([k]) => visible(k)).map(([k, [nom, i]]) => `<li>${ligne(`data-choix-app="${k}"`, sel.page === k, nom, '', i)}</li>`).join('') : `<li>${ligne(`data-choix-app="${sel.page || 'general'}"`, false, T`Réglages de l’application`, '', 'reglages')}</li>`}</ul>`;
   z.scrollTop = y; if (garde) $(garde)?.focus({ preventScroll: true });
@@ -252,7 +263,7 @@ racine.addEventListener('click', (ev) => {
   if (d.ecran) choisir({ quoi: sel.quoi === 'regles' && d.ecran !== sel.ecran ? 'regles' : 'ecran', ecran: d.ecran, regle: null });
   else if ('choixRegles' in d) ouvrirRegles(sel.regle); else if ('choixConnexion' in d) choisir({ quoi: 'connexion' });
   else if (d.choixBloc) choisir({ quoi: 'bloc', bloc: d.choixBloc, champ: null });
-  else if (d.choixTable) choisir({ quoi: 'table', table: d.choixTable });
+  else if (d.choixTable) choisir({ quoi: 'table', table: d.choixTable }); else if (d.source) prendreSource(d.source);
   else if (d.choixApp) ouvrirPage(d.choixApp);
   else if (d.plus === 'ecran') changer((a) => { const id = libre('ecran', a.ecrans.map((x) => x.id)); a.ecrans.push({ id, nom: T`Nouvel écran`, roles: [], blocs: [], regles: [] }); sel = { ...sel, quoi: 'ecran', ecran: id }; essai.ecran = id; });
   else if (d.plus === 'table') changer((a) => { const id = libre('table', a.tables.map((x) => x.id)); a.tables.push({ id, nom: T`Nouvelle table`, champs: [{ id: 'nom', nom: T`Nom`, type: 'texte', requis: true }] }); sel = { ...sel, quoi: 'table', table: id }; });
@@ -469,7 +480,7 @@ async function relireFiche() {
   const fiche = f, avant = f.version, r = await api(`apps/${app().id}`); if (f !== fiche) return; Object.assign(f, r); if (r.version !== avant) { passe = []; futur = []; }
   if (!app().ecrans.some((x) => x.id === sel.ecran)) sel.ecran = app().ecrans[0].id;
   if (!app().processus.some((x) => x.id === sel.processus)) sel.processus = app().processus[0]?.id;
-  remettreEssai(); rafraichir(false);
+  remettreEssai(); rafraichir(false); relireDonnees(); lireSources();
 }
 function reglages() {
   const auCentre = sel.quoi === 'app', z = $(auCentre ? '.fiche-app' : '.droite'); if (!z) return; $(auCentre ? '.droite' : '.fiche-app').innerHTML = ''; cibles = []; let h = ''; const a = app(), tables = parNom(a.tables);
@@ -540,10 +551,11 @@ function reglagesPlace(l, x, champ) {
 }
 // A field picked in the preview: its settings, without going through the table.
 function reglagesChamp(b, t, c) {
-  const sorte = c.signature ? 'signature' : c.formule ? 'calcul' : c.type, autres = champsDe(b, t).length > 1; let h = `<h2>${T`Champ`}</h2>${souci('table', t.id)}${ligne(T`Nom`, c, 'nom')}<p class="aide">${T`Type : ${CHAMPS[sorte]}`}</p>`;
-  if (c.type !== 'ouinon' && !c.formule) h += coche(T`Obligatoire`, c, 'requis');
-  if (c.type === 'choix') h += r(T`Choix possibles, un par ligne`, `<textarea rows="5" data-lignes data-r="${lier(c, 'options')}">${esc((c.options || []).join('\n'))}</textarea>`);
-  if (c.type === 'fiche') h += menu(T`Proposer les lignes de`, c, 'source', parNom(app().tables), T`Le premier champ de cette table sert de libellé.`);
+  const sorte = c.signature ? 'signature' : c.formule ? 'calcul' : c.type, autres = champsDe(b, t).length > 1; let h = `<h2>${T`Champ`}</h2>${souci('table', t.id)}${t.partage ? `<p><strong>${esc(c.nom)}</strong></p>` : ligne(T`Nom`, c, 'nom')}<p class="aide">${T`Type : ${CHAMPS[sorte]}`}</p>`;
+  if (t.partage) h += `<p class="aide">${T`Ce champ se règle dans l’application qui partage la source.`}</p>`;
+  else if (c.type !== 'ouinon' && !c.formule) h += coche(T`Obligatoire`, c, 'requis');
+  if (c.type === 'choix' && !t.partage) h += r(T`Choix possibles, un par ligne`, `<textarea rows="5" data-lignes data-r="${lier(c, 'options')}">${esc((c.options || []).join('\n'))}</textarea>`);
+  if (c.type === 'fiche' && !t.partage) h += menu(T`Proposer les lignes de`, c, 'source', parNom(app().tables), T`Le premier champ de cette table sert de libellé.`);
   if (sorte === 'fichier') { const v = essai.saisies?.[b.id]?.[c.id]; h += `<div class="r"><label for="essai-doc">${T`Document d’essai, facultatif`}</label><input type="file" id="essai-doc" data-essai-doc accept=".pdf,.png,.jpg,.jpeg,.webp"><small>${v?.nom ? esc(T`Dans l’aperçu : ${v.nom}`) : T`Il sert seulement à essayer le formulaire dans l’aperçu.`}</small></div>`; }
   const l = b.dispo?.length ? placesDe(b, champsDe(b, t)) : champsDe(b, t).map((x) => ({ id: x.id }));
   return `${h}${reglagesPlace(l, l.find((x) => x.id === c.id), true)}${reglesDe(sel.champ, T`Règles du champ « ${esc(c.nom)} »`)}${actions(['voir-formulaire', T`Réglages du formulaire`], ['voir-table', T`Ouvrir dans les données`], autres && ['retirer-champ', T`Retirer du formulaire`, 1])}`;

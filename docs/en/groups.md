@@ -35,12 +35,33 @@ The applications of a group share the same accounts. A parent page presents them
 | Name, email address, username and password | Profiles |
 | Signing in and out | Screens, data and processes |
 | Whether the account may sign in | Mode: test, integration or production |
+| The data tables you choose to share | The other tables |
 
 - Someone who signs in to the parent page or to one application of the group is signed in to all of them. Signing out also applies to all.
 - The parent page only shows the applications where the person has a profile. It points out the decisions waiting for them.
 - The parent page and each application open in their own tab.
 - An application that is in test, archived, unpublished or not yet published does not appear on the parent page. The group says so.
 - In the application, its name and the "My applications" entry lead back to the parent page.
+
+### Sharing data between applications
+
+A table can serve every application of the group. They read and edit the same rows: nothing is copied.
+
+1. In an application of the group, open the table, then click the share icon beside its name.
+2. In another application, the table appears under "Shared by the group", in the list of data. Click it to add it, then publish.
+3. In the group's settings, "Shared data sources" lists each source and the branches that use it, by environment.
+
+**One environment, its own data.** A source has different rows in test, integration and production. A branch only uses those of its mode: a branch in integration reads and edits the integration data. When a branch changes mode, publish it: until then, the application refuses to show or edit its data.
+
+**Starting rows.** When you share, the dialog says where the rows of each environment come from. If several branches of the application are in the same environment, they then use the same rows. The former rows of the other branches stay in n8n but are no longer shown.
+
+**Fields.** They are set in the application that shares. Once it is published, the other applications receive the new fields and must be published in turn.
+
+**History.** Tasks, history and processes remain specific to each application.
+
+**Stopping.** While another application uses the source, the studio refuses to stop sharing it, to remove the application from the group or to delete it. First remove the source from the other applications, then publish them. No row is deleted.
+
+Sharing or stopping takes the "Manage" permission on the application. Using a source of the group takes the "Edit" permission.
 
 ### Adding an application that already has users
 

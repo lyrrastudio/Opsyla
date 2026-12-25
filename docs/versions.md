@@ -45,6 +45,7 @@ Chaque branche a un mode.
 | E-mails et services web sur `main` | Envoyés | Envoyés | Envoyés |
 | E-mails et services web sur une autre branche | Notés dans le suivi, sauf case cochée | Notés dans le suivi, sauf case cochée | Envoyés |
 | Agents IA | Appelés | Appelés | Appelés |
+| Sources partagées du groupe | Données de test | Données d'intégration | Données de production |
 
 En intégration et en production, l'application s'ouvre sur sa page de connexion, dans son modèle visuel, sa couleur et sa langue. Elle n'affiche aucun compte.
 

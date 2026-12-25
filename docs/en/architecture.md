@@ -24,6 +24,7 @@ Everything is placed in a "Studio" folder.
 | Item | Name or purpose |
 | --- | --- |
 | One table per application table | `studio_<application>__<table>` |
+| A shared source, in an environment that has no rows yet | `partage_<source>__<environment>` |
 | Task table | `studio_<application>__taches__` |
 | History table | `studio_<application>__journal__` |
 | Table of AI calls, if the application has an agent | `studio_<application>__ia__` |
@@ -80,6 +81,7 @@ The server is written in JavaScript for Node.js, without dependencies. The inter
 | `serveur/acces.js`, `serveur/comptes.js`, `serveur/visible.js` | Signing in to the studio, application users, what each one receives |
 | `serveur/droits.js` | Who views, edits or manages each application |
 | `serveur/groupes.js`, `serveur/dossiers.js` | Groups of applications and shared accounts; studio folders |
+| `serveur/sources.js` | Data sources shared inside a group: which n8n table for which environment |
 | `serveur/courrier.js`, `serveur/images.js` | Sending password links through n8n; pictures chosen by the person |
 | `serveur/suivi.js`, `serveur/rangement.js` | Request tracking; duplicate, unpublish, archive, delete |
 | `serveur/versions.js`, `serveur/depot.js`, `serveur/fusion.js` | Branches, git commands, comparison and merging |

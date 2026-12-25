@@ -63,6 +63,7 @@ Un champ rempli par le processus (modifier, ia, http) n'est pas dans le formulai
 Chaque processus est lancé par un formulaire de la même table, sauf s'il part à heure fixe. Un formulaire qui ne fait qu'enregistrer une donnée (un classeur, un véhicule, un article) n'a pas besoin de processus : laisse processus vide. Dès qu'il y a une tache, prévois un écran avec un bloc taches pour les rôles concernés.
 Choisis une couleur hexadécimale soutenue qui convient au métier.
 modele : l'apparence, selon l'usage. Choisis celui dont l'usage correspond le mieux à la demande. ${Object.entries(MODELES).map(([k, [, d]]) => `${k} = ${d}`).join(' ')}
+Une table avec partage vient d'une autre application du même groupe : garde son id, son nom et ses champs à l'identique ; ses lignes se lisent et se modifient comme celles des autres tables.
 Si une application existante est fournie, applique seulement la modification demandée et garde les identifiants et tout le reste à l'identique.
 resume : une ou deux phrases sur ce que tu as fait.`;
 

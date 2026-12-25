@@ -46,7 +46,7 @@ A row with an unsuitable value is flagged and is not imported. The status, autho
 
 ## Who sees and edits these rows
 
-- Each branch has its own rows. The name of the branch and its mode are shown beside the title.
+- Each branch has its own rows, except in a table [shared with the group](groups.md#sharing-data-between-applications), whose rows are common to the branches of the same environment. The name of the branch and its mode are shown beside the title.
 - In production, the grid is read-only until you choose "Allow editing".
 - You need the "Edit" level on the application.
 - Outside test mode, only an n8n owner or administrator sees these rows.

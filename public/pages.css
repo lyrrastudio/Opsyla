@@ -116,3 +116,12 @@ dialog dd { margin: 0; white-space: pre-line; }
 .fond-d q { display: block; color: var(--second); }
 .rien-d { padding: 2rem 0; color: var(--second); }
 @media (max-width: 48rem) { .suivi-l summary { grid-template-columns: auto minmax(0, 1fr) auto; } .suivi-l .ou { grid-column: 2 / -1; grid-row: 2; } .fond-d { padding-left: 1.1rem; } }
+
+/* Data shared inside a group: the environment is a small coloured label, the same everywhere. */
+.env { display: inline-block; padding: .05rem .55rem; border-radius: 99px; background: light-dark(#c6f1da, #1d4a36); color: light-dark(#0c5a36, #a5ecc8); font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+.env.integration { background: light-dark(#ffe9a6, #554516); color: light-dark(#6a4a00, #ffe09a); } .env.production { background: light-dark(#ffd3df, #5a2a3b); color: light-dark(#96112f, #ffb3c4); }
+.envs, dialog .envs { display: grid; gap: .55rem; margin: .8rem 0 1rem; } .envs > div, dialog .envs > div { display: grid; grid-template-columns: 6.5rem 1fr; gap: .3rem .8rem; align-items: baseline; padding: 0; border: 0; }
+.envs dt, .envs dd { margin: 0; } .envs dd { min-width: 0; white-space: normal; } .envs dd i { color: var(--second); font-style: normal; } .envs dd > small { display: block; margin-top: .15rem; color: var(--second); font-size: .875rem; }
+.envs .usage { display: inline-block; margin: 0 .9rem .1rem 0; } .envs .usage small { color: var(--second); font-size: .8438rem; } .envs .usage.attente { color: var(--second); }
+.sources strong { display: flex; align-items: center; gap: .45rem; } .sources strong .ico { width: 1.1rem; height: 1.1rem; color: var(--second); } .sources .bloc-g li, .bloc-g.sources li { align-items: flex-start; } .bloc-g.sources .envs { margin: .5rem 0 .1rem; }
+@media (max-width: 34rem) { .envs > div, dialog .envs > div { grid-template-columns: 1fr; } }

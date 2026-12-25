@@ -73,7 +73,7 @@ export async function panneauVersions(z, id, { relire: editeur, page }) {
       const m = ev.target.dataset.mode;
       if (m) {
         const v = ev.target.value;
-        try { const r = await api(`apps/${m}/mode`, { mode: v }); await relire(); dire(`${v === 'test' ? T`Mode test : on change de profil librement.` : T`Il faut maintenant un compte pour ouvrir cette branche.`}${r.aJour ? '' : ` ${T`Publiez-la pour appliquer le réglage des e-mails.`}`}`); }
+        try { const r = await api(`apps/${m}/mode`, { mode: v }); await relire(); dire(`${v === 'test' ? T`Mode test : on change de profil librement.` : T`Il faut maintenant un compte pour ouvrir cette branche.`}${r.decalee ? ` ${T`Publiez-la pour utiliser les données partagées de cet environnement.`}` : r.aJour ? '' : ` ${T`Publiez-la pour appliquer le réglage des e-mails.`}`}`); }
         catch (x) { dessiner(); if (!x.utilisateurs) dire(x.message, true); else dialogue(`<h2>${T`Aucun utilisateur`}</h2><p>${esc(x.message)}</p><div class="fin"><button class="b" data-fin>${T`Fermer`}</button><button class="b fort" data-fin data-gens>${T`Ajouter un utilisateur`}</button></div>`).addEventListener('click', (k) => { if (k.target.closest('[data-gens]')) page('utilisateurs'); }); }
         return;
       }

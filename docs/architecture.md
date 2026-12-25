@@ -24,6 +24,7 @@ Tout est rangé dans un dossier « Studio ».
 | Élément | Nom ou rôle |
 | --- | --- |
 | Une table par table de l'application | `studio_<application>__<table>` |
+| Une source partagée, dans un environnement qui n'a pas encore de lignes | `partage_<source>__<environnement>` |
 | Table des tâches | `studio_<application>__taches__` |
 | Table du suivi | `studio_<application>__journal__` |
 | Table des appels à l'IA, si l'application a un agent | `studio_<application>__ia__` |
@@ -80,6 +81,7 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `serveur/acces.js`, `serveur/comptes.js`, `serveur/visible.js` | Connexion au studio, utilisateurs des applications, ce que chacun reçoit |
 | `serveur/droits.js` | Qui consulte, modifie ou gère chaque application |
 | `serveur/groupes.js`, `serveur/dossiers.js` | Groupes d'applications et comptes communs ; dossiers du studio |
+| `serveur/sources.js` | Sources de données partagées dans un groupe : quelle table n8n pour quel environnement |
 | `serveur/courrier.js`, `serveur/images.js` | Envoi des liens de mot de passe par n8n ; images choisies par la personne |
 | `serveur/suivi.js`, `serveur/rangement.js` | Suivi des dossiers ; dupliquer, dépublier, archiver, supprimer |
 | `serveur/versions.js`, `serveur/depot.js`, `serveur/fusion.js` | Branches, commandes git, comparaison et fusion |

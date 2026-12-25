@@ -4,7 +4,9 @@ const { lireFormule, dependants } = require('../public/calculs.js');
 const { processusDirects } = require('./modele'), { noeudAppel } = require('./fournisseurs'), { configurer, codePreparer, codeConclure } = require('./agent');
 const TYPE_COLONNE = { nombre: 'number', ouinon: 'boolean' };
 const typeDe = (c) => TYPE_COLONNE[c.type] || 'string';
-const nomTable = (app, t) => `studio_${app.id}__${t}`;
+// A shared source lives in its own n8n table, chosen by the environment of the branch: "physiques" gives its name.
+const nomTable = (app, t) => app.physiques?.[t] || `studio_${app.id}__${t}`;
+const marque = (app, t) => (app.physiques?.[t] ? `${t}@${app.physiques[t]}` : t);
 const cols = (o) => Object.entries(o).map(([name, type]) => ({ name, type }));
 const S = 'string';
 const avecIA = (app) => app.processus.some((p) => p.noeuds.some((n) => n.type === 'ia'));
@@ -76,7 +78,7 @@ function processus(app, p, ctx) {
   // "retour": a link going back up (reminders, several expected answers). It does not count in the layout.
   const lier = (source, target, sourceIndex = 0, retour = false) => liens.push({ source, target, sourceIndex, ...(retour ? { retour } : {}) });
   const idDossier = ref(DOSSIER, 'id');
-  const journal = (acteur, action, detail) => table('insert', nomJournal, { columns: colonnes({ dossier_id: expr(idDossier), source: t.id, acteur: expr(acteur), action: expr(action), detail: expr(detail) }, types) });
+  const journal = (acteur, action, detail) => table('insert', nomJournal, { columns: colonnes({ dossier_id: expr(idDossier), source: marque(app, t.id), acteur: expr(acteur), action: expr(action), detail: expr(detail) }, types) });
 
   // Start: the application's form, saving, acknowledgment.
   const dep = p.noeuds.find((n) => n.type === 'depart'), fixe = !!dep.chaque, recu = fixe ? null : poser(T`Formulaire reçu`, 0, webhook(`studio/${app.id}/${p.id}`, ctx.cle));
@@ -85,7 +87,7 @@ function processus(app, p, ctx) {
   let acc = enr; if (!fixe) { acc = poser(T`Accuser réception`, 0, repondre('JSON.stringify({ ok: true, id: $json.id })')); lier(recu, enr); lier(enr, acc); }
   // Each pass is recorded. If a step fails, n8n itself runs the bottom branch, which says which one and why.
   const nomPassages = nomTable(app, 'passages__'), bas = Math.max(...p.noeuds.map((n) => (n.y - dep.y) * 1.6)) + 600;
-  const debut = poser(T`Noter le passage`, 0, table('insert', nomPassages, { columns: colonnes({ dossier_id: expr(idDossier), source: t.id, processus: p.nom, execution: expr('String($execution.id)'), etat: '', etape: '', message: '' }, types) })); lier(acc, debut);
+  const debut = poser(T`Noter le passage`, 0, table('insert', nomPassages, { columns: colonnes({ dossier_id: expr(idDossier), source: marque(app, t.id), processus: p.nom, execution: expr('String($execution.id)'), etat: '', etape: '', message: '' }, types) })); lier(acc, debut);
   const echec = poser(T`Une étape a échoué`, bas, { type: 'n8n-nodes-base.errorTrigger', typeVersion: 1, parameters: {} });
   lier(echec, poser(T`Noter l’échec`, bas, table('update', nomPassages, { matchType: 'allConditions', filters: { conditions: [{ keyName: 'execution', condition: 'eq', keyValue: expr("String($json.execution?.id || '')") }] }, columns: colonnes({ etat: 'echec', etape: expr("String($json.execution?.lastNodeExecuted || '')"), message: expr("String($json.execution?.error?.message || '').slice(0, 500)") }) })));
   groupes.push({ name: T`Départ`, nodeNames: [...new Set([enr, acc, debut])] });
@@ -110,11 +112,11 @@ function processus(app, p, ctx) {
     const c = (s) => concat(s, source, undefined, multiples);
 
     if (n.type === 'tache' && (n.delai || n.autres || n.prevenir)) {
-      const issue = tacheSuivie({ T, n, t, p, c, ctx, chainer, poser: (nom, dy, def) => { const r = poser(nom, y + dy, def); etape.push(r); return r; }, lier, types, nomTaches, nomJournal, idDossier, recu, journal });
+      const issue = tacheSuivie({ T, n, t, source: marque(app, t.id), p, c, ctx, chainer, poser: (nom, dy, def) => { const r = poser(nom, y + dy, def); etape.push(r); return r; }, lier, types, nomTaches, nomJournal, idDossier, recu, journal });
       sorties.approuvee = [issue, 0]; sorties.refusee = [issue, 1];
     } else if (n.type === 'tache') {
       const cree = chainer(T`Tâche humaine : ${n.titre}`, table('insert', nomTaches, { columns: colonnes({
-        dossier_id: expr(idDossier), source: t.id, processus: p.nom, titre: expr(c(n.titre)), role: n.role, statut: 'a_traiter', commentaire: '', traite_par: '', adresse_reprise: expr('$execution.resumeUrl'),
+        dossier_id: expr(idDossier), source: marque(app, t.id), processus: p.nom, titre: expr(c(n.titre)), role: n.role, statut: 'a_traiter', commentaire: '', traite_par: '', adresse_reprise: expr('$execution.resumeUrl'),
       }, types) }));
       const att = chainer(T`Attendre la décision`, attendre({ resume: 'webhook', httpMethod: 'POST', responseMode: 'onReceived', options: {} }));
       const dec = (k) => `String(${ref(att, 'body')}.${k} || '')`;
@@ -177,7 +179,7 @@ function departFixe({ T, t, dep, nomT, poser, lier, DOSSIER, types }) {
 
 // Task with a due date, reminders, substitute, email or several expected answers. One row per profile asked,
 // then a single wait, resumed at each answer and each due date, until the decision is settled.
-function tacheSuivie({ T, n, t, p, c, ctx, chainer, poser, lier, types, nomTaches, nomJournal, idDossier, recu, journal }) {
+function tacheSuivie({ T, n, t, source, p, c, ctx, chainer, poser, lier, types, nomTaches, nomJournal, idDossier, recu, journal }) {
   const etape = expr(`$execution.id + ${js(`/${n.id}`)}`), roles = [n.role, ...(n.autres || [])], str = JSON.stringify;
   const deCetteEtape = (...plus) => ({ matchType: 'allConditions', filters: { conditions: [{ keyName: 'etape', condition: 'eq', keyValue: etape }, ...plus] } });
   const suite = n.delai ? `$now.plus({ ${n.unite}: ${n.delai} }).toUTC().toISO()` : "''";
@@ -192,7 +194,7 @@ function tacheSuivie({ T, n, t, p, c, ctx, chainer, poser, lier, types, nomTache
 
   chainer(T`À qui demander`, code(`return ${str(roles)}.map((role) => ({ json: { role } }));`));
   chainer(T`Tâche humaine : ${n.titre}`, table('insert', nomTaches, { columns: colonnes({
-    dossier_id: expr(idDossier), source: t.id, processus: p.nom, titre: expr(c(n.titre)), role: expr('$json.role'), statut: 'a_traiter', commentaire: '', traite_par: '', adresse_reprise: expr('$execution.resumeUrl'), etape, echeance: expr(suite), relances: expr('0'),
+    dossier_id: expr(idDossier), source, processus: p.nom, titre: expr(c(n.titre)), role: expr('$json.role'), statut: 'a_traiter', commentaire: '', traite_par: '', adresse_reprise: expr('$execution.resumeUrl'), etape, echeance: expr(suite), relances: expr('0'),
   }, { ...types, relances: 'number' }) }));
   if (n.prevenir) avertir('', T`À décider : `, chainer);
   const etat = chainer(T`Réponses reçues`, { ...table('get', nomTaches, { ...deCetteEtape(), returnAll: true }), settings: { executeOnce: true } }), acquis = n.accord === 'un' ? 'oui > 0' : 'non > 0';
@@ -263,7 +265,7 @@ function passerelle(f, url, acces, cle, nom) {
 // Writing from the editor's grid: a single workflow per application, installed on the first change. The table and the values arrive already checked by the studio.
 function grille(app, cle) {
   const T = traduire(app.langue), RECU = T`Modification demandée`, corps = `$('${RECU}').first().json.body`, noeuds = [{ name: RECU, position: [0, 0], ...webhook(`studio/${app.id}/grille__`, cle) }], liens = [];
-  const nom = expr(`'studio_${app.id}__' + String(${corps}.table).replace(/[^a-z0-9_]/g, '')`), auto = { columns: { mappingMode: 'autoMapInputData', value: {}, schema: [] } };
+  const propre = `'studio_${app.id}__' + String(${corps}.table).replace(/[^a-z0-9_]/g, '')`, nom = expr(Object.keys(app.physiques || {}).length ? `(${JSON.stringify(app.physiques)})[${corps}.table] || (${propre})` : propre), auto = { columns: { mappingMode: 'autoMapInputData', value: {}, schema: [] } };
   const poser = (name, col, rang, def, de, sortie = 0) => { noeuds.push({ name, position: [col * PAS, rang * 200], ...def }); if (de) liens.push({ source: de, target: name, sourceIndex: sortie }); return name; };
   const lignes = (x) => code(`const c = ${corps};\nreturn ${x};`), tout = { settings: { alwaysOutputData: true } };
   const fin = (x) => ({ ...repondre(x), settings: { executeOnce: true } });

@@ -35,12 +35,33 @@ Les applications d'un groupe partagent les mêmes comptes. Une page parent les p
 | Nom, adresse e-mail, identifiant et mot de passe | Profils |
 | Connexion et déconnexion | Écrans, données et processus |
 | Compte autorisé ou non à se connecter | Mode : test, intégration ou production |
+| Tables de données que vous choisissez de partager | Les autres tables |
 
 - Une personne qui se connecte à la page parent ou à une application du groupe est connectée à toutes. Se déconnecter vaut aussi pour toutes.
 - La page parent ne montre que les applications où la personne a un profil. Elle signale les décisions qui l'attendent.
 - La page parent et chaque application s'ouvrent dans leur propre onglet.
 - Une application en test, archivée, dépubliée ou pas encore publiée n'apparaît pas sur la page parent. Le groupe le signale.
 - Dans l'application, son nom et l'entrée « Mes applications » ramènent à la page parent.
+
+### Partager des données entre les applications
+
+Une table peut servir à toutes les applications du groupe. Elles lisent et modifient les mêmes lignes : rien n'est copié.
+
+1. Dans une application du groupe, ouvrez la table, puis cliquez sur l'icône de partage à côté de son nom.
+2. Dans une autre application, la table apparaît sous « Partagées par le groupe », dans la liste des données. Cliquez dessus pour l'ajouter, puis publiez.
+3. Dans les réglages du groupe, « Sources de données partagées » liste chaque source et les branches qui l'utilisent, par environnement.
+
+**Un environnement, ses données.** Une source a des lignes différentes en test, en intégration et en production. Une branche utilise uniquement celles de son mode : une branche en intégration lit et modifie les données d'intégration. Quand une branche change de mode, publiez-la : jusque-là, l'application refuse d'afficher ou de modifier ses données.
+
+**Les lignes de départ.** Au moment du partage, la fenêtre indique d'où viennent les lignes de chaque environnement. Si plusieurs branches de l'application sont dans le même environnement, elles utilisent ensuite les mêmes lignes. Les anciennes lignes des autres branches restent dans n8n, sans être affichées.
+
+**Les champs.** Ils se règlent dans l'application qui partage. Après sa publication, les autres applications reçoivent les nouveaux champs et doivent être publiées à leur tour.
+
+**Le suivi.** Les tâches, l'historique et les processus restent propres à chaque application.
+
+**Arrêter.** Tant qu'une autre application utilise la source, le studio refuse d'arrêter le partage, de retirer l'application du groupe ou de la supprimer. Retirez d'abord la source des autres applications, puis publiez-les. Aucune ligne n'est effacée.
+
+Partager ou arrêter demande le droit « Gérer » sur l'application. Utiliser une source du groupe demande le droit « Modifier ».
 
 ### Ajouter une application qui a déjà des utilisateurs
 

@@ -511,3 +511,9 @@ dialog { background: var(--feuille); }
 .choix-image .r { margin: 0; } .page-app .choix-image .r { grid-template-columns: minmax(0, 1fr); padding: 0; border: 0; } .page-app .choix-image .r > :not(:first-child) { grid-column: 1; }
 .choix-image .rang input { flex: 1; min-width: 0; } .choix-image .actions { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0; } .choix-image .b { white-space: normal; }
 .images-app { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.5rem 2.5rem; margin-top: 1.1rem; } .images-app h4 { margin: 0; font-size: 1rem; font-weight: 600; }
+
+.partage-b { display: inline-flex; flex: none; align-items: center; gap: .35rem; min-width: 2rem; min-height: 2rem; justify-content: center; padding: 0 .45rem; border: 0; border-radius: 99px; background: none; color: var(--second); font: inherit; font-size: .8438rem; cursor: pointer; }
+.partage-b:hover { background: var(--plan-2); color: var(--encre); } .partage-b.actif { padding: 0 .7rem 0 .55rem; background: var(--doux); color: light-dark(#3f2aa8, #cdc3ff); font-weight: 600; } .partage-b .ico { width: 1.05rem; height: 1.05rem; stroke-width: 1.9; }
+.arbre > div > .env { margin: 0 auto 0 .5rem; font-size: .75rem; } .arbre .partagee { flex: none; margin-left: auto; line-height: 0; } .arbre .partagee .ico { width: .95rem; height: .95rem; } .arbre .partagee + .pb { margin-left: 0; }
+.arbre > .du-groupe { margin-top: .7rem; } .arbre .du-groupe h3 { margin: 0; color: var(--second); font-size: .8438rem; font-weight: 500; } .arbre li button small { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow: hidden; color: var(--second); font-size: .8125rem; text-overflow: ellipsis; white-space: nowrap; } .arbre li button small + .partagee { margin-left: 0; }
+@media (max-width: 1300px) { .partage-b.actif span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .partage-b.actif { padding: 0 .45rem; } }
