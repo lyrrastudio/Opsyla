@@ -1,13 +1,13 @@
-// Données d'une application vues depuis l'éditeur : lire les lignes de ses tables, en ajouter, en corriger, en supprimer.
-// Chaque branche a ses propres tables. Le petit workflow n8n qui écrit n'est installé qu'à la première modification.
+// An application's data seen from the editor: read the rows of its tables, add, correct and delete them.
+// Each branch has its own tables. The small n8n workflow that writes is only installed on the first change.
 const { T } = require('./langue');
 const { grille, typeDe } = require('./compilateur'), { installer, dossierStudio } = require('./publier');
 const { completer, dependants, verifierLignes } = require('../public/calculs.js');
 const { choixFiche } = require('../public/rendu.js'), { traduire } = require('../public/langue.js');
 
-const VERSION = 2, PAR_ENVOI = 200; // 2 : plusieurs lignes par envoi
+const VERSION = 2, PAR_ENVOI = 200; // 2: several rows per request
 module.exports = ({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, noms, document, ranger, enTraitement, appeler }) => {
-  // En test, tout le studio voit ces lignes. Ailleurs ce sont de vraies données : il faut administrer n8n.
+  // In test mode, the whole studio sees these rows. Elsewhere they are real data: n8n administration rights are required.
   const entrer = (id, q) => {
     const f = lire(id), mode = modeDe(f);
     if (mode !== 'test' && !q.studio.gestion) throw new Erreur(403, T`Seul un propriétaire ou un administrateur de n8n peut voir les données de cette branche.`);
@@ -18,7 +18,7 @@ module.exports = ({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, 
     return { publiee: true, mode, champs: Object.fromEntries(f.publie.tables.map((t) => [t.id, Object.fromEntries(t.champs.map((c) => [c.id, c.type]))])), tables: (await donneesDe(f)).tables, noms: noms(f.racine || id) };
   }
 
-  const poses = new Map(); // une seule installation à la fois par application
+  const poses = new Map(); // one installation at a time per application
   function preparer(id, refaire) {
     if (!refaire && lire(id).n8n.grille?.version === VERSION) return null;
     if (poses.has(id)) return poses.get(id);
@@ -34,11 +34,11 @@ module.exports = ({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, 
   }
   async function envoyer(id, corps) {
     await preparer(id);
-    // Workflow désactivé ou supprimé à la main dans n8n : rien n'a été écrit, on le remet et on recommence.
+    // Workflow disabled or deleted by hand in n8n: nothing was written, so it is put back and the write is retried.
     try { return await webhook(lire(id), 'grille__', corps); } catch (e) { if (e.plus?.statut !== 404) throw e; await preparer(id, true); return webhook(lire(id), 'grille__', corps); }
   }
 
-  // La description du champ vient du brouillon (choix ajoutés à l'instant), mais la colonne doit déjà exister dans n8n.
+  // The field's description comes from the draft (choices added just now), but the column must already exist in n8n.
   async function verifier(f, t, valeurs, lire = async () => (await donneesDe(f)).tables) {
     const publiee = f.publie.tables.find((x) => x.id === t.id), propre = {};
     for (const [k, brut] of Object.entries(valeurs && typeof valeurs === 'object' ? valeurs : {})) {
@@ -58,7 +58,7 @@ module.exports = ({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, 
     }
     return propre;
   }
-  // Les calculs qui dépendent des valeurs reçues sont refaits, si leur colonne existe déjà dans n8n.
+  // Calculations that depend on the values received are redone, if their column already exists in n8n.
   async function recalculer(f, t, valeurs, ligne) {
     const publies = f.publie.tables.find((x) => x.id === t.id).champs, touches = dependants(t.champs, Object.keys(valeurs)).filter((c) => publies.some((p) => p.id === c.id && p.type === 'nombre')); if (!touches.length) return valeurs;
     const tout = completer(t.champs, { ...await ligne(), ...valeurs }); return { ...valeurs, ...Object.fromEntries(touches.map((c) => [c.id, tout[c.id] ?? null])) };
@@ -73,7 +73,7 @@ module.exports = ({ Erreur, lire, ecrire, modeDe, ailleurs, webhook, donneesDe, 
       const ids = [...new Set(Array.isArray(c.ids) ? c.ids : [])].map(entier); if (!ids.length || ids.length > 500) throw new Erreur(400, T`Choisissez entre 1 et 500 lignes.`);
       await envoyer(id, { action: 'supprimer', table: t.id, ids }); return { ids };
     }
-    // Un import envoie plusieurs lignes : toutes sont vérifiées avant d'en écrire une seule.
+    // An import sends several rows: all are checked before a single one is written.
     const plusieurs = c.lignes !== undefined, recues = plusieurs ? c.lignes : [c.action === 'ajouter' ? c.valeurs : { id: c.id, valeurs: c.valeurs }];
     if (!['ajouter', 'modifier'].includes(c.action)) throw new Erreur(400, T`Modification inconnue.`);
     if (!Array.isArray(recues) || !recues.length || recues.length > PAR_ENVOI) throw new Erreur(400, T`Envoyez entre 1 et 200 lignes à la fois.`);

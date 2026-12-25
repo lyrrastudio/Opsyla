@@ -1,9 +1,9 @@
-// Grandes images des modèles visuels, dessinées par le code à partir du nom de l'application : rien à télécharger, aucun droit à vérifier.
-// Les teintes viennent de la couleur de l'application (classes z1 à z9, dans riche.css).
+// Large pictures of the visual templates, drawn by code from the application's name: nothing to download, no rights to clear.
+// The shades come from the application's color (classes z1 to z9, in riche.css).
 export const graine = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; };
 const L = 1200, H = 600, f1 = (x) => x.toFixed(1), chemin = (p) => `M${p.map(([x, y]) => `${f1(x)} ${f1(y)}`).join('L')}`;
 
-// Des crêtes dans la brume : la plus lointaine est la plus claire.
+// Ridges in the mist: the farthest is the lightest.
 function horizon(n) {
   const sx = n(.58, .82) * L, sy = n(.3, .42) * H; let s = `<circle class="z-halo" cx="${f1(sx)}" cy="${f1(sy)}" r="190"/><circle class="z-halo" cx="${f1(sx)}" cy="${f1(sy)}" r="118"/><circle class="z-astre" cx="${f1(sx)}" cy="${f1(sy)}" r="58"/>`;
   for (let i = 0; i < 6; i++) {
@@ -13,7 +13,7 @@ function horizon(n) {
   }
   return s;
 }
-// Deux façades en perspective, fenêtre par fenêtre.
+// Two facades in perspective, window by window.
 function facade(n) {
   const cx = n(.4, .5) * L; let s = '';
   const face = (x0, x1, h0, h1, cols, rangs, fond, clair) => {
@@ -27,12 +27,12 @@ function facade(n) {
   face(cx, L + 80, [-140, 760], [150, 640], 13, 15, 'z4', 1); face(cx, -60, [-140, 760], [210, 620], 8, 15, 'z6', 4);
   return s;
 }
-// Un voile de lignes tendu entre deux courbes.
+// A veil of lines stretched between two curves.
 function ruban(n) {
   const c = () => [n(.9, 1.7), n(0, 6.3), n(50, 120), n(.9, 2.4), n(0, 6.3), n(18, 60)], a = c(), b = c(), ya = H * n(.2, .42), yb = H * n(.58, .8), y = (q, y0, u) => y0 + Math.sin(u * 6.283 * q[0] * .6 + q[1]) * q[2] + Math.sin(u * 6.283 * q[3] * .6 + q[4]) * q[5];
   return Array.from({ length: 44 }, (_, i) => { const t = i / 43, p = Array.from({ length: 73 }, (_, j) => { const u = j / 72; return [u * L, y(a, ya, u) * (1 - t) + y(b, yb, u) * t]; }); return `<path class="z-fil" style="opacity:${(.16 + .7 * Math.abs(Math.sin(t * 3.3 + a[1]))).toFixed(2)}" d="${chemin(p)}"/>`; }).join('');
 }
-// Courbes de niveau autour de deux sommets.
+// Contour lines around two summits.
 function relief(n) {
   let s = ''; for (const [cx, cy, m] of [[n(.62, .85) * L, n(.2, .5) * H, 17], [n(.05, .3) * L, n(.75, 1) * H, 11]]) {
     const w = [2, 3, 4, 5, 7].map((k) => [k, n(0, 6.3), n(.05, .16) / k ** .35]);
@@ -40,7 +40,7 @@ function relief(n) {
   }
   return s;
 }
-// Grands disques et arches, posés sur une trame.
+// Large discs and arches, set on a grid.
 function arches(n) {
   let s = ''; const c = 150; for (let x = 0; x < 8; x++) for (let y = 0; y < 4; y++) {
     const X = x * c, Y = y * c, q = Math.floor(n(0, 5)), k = 1 + Math.floor(n(0, 6)), m = 1 + Math.floor(n(0, 6)); s += `<path class="z${m}" d="M${X} ${Y}h${c + .5}v${c + .5}h-${c + .5}z"/>`;

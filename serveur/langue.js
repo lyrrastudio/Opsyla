@@ -1,4 +1,4 @@
-// Langue de la demande en cours : celle du studio (cookie « langue »), ou celle de l'application publiée.
+// Language of the current request: the studio's ("langue" cookie), or that of the published application.
 const { AsyncLocalStorage } = require('async_hooks'), { traduire } = require('../public/langue.js');
 const courante = new AsyncLocalStorage();
 const langue = () => courante.getStore() || 'fr';

@@ -1,5 +1,5 @@
-// Données au centre de l'éditeur : une grille où l'on règle les colonnes et où l'on remplit les lignes.
-// Les colonnes font partie de l'application (elles s'annulent et se publient). Les lignes vivent dans n8n, une série par branche.
+// Data at the center of the editor: a grid where columns are configured and rows are filled in.
+// Columns are part of the application (they can be undone and published). Rows live in n8n, one set per branch.
 import { esc, choixFiche, valeur, moment, jourCourt, lireFichier } from './rendu.js';
 import { T, LANGUE, $, api, dire, dialogue, nombre, racine } from './commun.js';
 import { PAYS } from './langue.js';
@@ -9,23 +9,23 @@ import { cellule as calculer, champsFormule, dependants, lignesDeValeur, lireFor
 import { gesteLignes, recompter, saisieLignes } from './vues.js';
 
 const ICONES = { texte: 'titre', long: 'texte', nombre: 'chiffre', date: 'calendrier', choix: 'choix', fiche: 'table', ouinon: 'coche', fichier: 'trombone', calcul: 'calcul', lignes: 'lignes', signature: 'signature' }, sorte = (c) => ('formule' in c ? 'calcul' : c.signature ? 'signature' : c.type);
-const GENRE = (type) => ({ nombre: 'n', calcul: 'n', ouinon: 'b' }[type] || 's'); // ce que n8n range dans la colonne : il ne peut pas en changer
+const GENRE = (type) => ({ nombre: 'n', calcul: 'n', ouinon: 'b' }[type] || 's'); // what n8n stores in the column: it cannot change type
 const LARGEURS = { long: 260, nombre: 170, ouinon: 120, date: 150 }, PAQUET = 200;
 const OPS = { contient: T`contient`, egal: T`est égal à`, different: T`est différent de`, superieur: T`est supérieur à`, inferieur: T`est inférieur à`, vide: T`est vide`, rempli: T`est rempli` };
 const opsDe = (type) => (type === 'ouinon' ? ['egal'] : ['fichier', 'lignes'].includes(type) ? ['rempli', 'vide'] : ['nombre', 'date'].includes(type) ? ['egal', 'different', 'superieur', 'inferieur', 'vide', 'rempli'] : ['contient', 'egal', 'different', 'vide', 'rempli']);
 const sansValeur = (op) => ['vide', 'rempli'].includes(op);
 
-let avantClic = null; // cellule choisie avant l'appui : un second clic sur elle ouvre la saisie
-let C; // fourni par l'éditeur : f, app, sel, changer, choisir, libre, publier, types, problemes
-let D = null; // lignes lues dans n8n : { app, etat, erreur, publiee, mode, champs, tables, noms }
+let avantClic = null; // cell selected before the press: a second click on it opens the input
+let C; // provided by the editor: f, app, sel, changer, choisir, libre, publier, types, problemes
+let D = null; // rows read from n8n: { app, etat, erreur, publiee, mode, champs, tables, noms }
 let actif = { l: 0, c: 0 }, coches = new Set(), edite = null, bulle = null, montrees = PAQUET, cherche = '', ordre = null, neuves = [], pile = [], tirage = null, prete = '';
 const permis = new Set(), vues = new Map(), attentes = new Map();
 const z = () => $('.tableur'), table = () => C.app().tables.find((t) => t.id === C.sel().table), ouverte = () => !!z() && C.sel().quoi === 'table' && !!table();
 const cleVue = () => `grille/${C.app().id}/${table().id}`;
-function vueDe() { const k = cleVue(); if (!vues.has(k)) { let v = {}; try { v = JSON.parse(localStorage.getItem(k)) || {}; } catch { /* rien de gardé */ } vues.set(k, { tris: v.tris || [], filtres: v.filtres || [], largeurs: v.largeurs || {} }); } return vues.get(k); }
-function garderVue() { try { localStorage.setItem(cleVue(), JSON.stringify(vueDe())); } catch { /* navigation privée */ } }
+function vueDe() { const k = cleVue(); if (!vues.has(k)) { let v = {}; try { v = JSON.parse(localStorage.getItem(k)) || {}; } catch { /* nothing stored */ } vues.set(k, { tris: v.tris || [], filtres: v.filtres || [], largeurs: v.largeurs || {} }); } return vues.get(k); }
+function garderVue() { try { localStorage.setItem(cleVue(), JSON.stringify(vueDe())); } catch { /* private browsing */ } }
 
-/* ---------- lignes ---------- */
+/* ---------- rows ---------- */
 const lignes = () => D?.tables?.[table().id] || [], enBase = (c) => D?.champs?.[table().id]?.[c.id], remplissable = (c) => !!enBase(c) && GENRE(enBase(c)) === GENRE(c.type), tableEnBase = () => !!D?.champs?.[table().id];
 const fermee = () => D?.mode === 'production' && !permis.has(C.app().id);
 async function charger(silence) {
@@ -42,7 +42,7 @@ function garde(c, f, l) {
   return { contient: () => String(a).includes(b), egal: () => a === b, different: () => a !== b, superieur: () => !vide(v) && a > b, inferieur: () => !vide(v) && a < b }[f.op]();
 }
 const comparer = (c, a, b) => { const x = a[c.id], y = b[c.id]; if (vide(x) || vide(y)) return vide(x) - vide(y) || 0; return c.type === 'nombre' ? x - y : c.type === 'ouinon' ? Number(!!x) - Number(!!y) : String(x).localeCompare(String(y), LANGUE, { numeric: true }); };
-// L'ordre ne change que lorsqu'on trie, filtre, cherche ou actualise : une ligne ne s'enfuit pas pendant qu'on la remplit.
+// The order only changes on sort, filter, search or refresh: a row does not run away while being filled in.
 function visibles() {
   const t = table(), tous = lignes(); if (!ordre) {
     const v = vueDe(), ch = (id) => t.champs.find((c) => c.id === id), q = cherche.trim().toLowerCase(), filtres = v.filtres.filter((f) => ch(f.champ)), tris = v.tris.filter((x) => ch(x.champ));
@@ -53,7 +53,7 @@ function visibles() {
 }
 const enNombre = (s) => { const x = String(s).replace(/[\s\u00a0\u202f€$%]/g, ''); return Number(LANGUE === 'en' ? x.replace(/,/g, '') : x.includes(',') ? x.replace(/\./g, '').replace(',', '.') : x); };
 
-/* ---------- écriture dans n8n ---------- */
+/* ---------- writing to n8n ---------- */
 function demanderPermis() {
   const d = dialogue(`<h2>${T`Modifier les données en production`}</h2><p>${T`Ces lignes sont celles que vos utilisateurs voient et remplissent. Chaque modification sera immédiate, sans repasser par une publication.`}</p><div class="fin"><button class="b" data-fin>${T`Garder en lecture seule`}</button><button class="b fort" data-ok>${T`Autoriser les modifications`}</button></div>`);
   $('[data-ok]', d).onclick = () => { permis.add(C.app().id); d.close(); dessiner(); };
@@ -67,7 +67,7 @@ function possible(c) {
   return true;
 }
 const poster = (corps, t = table()) => api(`apps/${D.app}/donnees/${t.id}`, { ...corps, ...(D.mode === 'production' ? { production: true } : {}) });
-// Les écritures d'une même ligne se suivent, dans l'ordre des frappes.
+// Writes to the same row follow one another, in typing order.
 async function ecrire(l, c, v, sansPile) {
   const avant = l[c.id] ?? null, base = D, t = table(), k = `${t.id}/${l.id}`; if (typeof v !== 'object' && (v ?? null) === avant) return; if (v === null && vide(avant)) return;
   const jeton = {}; (l.attente ||= {})[c.id] = jeton; const provisoire = Array.isArray(v) ? JSON.stringify(v) : v && typeof v === 'object' ? `/${v.nom}` : v; l[c.id] = provisoire; if (!sansPile && !(v && typeof v === 'object') && c.type !== 'fichier') { pile.push({ base, t: t.id, l, c: c.id, avant }); if (pile.length > 60) pile.shift(); } corps();
@@ -86,7 +86,7 @@ function supprimerLignes() {
   $('[data-ok]', d).onclick = async (ev) => { ev.target.disabled = true; try { for (let i = 0; i < n; i += 500) await poster({ action: 'supprimer', ids: ids.slice(i, i + 500) }, t); base.tables[t.id] = base.tables[t.id].filter((l) => !coches.has(l.id)); coches.clear(); pile = pile.filter((p) => !ids.includes(p.l.id)); d.close(); if (ouverte()) dessiner(); dire(n > 1 ? T`${n} lignes supprimées.` : T`Ligne supprimée.`); } catch (e) { d.close(); dire(e.message, true); } };
 }
 
-/* ---------- import et export ---------- */
+/* ---------- import and export ---------- */
 const importable = (c) => remplissable(c) && !('formule' in c) && !['fichier', 'lignes'].includes(c.type);
 const enTexte = (c, v) => pleines(c, v).map((l) => c.colonnes.map((k) => valeur(k, calculer(c, k, l))).filter(Boolean).join(', ')).join('\n');
 const aExporter = () => (coches.size ? visibles().filter((l) => coches.has(l.id)) : visibles());
@@ -104,8 +104,8 @@ function importerLignes() {
   });
 }
 
-/* ---------- colonnes ---------- */
-// Un calcul est un nombre avec une formule, une signature est un document : seul le menu en fait des types à part.
+/* ---------- columns ---------- */
+// A calculation is a number with a formula, a signature is a document: only the menu presents them as separate types.
 function changerType(c, sorte) {
   const type = { calcul: 'nombre', signature: 'fichier' }[sorte] || sorte;
   C.changer((a) => { c.type = type; for (const k of ['formule', 'signature']) delete c[k]; if (sorte === 'calcul') { const n = table().champs.find((x) => x !== c && x.type === 'nombre' && !x.formule); c.formule = n ? `{{${n.id}}}` : '0'; c.requis = false; } if (sorte === 'signature') c.signature = true;
@@ -120,7 +120,7 @@ function oterChamp(id) {
 }
 function deplacerChamp(id, d) { const t = table(), i = t.champs.findIndex((c) => c.id === id), j = i + d; if (j < 0 || j >= t.champs.length) return; C.changer(() => { [t.champs[i], t.champs[j]] = [t.champs[j], t.champs[i]]; }); }
 
-/* ---------- dessin ---------- */
+/* ---------- drawing ---------- */
 const branche = () => C.f().branches.find((b) => b.id === C.app().id)?.nom || 'main';
 const pastel = (s) => { let h = 7; for (const x of String(s)) h = (h * 31 + x.codePointAt(0)) % 997; return h % 8; };
 const puce = (v) => `<span class="puce p${pastel(v)}">${esc(v)}</span>`;
@@ -161,10 +161,10 @@ function dessiner() {
   const s = z(); if (!s || !ouverte()) return; const el = document.activeElement, dans = el && s.contains(el) && !el.closest('.bulle') && ('nomTable' in el.dataset ? '[data-nom-table]' : 'cherche' in el.dataset ? '[data-cherche]' : ''), pos = dans && el.type !== 'search' ? [el.selectionStart, el.selectionEnd] : null;
   if (!$('.cadre-grille', s)) s.innerHTML = '<div class="haut-d"></div><div class="avis-d"></div><div class="cadre-grille"></div>';
   if (!dans) $('.haut-d', s).innerHTML = tete(); else { const n = document.createElement('div'); n.innerHTML = tete(); for (const k of ['.compte', '.lieu']) $(k, s)?.replaceWith($(k, n)); }
-  $('.avis-d', s).innerHTML = avis(); corps(); if (pos) try { el.setSelectionRange(...pos); } catch { /* champ sans sélection */ }
+  $('.avis-d', s).innerHTML = avis(); corps(); if (pos) try { el.setSelectionRange(...pos); } catch { /* field without a selection */ }
   if (bulle && !bulle.garder) redessinerBulle();
 }
-// Appelé par l'éditeur à chaque changement de l'application ou de la sélection.
+// Called by the editor on every change of the application or of the selection.
 export function dessinerDonnees() {
   const s = z(); if (!s) return; if (!ouverte()) { if (edite) finir(false); fermerBulle(); s.innerHTML = ''; prete = ''; return; }
   const k = cleVue(); if (prete !== k) { const autre = !prete.startsWith(`grille/${C.app().id}/`); prete = k; if (edite) finir(false); fermerBulle(); s.innerHTML = ''; actif = { l: 0, c: 0 }; coches = new Set(); montrees = PAQUET; cherche = ''; ordre = null; neuves = []; if (autre || D?.app !== C.app().id) { pile = []; charger(); } else charger(true); }
@@ -172,7 +172,7 @@ export function dessinerDonnees() {
 }
 export const relireDonnees = () => { if (ouverte()) charger(true); else D = null; };
 
-/* ---------- cellules ---------- */
+/* ---------- cells ---------- */
 const cellule = () => $(`[data-l="${actif.l}"][data-c="${actif.c}"]`, z());
 function viser(entrer) {
   const g = $('.cadre-grille', z()); for (const x of g.querySelectorAll('[data-l][tabindex="0"]')) x.tabIndex = -1; const c = cellule(); if (!c) return; c.tabIndex = 0; c.focus({ preventScroll: true });
@@ -187,7 +187,7 @@ function editer(debut) {
   if (c.type === 'ouinon') { ecrire(l, c, !l[c.id]); return; }
   if (['choix', 'fiche', 'fichier', 'lignes'].includes(c.type)) { ouvrirBulle(['fichier', 'lignes'].includes(c.type) ? c.type : 'valeurs', el, { champ: c.id, ligne: l.id, q: debut || '' }); return; }
   const v = l[c.id]; el.classList.add('en-saisie'); el.innerHTML = c.type === 'long' ? `<textarea rows="5" aria-label="${esc(c.nom)}"></textarea>` : `<input aria-label="${esc(c.nom)}" type="${c.type === 'date' ? 'date' : 'text'}"${c.type === 'nombre' ? ' inputmode="decimal"' : ''}${c.type === 'texte' ? ' maxlength="300"' : ''}>`;
-  const i = el.firstElementChild; i.value = debut && c.type !== 'date' ? debut : vide(v) ? '' : c.type === 'nombre' && LANGUE !== 'en' ? String(v).replace('.', ',') : v; edite = { l, c, i }; i.focus(); if (!debut && c.type !== 'date') i.select(); if (c.type === 'date') try { i.showPicker(); } catch { /* le navigateur demande un geste */ }
+  const i = el.firstElementChild; i.value = debut && c.type !== 'date' ? debut : vide(v) ? '' : c.type === 'nombre' && LANGUE !== 'en' ? String(v).replace('.', ',') : v; edite = { l, c, i }; i.focus(); if (!debut && c.type !== 'date') i.select(); if (c.type === 'date') try { i.showPicker(); } catch { /* the browser requires a user gesture */ }
   i.addEventListener('blur', () => { if (edite?.i === i) finir(true); });
 }
 function finir(garder) {
@@ -203,10 +203,10 @@ function lireColle(c, s) {
 }
 const choixDe = (c) => (c.type === 'choix' ? c.options || [] : choixFiche(C.app(), c, D?.tables || {}));
 
-/* ---------- bulles : champ, valeurs, filtres, tris ---------- */
+/* ---------- popovers: field, values, filters, sorts ---------- */
 const optionsHtml = (o, v, hors = () => false) => Object.entries(o).map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}${hors(k) ? ' disabled' : ''}>${esc(t)}</option>`).join('');
 const parNom = (l) => Object.fromEntries(l.map((x) => [x.id, x.nom]));
-// Une formule, avec les champs à y insérer et ce qui ne va pas.
+// A formula, with the fields that can be inserted and whatever is wrong with it.
 function reglageFormule(o, champs, rang) {
   const x = lireFormule(o.formule), dispo = champs.filter((k) => k !== o && (k.type === 'nombre' || (k.type === 'lignes' && k.total))), faux = !x ? T`Ce calcul est mal écrit.` : champsFormule(x).some((id) => !dispo.some((k) => k.id === id)) ? T`Ce calcul utilise un champ qui n’est pas un nombre.` : '';
   return `<label class="r"><span>${T`Calcul`}</span><input data-formule="${rang}" maxlength="300" spellcheck="false" value="${esc(o.formule)}" placeholder="{{quantite}} * {{prix}}"></label>${faux ? `<p class="souci">${faux}</p>` : ''}${dispo.length ? `<div class="jetons" role="group" aria-label="${T`Insérer un champ`}">${dispo.map((k) => `<button data-b="formule" data-rang="${rang}" data-id="${esc(k.id)}">${esc(k.type === 'lignes' ? T`Total de ${k.nom}` : k.nom)}</button>`).join('')}</div>` : ''}`;
@@ -253,7 +253,7 @@ function ouvrirBulle(type, ancre, plus = {}) {
 }
 function redessinerBulle() {
   const el = bulle.el, a = document.activeElement, dans = el.contains(a) ? [...el.querySelectorAll('input, select, textarea, button')].indexOf(a) : -1, pos = dans >= 0 && a.selectionStart !== undefined ? [a.selectionStart, a.selectionEnd] : null; if (dans >= 0 && a.matches('input:not([type=checkbox]), textarea') && !bulle.force) return; bulle.force = false;
-  const h = BULLES[bulle.type](); if (h === null) { fermerBulle(); return; } el.innerHTML = h; if (dans >= 0) { const tous = el.querySelectorAll('input, select, textarea, button'), n = tous[Math.min(dans, tous.length - 1)]; n?.focus({ preventScroll: true }); if (pos?.[0] !== null && pos) try { n.setSelectionRange(...pos); } catch { /* liste */ } } choisi();
+  const h = BULLES[bulle.type](); if (h === null) { fermerBulle(); return; } el.innerHTML = h; if (dans >= 0) { const tous = el.querySelectorAll('input, select, textarea, button'), n = tous[Math.min(dans, tous.length - 1)]; n?.focus({ preventScroll: true }); if (pos?.[0] !== null && pos) try { n.setSelectionRange(...pos); } catch { /* list */ } } choisi();
 }
 const choisi = () => $('[aria-selected="true"]', bulle?.el || document.createElement('i'))?.scrollIntoView({ block: 'nearest' });
 function fermerBulle(rendre) { if (!bulle) return; const b = bulle; bulle = null; b.el.remove(); if (rendre && ouverte()) (b.retour ? $(b.retour, z()) : cellule())?.focus({ preventScroll: true }); }
@@ -261,7 +261,7 @@ function prendre(i) { const c = table().champs.find((x) => x.id === bulle.champ)
 function changerVue(fn, force) { fn(vueDe()); garderVue(); ordre = null; neuves = []; montrees = PAQUET; actif.l = 0; if (bulle && force) bulle.force = true; $('.haut-d', z()).innerHTML = tete(); corps(); if (bulle && force) redessinerBulle(); }
 const nouveauFiltre = (c) => ({ champ: c.id, op: opsDe(c.type)[0], valeur: c.type === 'ouinon' ? 'oui' : '' });
 
-/* ---------- gestes ---------- */
+/* ---------- interactions ---------- */
 export function installerDonnees(contexte) {
   C = contexte; const dedans = (ev) => ouverte() && ev.target.closest?.('.tableur');
   document.addEventListener('pointerdown', (ev) => { avantClic = ouverte() && document.activeElement?.closest('.tableur [data-l]'); if (bulle && !bulle.el.contains(ev.target)) { bulle.ferme = ev.target.closest('[data-champ], [data-d]'); const m = bulle.retour; fermerBulle(); if (m && ev.target.closest(m)) tirage = { rien: true }; else if (tirage?.rien) tirage = null; } else if (tirage?.rien) tirage = null; }, true);

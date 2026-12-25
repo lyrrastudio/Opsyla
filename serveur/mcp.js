@@ -1,13 +1,13 @@
-// Client du MCP de n8n. L'autorisation est donnée une fois par la personne, sur la page de n8n (OAuth avec PKCE).
+// n8n MCP client. Authorization is given once by the person, on n8n's page (OAuth with PKCE).
 const { T } = require('./langue');
 const fs = require('fs'), crypto = require('crypto');
 const PORTEES = 'workflow:read workflow:write dataTable:read dataTable:write project:read project:write credential:read';
 const b64 = (b) => b.toString('base64url');
 
-// « adresse » rend l'adresse du n8n rattaché au moment de l'appel.
+// "adresse" returns the address of the n8n linked at the time of the call.
 module.exports = function clientN8n({ adresse, retour, fichier }) {
   let etat = {}, session = null, demande = null, num = 0;
-  try { etat = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch { /* première utilisation */ }
+  try { etat = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch { /* first use */ }
   const garder = (x) => { etat = { ...etat, ...x }; fs.writeFileSync(fichier, JSON.stringify(etat, null, 2), { mode: 0o600 }); };
   const ressource = () => `${adresse()}/mcp-server/http`;
   const refus = (m) => Object.assign(new Error(m), { code: 401 });
@@ -37,7 +37,7 @@ module.exports = function clientN8n({ adresse, retour, fichier }) {
     await jetons({ grant_type: 'authorization_code', code: q.get('code') || '', redirect_uri: retour, code_verifier: verif });
     session = null;
   }
-  // n8n limite le nombre de demandes par période : une courte attente passe inaperçue, une longue est annoncée.
+  // n8n limits the number of requests per period: a short wait goes unnoticed, a long one is announced.
   async function envoyer(message, essai = 0) {
     const r = await fetch(ressource(), {
       method: 'POST', signal: AbortSignal.timeout(90000), body: JSON.stringify(message),
@@ -73,7 +73,7 @@ module.exports = function clientN8n({ adresse, retour, fichier }) {
     if (r.structuredContent) return r.structuredContent;
     try { return JSON.parse(t); } catch { throw new Error(T`n8n (${nom}) : ${String(t).slice(0, 400)}`); }
   }
-  // Un autre n8n demande une autre autorisation.
+  // Another n8n requires another authorization.
   const oublier = () => { etat = {}; session = null; demande = null; garder({}); };
   return { connecte: () => !!etat.acces, oublier, commencer, terminer, appeler };
 };

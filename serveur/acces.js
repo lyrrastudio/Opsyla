@@ -1,26 +1,26 @@
-// Connexion : sessions, freins contre les essais répétés, et contrôle d'un compte auprès du n8n rattaché.
-// Le mot de passe n8n est seulement transmis à n8n : il n'est ni gardé, ni écrit dans un journal.
+// Sign-in: sessions, throttling of repeated attempts, and checking an account with the linked n8n.
+// The n8n password is only passed on to n8n: it is neither stored nor written to any log.
 const { T } = require('./langue');
 const fs = require('fs'), crypto = require('crypto');
 const empreinte = (j) => crypto.createHash('sha256').update(j).digest('base64url');
 const HEURE = 3600e3, DUREE = 12 * HEURE, AU_PLUS = 7 * 24 * HEURE;
 
-// Où tourne le studio ? Sur un ordinateur, ou sur un serveur derrière une adresse https. Une installation à moitié protégée ne démarre pas.
+// Where does the studio run? On a computer, or on a server behind an https address. A half-protected installation does not start.
 function situer(env, port) {
   const locale = `http://localhost:${port}`, dite = String(env.ADRESSE_PUBLIQUE || '').trim(), non = (m) => { console.error(m); process.exit(1); }; let u;
-  try { u = new URL(dite || locale); } catch { non('ADRESSE_PUBLIQUE n’est pas une adresse valable. Exemple : https://studio.exemple.fr'); }
+  try { u = new URL(dite || locale); } catch { non('ADRESSE_PUBLIQUE is not a valid address. Example: https://studio.example.com'); }
   const surPlace = ['localhost', '127.0.0.1'].includes(u.hostname), ecoute = String(env.ECOUTE || '127.0.0.1').trim();
-  if (!surPlace && u.protocol !== 'https:') non('ADRESSE_PUBLIQUE doit commencer par https:// : les mots de passe passent par cette adresse.');
-  if (u.pathname !== '/' || u.search || u.username) non('ADRESSE_PUBLIQUE ne prend que le nom du site, sans chemin. Exemple : https://studio.exemple.fr');
-  if (!surPlace && !env.N8N_URL) non('Indiquez N8N_URL : sur un serveur, le n8n à rattacher est choisi au démarrage.');
-  if (surPlace && !['127.0.0.1', '::1', 'localhost'].includes(ecoute)) non('ECOUTE ouvre le studio au réseau : indiquez aussi ADRESSE_PUBLIQUE, en https.');
+  if (!surPlace && u.protocol !== 'https:') non('ADRESSE_PUBLIQUE must start with https://: passwords travel through this address.');
+  if (u.pathname !== '/' || u.search || u.username) non('ADRESSE_PUBLIQUE only takes the name of the site, without a path. Example: https://studio.example.com');
+  if (!surPlace && !env.N8N_URL) non('Set N8N_URL: on a server, the n8n to link is chosen at startup.');
+  if (surPlace && !['127.0.0.1', '::1', 'localhost'].includes(ecoute)) non('ECOUTE opens the studio to the network: also set ADRESSE_PUBLIQUE, using https.');
   return { publique: surPlace ? locale : u.origin, serveur: !surPlace, ecoute };
 }
 
-// Sessions. Seule l'empreinte du jeton est écrite : lire le fichier ne permet pas de se connecter.
-// « sur » dit si la demande est arrivée en https : le cookie ne voyage alors jamais en clair.
+// Sessions. Only the token's fingerprint is written: reading the file is not enough to sign in.
+// "sur" says whether the request arrived over https: the cookie then never travels in clear text.
 function sessions(fichier, sur = () => false) {
-  let etat = {}; try { etat = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch { /* première utilisation */ }
+  let etat = {}; try { etat = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch { /* first use */ }
   const garder = () => { const t = Date.now(); for (const [k, s] of Object.entries(etat)) if (s.fin < t) delete etat[k]; fs.writeFileSync(`${fichier}.tmp`, JSON.stringify(etat), { mode: 0o600 }); fs.renameSync(`${fichier}.tmp`, fichier); };
   const jetonDe = (req, nom) => (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(`${nom}=`))?.slice(nom.length + 1) || '';
   const poser = (res, nom, valeur, chemin, duree) => res.appendHeader('set-cookie', `${nom}=${valeur}; Path=${chemin}; Max-Age=${duree}; HttpOnly; SameSite=Lax${sur(res.req) ? '; Secure' : ''}`);
@@ -36,7 +36,7 @@ function sessions(fichier, sur = () => false) {
   };
 }
 
-// Cinq échecs, puis une attente qui double à chaque nouvel échec, jusqu'à quinze minutes. Une heure sans échec efface tout.
+// Five failures, then a wait that doubles with each new failure, up to fifteen minutes. One hour without failure clears everything.
 function frein(permis = 5) {
   const essais = new Map();
   return {
@@ -46,18 +46,18 @@ function frein(permis = 5) {
   };
 }
 
-// Vérifie qu'une adresse est bien celle d'un n8n, et la rend sous une forme unique.
+// Checks that an address really is an n8n, and returns it in a single canonical form.
 async function reconnaitre(brut) {
   let u; try { u = new URL(/^https?:\/\//i.test(brut) ? brut : `http${/^(localhost|127\.|\[::1\])/.test(brut) ? '' : 's'}://${brut}`); } catch { u = null; }
   if (!u || !/^https?:$/.test(u.protocol) || u.username || u.password) throw new Error(T`Cette adresse n’est pas valable. Exemple : https://n8n.mon-entreprise.fr`);
   const adresse = `${u.origin}${u.pathname.replace(/\/+(home|signin|workflows?|projects)(\/.*)?$/, '').replace(/\/+$/, '')}`;
-  let r = null; try { r = (await (await fetch(`${adresse}/rest/settings`, { signal: AbortSignal.timeout(8000) })).json()).data; } catch { /* dit plus bas */ }
+  let r = null; try { r = (await (await fetch(`${adresse}/rest/settings`, { signal: AbortSignal.timeout(8000) })).json()).data; } catch { /* reported below */ }
   if (!r?.userManagement) throw new Error(T`Aucun n8n ne répond à ${adresse}. Vérifiez l’adresse et que n8n est démarré.`);
   if (r.userManagement.showSetupOnFirstLoad) throw new Error(T`Ce n8n n’a pas encore de compte. Ouvrez-le une première fois pour créer le compte propriétaire.`);
   return adresse;
 }
 
-// Demande à n8n si ce compte est le bon. La session que n8n ouvre au passage est refermée aussitôt.
+// Asks n8n whether this account is valid. The session n8n opens along the way is closed at once.
 async function compteN8n(adresse, { email, motDePasse, code }) {
   const entetes = { 'content-type': 'application/json', 'browser-id': crypto.randomUUID() }; let r, j;
   try {

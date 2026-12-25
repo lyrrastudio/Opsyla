@@ -1,4 +1,4 @@
-// Éditeur : écrans à gauche, aperçu vivant et schéma au centre, réglages à droite.
+// Editor: screens on the left, live preview and diagram at the center, settings on the right.
 import { esc, dessiner, brancher, montrerOnglet, lireFichier, MODELES } from './rendu.js';
 import { donneesExemple } from './exemple.js';
 import { simulateur, donneesVides } from './simulateur.js';
@@ -24,7 +24,7 @@ import { installerPlan, outils, poserPlan, cadrerPlan, montrerPion, echelle } fr
 import { installerDonnees, dessinerDonnees, relireDonnees } from './grille.js';
 import { demander, suivre, travailDe, creations } from './travaux.js';
 
-/* ---------- vocabulaire ---------- */
+/* ---------- vocabulary ---------- */
 const CHAMPS = { texte: T`Texte court`, long: T`Texte long`, nombre: T`Nombre`, date: T`Date`, choix: T`Liste de choix`, fiche: T`Choix dans une table`, ouinon: T`Oui ou non`, fichier: T`Document (PDF ou image)`, calcul: T`Calcul`, lignes: T`Lignes multiples`, signature: T`Signature` };
 const BLOCS = { titre: T`Titre`, texte: T`Texte`, formulaire: T`Formulaire`, liste: T`Liste de dossiers`, chiffre: T`Chiffre`, graphique: T`Graphique`, taches: T`Décisions à prendre`, bouton: T`Bouton`, vide: T`Emplacement libre` };
 const NOEUDS = {
@@ -36,9 +36,9 @@ const sortiesDe = (n) => SORTIES[n.type] || [['suite', '']];
 const OPERATEURS = { egal: T`est égal à`, different: T`est différent de`, superieur: T`est supérieur à`, inferieur: T`est inférieur à`, contient: T`contient`, vide: T`est vide`, rempli: T`est rempli` };
 const UNITES = { minutes: T`minutes`, hours: T`heures`, days: T`jours` };
 
-/* ---------- état ---------- */
+/* ---------- state ---------- */
 let g = { n8n: false, apps: [] };
-let f = null; // application ouverte : { app, version, problemes, publieLe, aJour }
+let f = null; // open application: { app, version, problemes, publieLe, aJour }
 let arriver = null;
 let sel = {}, vue = 'deux', passe = [], futur = [], derniereCle = '', derniereFois = 0, essai, allumes, sim, occupe = '';
 const app = () => f.app;
@@ -46,17 +46,17 @@ const ecran = () => app().ecrans.find((x) => x.id === sel.ecran) || app().ecrans
 const proc = () => app().processus.find((x) => x.id === sel.processus) || app().processus[0];
 const table = (id) => app().tables.find((t) => t.id === id);
 const copie = (x) => JSON.parse(JSON.stringify(x));
-// Le droit de la personne sur l'application ouverte. Le serveur vérifie toujours ; ici, on ne propose que ce qui est permis.
+// The person's permission on the open application. The server always checks; here, only what is allowed is offered.
 const lecture = () => f?.droit === 'consulter', gere = () => f?.droit === 'gerer', publiable = () => gere() || (!lecture() && (f.branches.find((b) => b.id === app().id)?.mode || 'test') === 'test');
 const libre = (base, pris) => { const b = base.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 26).replace(/^(?![a-z])/, 'x_'); let s = b, n = 2; while (pris.includes(s)) s = `${b}_${n++}`; return s; };
 
-// L'aperçu : la largeur montrée, et des données d'exemple pour voir l'application telle qu'elle vivra.
+// The preview: the width shown, and sample data to see the application as it will live.
 let mode = 'modifier', largeur = '', exemples = localStorage.getItem('exemples') !== 'non';
 const LARGEURS = { ordinateur: [T`Ordinateur`, 'ecran'], tablette: [T`Tablette`, 'tablette'], telephone: [T`Téléphone`, 'telephone'] }, largeurDe = () => largeur || (app().format === 'mobile' ? 'telephone' : 'ordinateur');
 function remettreEssai() { const role = app().roles.includes(essai?.role) ? essai.role : app().roles[0]; essai = { role, ecran: ecran().id, donnees: exemples ? donneesExemple(app()) : donneesVides(), tables: JSON.stringify(app().tables), message: '' }; allumes = {}; sim = simulateur(essai.donnees, allumer); if (exemples) sim.exemples(app()); allumes = {}; }
 function allumer(p, cle) { if (cle === null) allumes = {}; else (allumes[p] ||= new Set()).add(cle); }
 
-// Toute modification passe ici : elle s'annule et s'enregistre. « cle » regroupe les frappes d'un même champ.
+// Every change goes through here: it can be undone and it is saved. "cle" groups the keystrokes of a same field.
 function changer(fn, { cle = '', reglages = true } = {}) {
   if (lecture()) { rafraichir(true); dire(T`Vous pouvez consulter cette application, pas la modifier.`, true); return; }
   const avant = copie(app());
@@ -82,12 +82,12 @@ async function pousser() {
 }
 window.addEventListener('beforeunload', (e) => { if (f?.sale || enCours) e.preventDefault(); });
 
-/* ---------- accueil et n8n ---------- */
+/* ---------- home and n8n ---------- */
 async function connecter() { try { if (f) { await pousser(); sessionStorage.setItem('reprendre', app().id); } location.href = (await api('n8n/connecter', {})).adresse; } catch (e) { dire(e.message, true); } }
-/* ---------- éditeur ---------- */
+/* ---------- editor ---------- */
 async function ouvrir(id) {
   const e = await api('etat'); let r = await api(`apps/${id}`);
-  while (r.version < (appliquees[id] || 0)) r = await api(`apps/${id}`); // l'IA vient de la modifier pendant qu'on l'ouvrait
+  while (r.version < (appliquees[id] || 0)) r = await api(`apps/${id}`); // the AI has just changed it while it was being opened
   g = e; f = r; passe = []; futur = []; sel = { ecran: r.app.ecrans[0].id, processus: r.app.processus[0]?.id, quoi: 'ecran' }; mode = lecture() ? 'essayer' : 'modifier'; remettreEssai();
   racine.innerHTML = `<div class="s${lecture() ? ' lecture' : ''}"><header class="haut"></header>
     <aside class="gauche"><div class="arbre"></div><div class="arbre bas-arbre"></div><form class="assistant"><label for="modif">${ic('etincelle')}${T`Demander une modification`}</label><textarea id="modif" placeholder="${T`Par exemple : si le montant dépasse 10 000 euros, affiche une justification obligatoire`}"></textarea><div class="bas"><button class="b doux">${T`Modifier avec l’IA`}</button>${dictee() ? `<button type="button" class="b" data-dicter="modif" aria-pressed="false" title="${T`Le son est traité par votre navigateur.`}">${T`Dicter`}</button>` : ''}</div><p role="status"></p></form></aside>
@@ -98,13 +98,13 @@ async function ouvrir(id) {
     envoyer: async (b, d) => { sim.envoyer(app(), b, d, essai.role); if (b.processus && app().processus.some((p) => p.id === b.processus)) sel.processus = b.processus; schema(); },
     decider: async (t, d, c) => { sim.decider(t, d, c, essai.role); schema(); },
   });
-  // « Modifier » : l'aperçu ne réagit pas, un clic choisit l'élément et ouvre ses réglages. « Essayer » : il se comporte comme l'application.
+  // "Edit": the preview does not react, a click selects the element and opens its settings. "Try": it behaves like the application.
   const retenir = (ev) => { if (!modifie() || !ev.target.closest('main [data-bloc]')) return false; if (ev.type !== 'pointerdown') ev.preventDefault(); ev.stopPropagation(); return true; };
   for (const k of ['pointerdown', 'mousedown']) $('.cadre').addEventListener(k, (ev) => { designer(ev) || retenir(ev); }, true);
   $('.cadre').addEventListener('keydown', (ev) => { if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(ev.key) && ev.target.matches('select, input, textarea, button')) retenir(ev); }, true);
   $('.cadre').addEventListener('click', (ev) => {
     if (designer(ev)) return; retenir(ev); const b = ev.target.closest('[data-bloc]'), n = ev.target.closest('nav [data-vers]'), champ = ev.target.closest('[data-el*="."]')?.dataset.el || null;
-    // Pendant l'écriture d'une règle, l'aperçu sert seulement à l'essayer.
+    // While a rule is being written, the preview only serves to try it.
     if (sel.quoi === 'regles') { if (n) choisir({ ecran: n.dataset.vers, regle: null }); return; }
     if (!modifie()) return;
     if (n) choisir({ quoi: 'ecran', ecran: n.dataset.vers }, true); else if (b && !(sel.quoi === 'bloc' && sel.bloc === b.dataset.bloc && (sel.champ || null) === champ)) { sel = { ...sel, quoi: 'bloc', bloc: b.dataset.bloc, champ }; racine.querySelectorAll('.scene [data-bloc]').forEach((x) => x.toggleAttribute('data-choisi', x === b)); marquerChamp(); arbre(); reglages(); }
@@ -121,10 +121,10 @@ async function ouvrir(id) {
 }
 function rafraichir(tout) { if (sel.quoi === 'table' && !table(sel.table)) sel.quoi = 'ecran'; $('.s')?.classList.toggle('regles', sel.quoi === 'regles'); $('.s')?.classList.toggle('en-table', sel.quoi === 'table'); $('.s')?.classList.toggle('en-app', sel.quoi === 'app'); document.title = `${app().nom} - Opsyla`; etatHaut(); arbre(); apercu(); schema(); dessinerDonnees(); if (tout) reglages(); else vignettes(); }
 function ouvrirPage(page) { choisir({ quoi: 'app', page: visible(page) ? page : 'general' }); $('.fiche-app').scrollTop = 0; $('.bas-arbre .choisi')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
-// L'adresse suit la page ouverte : recharger ne fait pas sortir de l'application.
+// The address follows the open page: reloading does not leave the application.
 function choisir(s) { sel = { ...sel, ...s }; const h = sel.quoi === 'app' ? `#/${sel.page}/${app().id}` : `#${app().id}`; if (location.hash !== h) history.replaceState(null, '', h); if (s.ecran) { essai.ecran = s.ecran; essai.dossier = null; } rafraichir(true); }
 
-// La demande part au serveur, qui continue seul. Le résultat revient par appliquerTravail, où qu'on soit dans le studio.
+// The request goes to the server, which carries on alone. The result comes back through appliquerTravail, wherever the person is in the studio.
 const appliquees = {};
 async function demanderIA(ev) {
   ev.preventDefault(); const z = $('#modif'), demande = z.value.trim(), b = $('.assistant .doux'); if (!demande) { z.focus(); return; }
@@ -135,7 +135,7 @@ function etatAssistant() { const z = $('.assistant'); if (!z || !f) return; cons
 async function appliquerTravail(t) {
   const chemin = `ia/travaux/${t.id}/appliquer`;
   if (f?.app.id === t.app) {
-    // Ni pendant une frappe, ni pendant un geste, ni sous une fenêtre ouverte.
+    // Not while typing, nor during a gesture, nor under an open dialog.
     if (tire || document.querySelector('dialog[open]') || Date.now() - derniereFois < 1800) return null;
     const fiche = f, z = $('.s'), la = document.activeElement?.id; await pousser(); if (fiche.echec || f !== fiche || fiche.sale) return null; z.inert = true;
     try {
@@ -182,7 +182,7 @@ racine.addEventListener('click', (ev) => {
   if (b.dataset.a === 'retablir') voyager(futur, passe);
   if (b.dataset.a === 'publier') publier();
 });
-// Chaque vignette est l'application elle-même, dessinée avec le modèle et remplie d'exemples.
+// Each thumbnail is the application itself, drawn with the template and filled with samples.
 const rayonsModeles = (modele, actuel, e) => `<div class="modeles grands ${modele.format}">${Object.entries(MODELES).map(([k, [nom, texte]]) => `<div class="modele"><div class="mini" inert aria-hidden="true"><div>${dessiner({ ...modele, modele: k }, e)}</div></div><button data-modele="${k}" aria-pressed="${k === actuel}">${T(nom)}</button><p>${T(texte)}</p></div>`).join('')}</div>`;
 function galerie(modele, actuel, choisir, libre) {
   const e = { role: modele.roles[0], ecran: modele.ecrans[0].id, donnees: donneesExemple(modele) };
@@ -219,14 +219,14 @@ function allerA(p) {
   else if (p.bloc) choisir({ quoi: 'bloc', ecran: p.ecran, bloc: p.bloc }); else if (p.table) choisir({ quoi: 'table', table: p.table }); $('.centre').className = `centre ${vue}`;
 }
 
-/* ---------- arbre ---------- */
+/* ---------- tree ---------- */
 function arbre() {
   const z = $('.arbre'); if (!z || !f) return; const pb = (k, v) => (f.problemes.some((p) => p[k] === v) ? `<span class="pb" title="${T`À compléter`}"></span>` : ''), y = z.scrollTop, tenu = document.activeElement?.closest?.('.arbre button'), attr = tenu && ['data-choix-bloc', 'data-ecran', 'data-choix-table', 'data-choix-app'].find((k) => tenu.hasAttribute(k)), garde = attr && `.arbre [${attr}="${CSS.escape(tenu.getAttribute(attr))}"]`;
   const pbRegles = (e) => (f.problemes.some((p) => p.regle && p.ecran === e.id) ? `<span class="pb" title="${T`À compléter`}"></span>` : '');
   const ligne = (attrs, choisi, nom, p, i) => `<button ${attrs} class="${choisi ? 'choisi' : ''}"${choisi ? ' aria-current="true"' : ''}>${ic(i)}<span>${esc(nom)}</span>${p}</button>`, plus = (k) => `<button class="rond-b mini-b" data-plus="${k}" title="${T`Ajouter`}" aria-label="${T`Ajouter`}">${ic('plus')}</button>`;
   z.innerHTML = `<div><h2>${T`Écrans`}</h2>${plus('ecran')}</div><ul>${app().ecrans.map((e) => `<li>${ligne(`data-ecran="${esc(e.id)}"`, sel.quoi === 'ecran' && e === ecran(), e.nom, e === ecran() ? '' : pb('ecran', e.id), 'ecran')}${e === ecran() ? `<ul>${e.blocs.map((b, i) => `<li${b.rang && [e.blocs[i - 1], e.blocs[i + 1]].some((k) => k?.rang === b.rang) ? ` class="cote${e.blocs[i - 1]?.rang === b.rang ? '' : ' debut'}"` : ''}>${ligne(`data-choix-bloc="${esc(b.id)}"`, sel.quoi === 'bloc' && sel.bloc === b.id, b.texte || BLOCS[b.type], pb('bloc', b.id), b.type)}</li>`).join('')}<li class="vers-regles">${ligne('data-choix-regles', sel.quoi === 'regles', T`Règles (${e.regles.length})`, pbRegles(e), 'regles')}</li></ul>` : ''}</li>`).join('')}</ul>
     <div><h2>${T`Données`}</h2>${plus('table')}</div><ul>${app().tables.map((t) => `<li>${ligne(`data-choix-table="${esc(t.id)}"`, sel.quoi === 'table' && sel.table === t.id, t.nom, pb('table', t.id), 'table')}</li>`).join('')}</ul>`;
-  // Toujours visible sous la liste, même quand elle défile ; ouvert, il montre une ligne par page.
+  // Always visible under the list, even when it scrolls; once open, it shows one line per page.
   const la = sel.quoi === 'app'; $('.bas-arbre').innerHTML = `${la ? `<div><h2>${T`Réglages de l’application`}</h2></div>` : ''}<ul>${la ? Object.entries(PAGES).filter(([k]) => visible(k)).map(([k, [nom, i]]) => `<li>${ligne(`data-choix-app="${k}"`, sel.page === k, nom, '', i)}</li>`).join('') : `<li>${ligne(`data-choix-app="${sel.page || 'general'}"`, false, T`Réglages de l’application`, '', 'reglages')}</li>`}</ul>`;
   z.scrollTop = y; if (garde) $(garde)?.focus({ preventScroll: true });
 }
@@ -241,7 +241,7 @@ racine.addEventListener('click', (ev) => {
   else if (d.plus === 'table') changer((a) => { const id = libre('table', a.tables.map((x) => x.id)); a.tables.push({ id, nom: T`Nouvelle table`, champs: [{ id: 'nom', nom: T`Nom`, type: 'texte', requis: true }] }); sel = { ...sel, quoi: 'table', table: id }; });
 });
 
-/* ---------- aperçu ---------- */
+/* ---------- preview ---------- */
 function apercu(suivre) {
   if (suivre && app().ecrans.some((x) => x.id === essai.ecran) && essai.ecran !== sel.ecran) { sel.ecran = essai.ecran; sel.regle = null; if (sel.quoi === 'bloc') sel.quoi = 'ecran'; arbre(); reglages(); }
   if (exemples && essai.tables !== JSON.stringify(app().tables)) { const { ecran: ou, dossier } = essai; remettreEssai(); Object.assign(essai, { ecran: ou, dossier }); }
@@ -251,14 +251,14 @@ function apercu(suivre) {
 }
 const modifie = () => !!f && mode === 'modifier' && !lecture() && sel.quoi !== 'regles';
 function marquerChamp() { for (const x of racine.querySelectorAll('.scene form [data-el]')) x.toggleAttribute('data-champ-choisi', modifie() && sel.quoi === 'bloc' && x.dataset.el === sel.champ); }
-// Les colonnes ne se voient pas sur un téléphone, où tout s'empile : l'aperçu s'élargit.
+// Columns do not show on a phone, where everything stacks: the preview gets wider.
 function montrerColonnes() { if ($('.cadre').offsetWidth >= 480) return; largeur = 'tablette'; apercu(); dire(T`Sur un téléphone, les colonnes s’empilent. L’aperçu montre maintenant la tablette.`); }
 function cadrer() { const s = $('.scene'), c = $('.cadre'); if (!s || !c || !s.clientHeight) return; const k = Math.min((s.clientHeight - 78) / c.offsetHeight, (s.clientWidth - 40) / c.offsetWidth, 1); c.style.transform = `scale(${k}) translate(-50%, -50%)`; }
 
-/* ---------- schéma ---------- */
+/* ---------- diagram ---------- */
 const sortie = (n, s) => [n.x + L, n.y + hautSortie(n, s)], entree = (n) => [n.x, n.y + ENTREE];
 const courbe = ([x1, y1], [x2, y2]) => { const d = Math.max(45, Math.abs(x2 - x1) / 2); return `M${x1} ${y1}C${x1 + d} ${y1} ${x2 - d} ${y2} ${x2} ${y2}`; };
-// Un cordon qui passerait sur une étape la contourne, par-dessus ou par-dessous, au plus court.
+// A cord that would run over a step goes around it, above or below, whichever is shorter.
 function trajet(p, l) {
   const a = p.noeuds.find((n) => n.id === l.de), b = p.noeuds.find((n) => n.id === l.vers), [x1, y1] = sortie(a, l.sortie), [x2, y2] = entree(b), droit = courbe([x1, y1], [x2, y2]), d = Math.max(45, Math.abs(x2 - x1) / 2), autres = p.noeuds.filter((n) => n !== a && n !== b);
   const sur = (n, x, y, m) => x > n.x - m && x < n.x + L + m && y > n.y - m && y < n.y + hauteur(n) + m; let gene = false;
@@ -277,7 +277,7 @@ const FREQUENCES = { '': T`Un formulaire est envoyé`, jour: T`Chaque jour`, sem
 const JOURS = [1, 2, 3, 4, 5, 6, 7].map((x) => new Date(2024, 0, x, 12).toLocaleDateString(LANGUE === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'long' }));
 const quandFixe = (n) => (n.chaque === 'semaine' ? T`Le ${(n.jours || []).map((x) => JOURS[x - 1]).join(', ')} à ${n.heure}` : n.chaque === 'mois' ? T`Le ${n.jour} du mois à ${n.heure}` : T`Chaque jour à ${n.heure}`);
 let tire = null;
-// Le schéma d'un processus, à lire seulement : l'aperçu d'un import.
+// The diagram of a process, read-only: the preview of an import.
 const schemaLu = (p, t) => `<div class="plan lu" data-toile="import/${esc(p.id)}"><div class="feuillet"><svg aria-hidden="true">${p.liens.map((l) => `<path class="cordon ${l.sortie}" d="${trajet(p, l)}"/>`).join('')}</svg>
   ${p.noeuds.map((n) => `<div class="noeud pion ${NOEUDS[n.type][1]}" style="left:${n.x}px;top:${n.y}px"><span class="corps-n"><i>${ic(n.type)}</i><span><b>${NOEUDS[n.type][0]}</b><em title="${esc(resumer(n, t))}">${esc(resumer(n, t))}</em></span></span>${SORTIES[n.type] ? `<span class="sorties">${sortiesDe(n).map(([, x]) => `<span>${x}</span>`).join('')}</span>` : ''}</div>`).join('')}</div></div>`;
 function schema() {
@@ -299,7 +299,7 @@ function ajouterNoeud(type) {
     const s = sortiesDe(de).map(([k]) => k).find((k) => !p.liens.some((l) => l.de === de.id && l.sortie === k));
     const x = de.x + L + 88; let y = de.y + (s && s === sortiesDe(de)[1]?.[0] ? 140 : 0); while (p.noeuds.some((n) => Math.abs(n.x - x) < L && Math.abs(n.y - y) < 125)) y += 140;
     p.noeuds.push({ id, type, x, y, ...DEFAUTS[type](table(p.table)) }); if (s) p.liens.push({ de: de.id, sortie: s, vers: id });
-    // Un agent propose, une personne décide : la tâche de validation arrive avec lui, y compris s'il ne répond pas.
+    // An agent suggests, a person decides: the approval task comes with it, including for when it does not respond.
     if (type === 'ia') {
       const v = libre('tache', p.noeuds.map((n) => n.id)); let vy = y; while (p.noeuds.some((n) => Math.abs(n.x - x - L - 88) < L && Math.abs(n.y - vy) < 125)) vy += 140;
       p.noeuds.push({ id: v, type: 'tache', x: x + L + 88, y: vy, titre: T`Valider la proposition de l’IA`, role: app().roles.at(-1) }); p.liens.push({ de: id, sortie: 'suite', vers: v }, { de: id, sortie: 'echec', vers: v });
@@ -313,7 +313,7 @@ function ranger() {
   if (!proc()) return; changer(() => { disposer(proc()); }); cadrerPlan(true); dire(T`Le schéma est rangé. Le bouton Annuler rend les places d’avant.`);
 }
 installerPlan({ ranger, bouger: bougerCarte });
-// Les places des champs d'un formulaire. Au premier geste, on part de ce que le modèle montre, pour que rien d'autre ne bouge.
+// The positions of a form's fields. The first move starts from what the template shows, so that nothing else shifts.
 function placer(b, fn) {
   const cs = champsDe(b, table(b.table)), deux = app().format !== 'mobile' && $(`.cadre [data-bloc="${CSS.escape(b.id)}"]`)?.classList.contains('l12');
   const l = b.dispo?.length ? placesDe(b, cs) : enColonnes(cs, deux ? 2 : 1); fn(l); b.dispo = l;
@@ -331,16 +331,16 @@ installerGlisser({
   },
   cote: (id, avecPrecedent) => { const l = ecran().blocs, x = l.find((k) => k.id === id); changer(() => { if (avecPrecedent) rejoindre(l, x); else isoler(l, x); sel = { ...sel, quoi: 'bloc', bloc: id, champ: null }; }); if (avecPrecedent) montrerColonnes(); },
 });
-// Le menu des étapes se referme quand on clique ailleurs ou avec Échap.
+// The menu of steps closes on a click elsewhere or with Escape.
 document.addEventListener('pointerdown', (ev) => { const d = $('.ajout[open]'); if (d && !d.contains(ev.target)) d.open = false; });
 document.addEventListener('keydown', (ev) => { const d = $('.ajout[open]'); if (ev.key === 'Escape' && d) { d.open = false; $('summary', d).focus(); } });
 racine.addEventListener('click', (ev) => {
   const c = ev.target.closest('[data-cordon]'); if (c && !tire) { choisir({ quoi: 'lien', lien: c.dataset.cordon }); return; }
   const b = ev.target.closest('.atelier button'); if (!b) return; const d = b.dataset;
   if (d.proc) choisir({ quoi: 'processus', processus: d.proc }); else if ('procPlus' in d) ajouterProcessus(); else if (d.noeudPlus) ajouterNoeud(d.noeudPlus);
-  else if (d.choixNoeud && ev.detail === 0) { choisir({ quoi: 'noeud', noeud: d.choixNoeud }); $(`[data-choix-noeud="${d.choixNoeud}"]`)?.focus(); } // clavier
+  else if (d.choixNoeud && ev.detail === 0) { choisir({ quoi: 'noeud', noeud: d.choixNoeud }); $(`[data-choix-noeud="${d.choixNoeud}"]`)?.focus(); } // keyboard
 });
-// Souris et doigt : déplacer une étape, ou tirer un cordon depuis une prise.
+// Mouse and finger: move a step, or pull a cord from a socket.
 racine.addEventListener('pointerdown', (ev) => {
   const n = ev.target.closest('.noeud'); if (!n || ev.button) return; const p = proc(), noeud = p.noeuds.find((x) => x.id === n.dataset.noeud), prise = ev.target.closest('.prise');
   ev.preventDefault(); tire = { noeud, prise: prise?.dataset.prise, x: ev.clientX, y: ev.clientY, x0: noeud.x, y0: noeud.y, el: n, avant: copie(app()), bouge: false };
@@ -373,8 +373,8 @@ window.addEventListener('keydown', (ev) => {
   else if (['Delete', 'Backspace'].includes(ev.key) && ['lien', 'noeud'].includes(sel.quoi) && !ev.target.closest?.('.scene, .arbre, .droite, .fiche-app')) { ev.preventDefault(); supprimer(); }
 });
 
-/* ---------- réglages ---------- */
-// Chaque réglage déclare le chemin qu'il modifie ; un seul écouteur applique le changement.
+/* ---------- settings ---------- */
+// Each setting declares the path it changes; a single listener applies the change.
 let cibles = [];
 const lier = (objet, cle, apres) => cibles.push({ objet, cle, apres }) - 1;
 const options = (o, v) => Object.entries(o).map(([k, t]) => `<option value="${esc(k)}"${k === (v ?? '') ? ' selected' : ''}>${esc(t)}</option>`).join('');
@@ -388,7 +388,7 @@ const parNom = (l) => Object.fromEntries(l.map((x) => [x.id, x.nom]));
 const actions = (...a) => `<div class="actions">${a.filter(Boolean).map(([k, t, rouge]) => `<button class="b ${rouge ? 'danger' : ''}" data-geste="${k}">${t}</button>`).join('')}</div>`;
 const souci = (k, v) => f.problemes.filter((p) => p[k] === v).map((p) => `<p class="souci">${esc(p.quoi)}</p>`).join('');
 
-// Les réglages de l'application : une page par sujet, au centre.
+// The application's settings: one page per topic, at the center.
 const PAGES = {
   general: [T`Général`, 'reglages', T`Ce que voient les personnes en ouvrant l’application.`], apparence: [T`Apparence`, 'apparence', T`La couleur donne toutes les teintes du modèle visuel. Vos écrans, vos données et vos processus ne changent pas.`],
   langue: [T`Langues`, 'http', T`La langue de l’application et celle du studio se choisissent séparément.`], profils: [T`Profils`, 'tache', T`Un profil décide des écrans qu’une personne voit et des demandes qu’elle valide.`],
@@ -399,7 +399,7 @@ const PAGES = {
   ia: [T`IA des agents`, 'ia', T`Qui répond aux agents de cette application, comment, et jusqu’à quel montant.`], gain: [T`Gain`, 'graphique', T`Temps et argent gagnés, d’après les dossiers réels et vos hypothèses.`],
 };
 const RESERVEES = ['utilisateurs', 'equipe'], visible = (k) => k in PAGES && (gere() || !RESERVEES.includes(k)) && !(k === 'suivi' && lecture());
-const hypotheses = {}, mesures = {}; // par application : ce que l'IA a supposé, ce que n8n a compté
+const hypotheses = {}, mesures = {}; // per application: what the AI assumed, what n8n counted
 function pageApp(a) {
   const minutes = (nom, k, aide) => ligne(nom, a.gain, k, aide, 'number').replace('<input', '<input data-zero min="0" step="any"');
   const P = {
@@ -418,7 +418,7 @@ function pageApp(a) {
   const k = visible(sel.page) ? sel.page : 'general', [nom, , phrase] = PAGES[k];
   return `<div class="page-app p-${k}"><h2>${nom}</h2><p class="chapo-app">${phrase}</p>${P[k]()}</div>`;
 }
-// Chaque vignette de la page « Apparence » est l'application elle-même : elle suit la couleur pendant qu'on la choisit.
+// Each thumbnail of the "Appearance" page is the application itself: it follows the color while it is being picked.
 function vignettes() {
   rapport(); const z = $('.galerie-app'); if (!z) return; const a = app(), e = { role: a.roles[0], ecran: a.ecrans[0].id, donnees: donneesExemple(a) };
   z.innerHTML = rayonsModeles(a, a.modele || 'classique', e);
@@ -427,7 +427,7 @@ function rapport() {
   const z = $('.fiche-app #rapport'); if (!z) return; const id = app().id, r = rapportGain(app(), mesures[id]);
   z.innerHTML = id in mesures ? `${r.html}${r.pret ? `<p class="gestes"><button class="b fort" data-geste="telecharger">${T`Télécharger le rapport`}</button> <button class="b" data-geste="imprimer">${T`Imprimer`}</button></p>` : ''}` : `<p>${T`Lecture…`}</p>`;
 }
-// Ces pages lisent le serveur, une fois affichées.
+// These pages read from the server once displayed.
 function completer() {
   const id = app().id, fiche = f;
   if (sel.page === 'gain') api(`apps/${id}/mesures`).catch(() => null).then((m) => { mesures[id] = m; if (f === fiche) rapport(); });
@@ -437,7 +437,7 @@ function completer() {
   if (sel.page === 'equipe') { const z = $('.fiche-app .gens'); panneauEquipe(z, id).catch((e) => { if (z.isConnected) z.innerHTML = `<p class="souci">${esc(e.message)}</p>`; }); }
   if (sel.page === 'utilisateurs') { const z = $('.fiche-app .gens'); (async () => { if (f.sale || enCours) await pousser(); await panneauUtilisateurs(z, id, (n) => { fiche.utilisateurs = n; }); })().catch((e) => { if (z.isConnected) z.innerHTML = `<p class="souci">${esc(e.message)}</p>`; }); }
 }
-// Une fusion, une version reprise ou un mode changé : l'éditeur reprend ce que le serveur a gardé.
+// A merge, a restored version or a changed mode: the editor takes back what the server kept.
 async function relireFiche() {
   const fiche = f, avant = f.version, r = await api(`apps/${app().id}`); if (f !== fiche) return; Object.assign(f, r); if (r.version !== avant) { passe = []; futur = []; }
   if (!app().ecrans.some((x) => x.id === sel.ecran)) sel.ecran = app().ecrans[0].id;
@@ -457,7 +457,7 @@ function reglages() {
   z.scrollTop = y; if (auCentre) completer();
   const dep = $('[data-depense]', z); if (dep && f.publieLe && a.processus.some((p2) => p2.noeuds.some((x) => x.type === 'ia'))) { const id = a.id; api(`apps/${id}/mesures`).then((m) => { if (dep.isConnected) dep.textContent = T`Dépensé ce mois-ci : ${euros(m.coutDuMois)}.`; }, () => {}); }
 }
-// Qui répond aux agents de cette application, comment, et jusqu'à quel montant.
+// Who answers this application's agents, how, and up to what amount.
 function reglagesIA(a) {
   const r0 = modeleDe({}, g.ia), r1 = modeleDe(a.ia, g.ia), ms = g.ia.fournisseurs[r1.fournisseur].modeles;
   return `${menu(T`Fournisseur`, a.ia, 'fournisseur', { '': T`Réglage du studio (${NOMS_IA[r0.fournisseur]})`, anthropic: 'Anthropic', openai: 'OpenAI', local: NOMS_IA.local }, '', () => { a.ia.modele = ''; })}
@@ -467,7 +467,7 @@ function reglagesIA(a) {
     <p class="aide" data-depense></p><a class="b" href="#/ia">${T`Réglages de l’IA du studio`}</a>`;
 }
 const estAval = (p, id, type, vus = new Set()) => p.liens.some((l) => l.de === id && !vus.has(l.vers) && vus.add(l.vers) && (p.noeuds.find((n) => n.id === l.vers)?.type === type || estAval(p, l.vers, type, vus)));
-// Ordre de grandeur pour un dossier : cadre commun, consigne, dossier, documents et tables consultées, puis la réponse.
+// Order of magnitude for one record: shared framing, instruction, record, documents and tables consulted, then the answer.
 function coutAgent(n, t, m) {
   const entree = 450 + tokens(n.consigne) + tokens(app().ia.comportement) + t.champs.length * 25 + n.champs.length * 25 + (n.documents ? 3000 : 0) + n.tables.length * 1500, sortie = 500 + n.champs.length * 30;
   return { entree, sortie, euros: m ? prix(m, entree, sortie, g.ia.taux) : 0 };
@@ -495,7 +495,7 @@ async function allegerConsigne(n) {
   $('[data-ok]', d).onclick = () => { d.close(); changer((ap) => { for (const p of ap.processus) for (const k of p.noeuds) if (k === n) k.consigne = x.texte; }); };
 }
 const jetonsBlocs = () => Object.entries(BLOCS).filter(([k]) => k !== 'vide').map(([k, v]) => `<button data-geste="plus-bloc" data-type="${k}">${ic(k)}${v}</button>`).join('');
-// Place d'un élément dans sa ligne. « l » : la liste où il se trouve ; « fait » reçoit ce qu'il faut changer.
+// Position of an element in its row. "l": the list it belongs to; "fait" receives what has to change.
 function reglagesPlace(l, x, champ) {
   const o = { largeur: String(x.largeur || '') }, seul = ligneDe(l, x).length < 2, i = l.indexOf(x), b = champ && ecran().blocs.find((k) => k.id === sel.bloc);
   const fait = () => { const n = Number(o.largeur); if (champ) placer(b, (p) => elargir(p, p.find((k) => k.id === x.id), n)); else elargir(l, x, n); };
@@ -503,7 +503,7 @@ function reglagesPlace(l, x, champ) {
     <div class="jetons">${i > 0 && ligneDe(l, x)[0] === x ? `<button data-geste="cote">${T`Mettre à côté du précédent`}</button>` : ''}${champ ? '' : `<button data-geste="colonne">${T`Ajouter une colonne à droite`}</button>`}${seul ? '' : `<button data-geste="seul">${T`Seul sur sa ligne`}</button>`}</div>
     <p class="aide">${champ ? T`Glissez le champ dans l’aperçu pour le déplacer. Au bord d’un autre champ, il se met à côté.` : T`Glissez le bloc dans l’aperçu pour le déplacer. Au bord d’un autre bloc, il se met à côté.`} ${T`Sur un téléphone, tout s’empile.`}</p>`;
 }
-// Un champ choisi dans l'aperçu : ses réglages, sans passer par la table.
+// A field picked in the preview: its settings, without going through the table.
 function reglagesChamp(b, t, c) {
   const sorte = c.signature ? 'signature' : c.formule ? 'calcul' : c.type, autres = champsDe(b, t).length > 1; let h = `<h2>${T`Champ`}</h2>${souci('table', t.id)}${ligne(T`Nom`, c, 'nom')}<p class="aide">${T`Type : ${CHAMPS[sorte]}`}</p>`;
   if (c.type !== 'ouinon' && !c.formule) h += coche(T`Obligatoire`, c, 'requis');
@@ -530,14 +530,14 @@ function reglagesBloc(b, tables) {
   h += reglagesPlace(ecran().blocs, b) + reglesDe(b.id, T`Règles`);
   return h + actions(i > 0 && ['bloc-haut', T`Monter`], i < ecran().blocs.length - 1 && ['bloc-bas', T`Descendre`], ['oter-bloc', T`Supprimer`, 1]);
 }
-// Réglages facultatifs d'une tâche : plusieurs personnes, échéance, e-mail.
+// Optional settings of a task: several people, due date, email.
 function suiviTache(n) {
   const autres = app().roles.filter((x) => x !== n.role), nb = (nom, k, aide) => ligne(nom, n, k, aide, 'number').replace('<input', `<input data-zero${k === 'delai' ? ' data-refaire' : ''} min="0"`);
   return `${autres.length ? `<h3>${T`Demander aussi, en même temps`}</h3>${autres.map((x) => appartenir(x, n, 'autres', x)).join('')}${n.autres?.length ? menu(T`La demande est acceptée quand`, n, 'accord', { '': T`tous ont accepté`, un: T`un seul a accepté` }) : ''}` : ''}
     <h3>${T`Échéance`}</h3>${nb(T`Répondre en`, 'delai', n.delai ? '' : T`0 : pas d’échéance.`)}${n.delai ? menu(T`Unité`, n, 'unite', UNITES) + nb(T`Nombre de relances`, 'relances', T`Une relance à chaque échéance dépassée.`) + menu(T`Sans réponse, confier à`, n, 'remplacant', { '': T`Personne d’autre`, ...Object.fromEntries(autres.map((x) => [x, x])) }) : ''}
     <h3>${T`Prévenir`}</h3>${coche(T`Envoyer un e-mail aux personnes concernées`, n, 'prevenir')}${n.prevenir ? ligne(T`Expéditeur`, n, 'expediteur', T`Une adresse autorisée par le compte SMTP de n8n.`) : ''}<p class="aide">${n.prevenir ? T`Le message part aux comptes de ce profil dont l’identifiant est une adresse e-mail.` : T`La tâche est toujours signalée dans l’application.`}</p>`;
 }
-// Quand le processus part : à l'envoi d'un formulaire, ou à heure fixe.
+// When the process starts: when a form is submitted, or on a schedule.
 function reglagesDepart(n, t) {
   const h = menu(T`Il démarre quand`, n, 'chaque', FREQUENCES, '', () => { if (n.chaque) Object.assign(n, { heure: n.heure || '08:00', sur: n.sur || 'dossiers', filtre: n.filtre || '', fuseau: n.fuseau || Intl.DateTimeFormat().resolvedOptions().timeZone, jours: n.chaque === 'semaine' ? n.jours || [1] : undefined, jour: n.chaque === 'mois' ? n.jour || 1 : undefined }); else for (const k of ['chaque', 'heure', 'jours', 'jour', 'sur', 'filtre', 'fuseau']) delete n[k]; });
   if (!n.chaque) return `${h}<p class="aide">${T`Le dossier est enregistré avec le statut « Nouveau », puis les étapes s’enchaînent.`}</p>`;
@@ -590,7 +590,7 @@ racine.addEventListener('change', (ev) => {
     if (id) document.getElementById(id)?.focus();
   } else if ('refaire' in el.dataset) { const { objet } = cibles[el.dataset.r]; if (objet.delai && !objet.unite) objet.unite = 'days'; if (Number(el.defaultValue) > 0 !== objet.delai > 0) { reglages(); const c = $('.droite [data-refaire]'); (objet.delai ? c?.closest('.r').nextElementSibling?.querySelector('select') : c)?.focus(); } }
 });
-// Un document d'essai se choisit dans les réglages : dans l'aperçu, un clic sert à régler le champ.
+// A trial document is chosen in the settings: in the preview, a click serves to configure the field.
 racine.addEventListener('change', async (ev) => {
   if (!ev.target.matches('[data-essai-doc]')) return; const x = ev.target.files[0], [bloc, c] = sel.champ.split('.'); if (!x) return; if (x.size > 8e6) { dire(T`Ce document dépasse 8 Mo.`, true); return; }
   const v = await lireFichier(x).catch(() => null); if (!v) { dire(T`Ce document est illisible.`, true); return; } ((essai.saisies ||= {})[bloc] ||= {})[c] = v; apercu(); reglages();

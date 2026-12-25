@@ -1,4 +1,4 @@
-/* Applications créées avec le studio. Tout est préfixé « a » pour vivre aussi dans l'aperçu. */
+/* Applications created with the studio. Everything is prefixed with "a" so that it can also live in the preview. */
 .a { --texte: #14161c; --second: #565d6d; --trait: #d9dde6; --fond: #fff; --saisie: #fff; --accent: var(--cf); --plein: var(--cf); --plein-t: #fff; --erreur: #a3182d; --r: 6px; --police: "Avenir Next", "Segoe UI", "Noto Sans", sans-serif; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); height: 100%; color: var(--texte); background: var(--fond); font: 400 1rem/1.5 var(--police); text-align: left; }
 .a * { box-sizing: border-box; }
 .a :is(h1, h2, p, ul, ol, dl, dd, form) { margin: 0; padding: 0; }
@@ -74,14 +74,14 @@
 .a input[type=file] { padding: .45rem .5rem; }
 .a [data-dicter], .a [data-lire] { justify-self: start; }
 .a [data-dicter][aria-pressed="true"] { text-decoration-style: double; }
-/* Règles : éléments masqués et fenêtres */
+/* Rules: hidden elements and dialogs */
 .a { position: relative; }
 .a [hidden] { display: none !important; }
 .a :is(input, select, textarea):disabled { opacity: .65; cursor: not-allowed; }
 .a-voile { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1.25rem; background: rgb(12 15 24 / .5); }
 .a-fenetre { width: 100%; max-width: 26rem; max-height: 100%; overflow: auto; padding: 1.5rem; border-radius: calc(var(--r) + 4px); background: var(--fond); color: var(--texte); box-shadow: 0 1.2rem 3rem rgb(12 15 24 / .35); }
 .a-fenetre p { margin-bottom: 1.25rem; font-size: 1.0625rem; white-space: pre-line; overflow-wrap: anywhere; }
-/* Compte de la personne connectée */
+/* Account of the signed-in person */
 .a-compte { position: relative; flex: none; max-width: 48%; font-size: .875rem; }
 .a > header:has(.a-compte) .a-nom { margin-right: auto; }
 .a-compte summary { min-height: 2.25rem; display: flex; align-items: center; gap: .45rem; padding: 0 .3rem; cursor: pointer; font-weight: 500; list-style: none; }
@@ -91,7 +91,7 @@
 .a .a-compte button { min-height: 2.6rem; padding: 0 .75rem; border: 0; border-radius: 5px; background: none; text-align: left; }
 .a .a-compte button:hover { background: #eef0f4; }
 .a .a-compte button:focus-visible { outline-color: #14161c; outline-offset: -3px; }
-/* Page de l'application publiée */
+/* Page of the published application */
 body.publiee { display: grid; grid-template-rows: minmax(0, 1fr); margin: 0; height: 100dvh; background: #eceef3; }
 body.publiee:has(> .bandeau-test) { grid-template-rows: auto minmax(0, 1fr); }
 .bandeau-test { margin: 0; padding: .45rem 1rem; background: #ffcb3d; color: #1c2447; font: 500 .875rem/1.4 "Avenir Next", "Segoe UI", sans-serif; text-align: center; }
@@ -99,7 +99,7 @@ body.publiee > div { height: 100%; box-sizing: border-box; width: 100%; min-heig
 body.publiee > div.etroit { max-width: 34rem; margin: 0 auto; }
 body.publiee > div > p { padding: 3rem 1.5rem; font: 1rem/1.5 "Avenir Next", "Segoe UI", sans-serif; }
 
-/* Échéance d'une décision */
+/* Due date of a decision */
 .a-limite { margin: .15rem 0 0; font-size: .9em; opacity: .85; }
 .a-limite.passee { font-weight: 600; opacity: 1; }
 .a-limite.passee::before { content: ''; display: inline-block; width: .55em; height: .55em; margin-right: .45em; border-radius: 50%; background: #d2453b; }

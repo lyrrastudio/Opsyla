@@ -1,4 +1,4 @@
-// Demandes faites à l'IA : elles avancent dans le serveur, et ce coin d'écran les suit sur toutes les pages du studio.
+// Requests made to the AI: they progress on the server, and this corner of the screen follows them on every studio page.
 import { esc } from './rendu.js';
 import { T, api, dire } from './commun.js';
 import { ic } from './icones.js';
@@ -13,7 +13,7 @@ export const creations = () => liste.filter((t) => actif(t) && t.genre === 'cree
 const duree = (t) => { const s = t.recu ? t.secondes + Math.round((Date.now() - t.recu) / 1000) : t.secondes; return s < 60 ? T`${s} s` : T`${Math.floor(s / 60)} min ${s % 60} s`; };
 function carte(t) {
   const nom = esc(t.nom), ouverte = hote.ouverte?.() === t.app;
-  // Une modification prête est une proposition : rien ne change tant que la personne ne l'a pas acceptée.
+  // A finished change is a suggestion: nothing changes until the person accepts it.
   if (t.etat === 'pret') return `<li class="travail pret" data-t="${t.id}"><span class="pastille">${ic('etincelle')}</span><div><strong>${T`L’IA a une proposition pour « ${nom} »`}</strong><p>${esc(t.resume)}</p><div class="suites-t"><button type="button" class="b fort" data-w="voir">${T`Voir les changements`}</button><button type="button" class="b nu" data-w="refuser">${T`Refuser`}</button></div></div></li>`;
   if (actif(t)) return `<li class="travail actif" data-t="${t.id}"><span class="rond" aria-hidden="true"></span><div><strong>${t.genre === 'creer' ? T`L’IA crée votre application` : T`L’IA modifie « ${nom} »`}</strong><p>${esc(t.demande)}</p><small>${duree(t)}</small></div></li>`;
   const fermer = `<button type="button" class="ferme" data-w="fermer" title="${T`Fermer`}" aria-label="${T`Fermer`}">${ic('fermer')}</button>`;
@@ -23,7 +23,7 @@ function carte(t) {
 }
 let dessine = '';
 export function montrerTravaux() {
-  // Le temps qui passe ne redessine que lui-même : le clavier garde sa place et rien n'est relu à voix haute.
+  // Passing time only redraws itself: the keyboard keeps its place and nothing is read aloud again.
   const h = liste.map(carte).join(''), stable = h.replace(/<small>[^<]*<\/small><\/div><\/li>/g, ''); if (stable === dessine) { for (const t of liste.filter(actif)) { const s = zone.querySelector(`[data-t="${t.id}"] small`); if (s) s.textContent = duree(t); } return; }
   dessine = stable; const la = document.activeElement?.closest?.('[data-t]')?.dataset.t; zone.innerHTML = h ? `<ul>${h}</ul>` : ''; if (la) zone.querySelector(`[data-t="${la}"] :is(a, button)`)?.focus();
 }

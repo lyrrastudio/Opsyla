@@ -1,7 +1,7 @@
-/* Le caractère de chaque modèle visuel : typographie, navigation, composition. Le socle est dans riche.css, la couleur reste celle de l'application.
-   Les largeurs se mesurent sur le cadre de l'application : l'aperçu du studio et la page publiée réagissent donc pareil. */
+/* The character of each visual template: typography, navigation, composition. The base is in riche.css, and the color remains the application's.
+   Widths are measured on the application's frame, so the studio preview and the published page respond alike. */
 
-/* Polices libres (licence OFL, textes dans polices/). Le navigateur ne charge que celles du modèle affiché. */
+/* Free fonts (OFL license, texts in polices/). The browser only loads those of the template being shown. */
 @font-face { font-family: Geist; src: url(polices/Geist-Variable.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Instrument Sans"; src: url(polices/InstrumentSans-Regular.ttf); font-weight: 100 560; font-display: swap; } @font-face { font-family: "Instrument Sans"; src: url(polices/InstrumentSans-Bold.ttf); font-weight: 561 900; font-display: swap; }
 @font-face { font-family: Bricolage; src: url(polices/BricolageGrotesque-Regular.ttf); font-weight: 100 560; font-display: swap; } @font-face { font-family: Bricolage; src: url(polices/BricolageGrotesque-Bold.ttf); font-weight: 561 900; font-display: swap; }
@@ -12,7 +12,7 @@
 @font-face { font-family: "Young Serif"; src: url(polices/YoungSerif-Regular.ttf); font-display: swap; }
 @font-face { font-family: "Big Shoulders"; src: url(polices/BigShoulders-Bold.ttf); font-display: swap; }
 
-/* ========== barre en haut : nom, écrans, personne ========== */
+/* ========== top bar: name, screens, person ========== */
 @container (min-width: 45rem) {
   :is(.m-concierge, .m-flux, .m-galerie, .m-signal, .m-classique, .m-editorial, .m-registre, .m-guichet) { grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr) auto; grid-template-areas: "nom nav compte" "main main main"; }
   :is(.m-concierge, .m-flux, .m-galerie, .m-signal, .m-classique, .m-editorial, .m-registre, .m-guichet):not(.a-entree)::before { content: ""; grid-row: 1; grid-column: 1 / -1; background: var(--barre, var(--carte)); border-bottom: 1px solid var(--barre-trait, var(--trait)); }
@@ -25,7 +25,7 @@
   :is(.m-concierge, .m-flux, .m-galerie, .m-signal, .m-classique, .m-editorial, .m-registre, .m-guichet) > main { grid-area: main; }
 }
 
-/* ========== Cockpit : fond profond, une grande feuille claire posée dessus ========== */
+/* ========== Cockpit: deep background with one large light sheet laid on it ========== */
 .m-cockpit { --police: Geist, "Segoe UI", sans-serif; --fond: #fff; --rc: 12px; --r: 8px; --profond: oklch(from var(--cf) .235 min(c, .055) h); font-size: .9375rem; }
 .m-cockpit > header { background: var(--profond); color: #fff; border: 0; } .m-cockpit > header :focus-visible { outline-color: #fff; }
 .m-cockpit .a-role select { border-color: rgb(255 255 255 / .22); }
@@ -48,7 +48,7 @@
   .m-cockpit .a-chiffre strong { font-size: 2.125rem; }
 }
 
-/* ========== Concierge : paysage en ouverture, accès posés à cheval ========== */
+/* ========== Concierge: opening landscape, access cards straddling its edge ========== */
 .m-concierge { word-spacing: .06em; --police: "Instrument Sans", "Segoe UI", sans-serif; --titre: Bricolage, "Segoe UI", sans-serif; --rc: 20px; --r: 12px; --fond: oklch(from var(--cf) .972 min(c, .014) h); --nuit: oklch(from var(--cf) .27 min(c, .075) h); --barre: var(--nuit); --barre-t: #fff; --barre-trait: transparent; --ombre: 0 1px 2px oklch(from var(--cf) .3 .05 h / .08), 0 .8rem 2rem oklch(from var(--cf) .3 .05 h / .09); }
 .m-concierge > header { background: var(--nuit); color: #fff; border: 0; } .m-concierge > header :focus-visible { outline-color: #fff; } .m-concierge .a-role select { border-color: rgb(255 255 255 / .32); }
 .m-concierge .a-marque { background: #fff; color: var(--nuit); border-radius: 50%; }
@@ -67,7 +67,7 @@
   .m-concierge h1 { font-size: 2.5rem; } .m-concierge .grand h1 { max-width: 15ch; font-size: 4rem; line-height: .98; letter-spacing: -.045em; } .m-concierge .grand .a-texte { max-width: 44ch; margin-top: .9rem; font-size: 1.1875rem; }
 }
 
-/* ========== Flux : un tableau d'équipe, colonnes teintées par le sens du statut ========== */
+/* ========== Flux: a team board, columns tinted by the meaning of the status ========== */
 .m-flux { word-spacing: .06em; --police: Outfit, "Segoe UI", sans-serif; --fond: oklch(from var(--cf) .955 min(c, .022) h); --r: 10px; --rc: 16px; font-size: 1rem; }
 .m-flux h1 { font-size: 1.75rem; font-weight: 600; letter-spacing: -.02em; } .m-flux h2 { font-size: 1.1875rem; font-weight: 600; }
 .m-flux .a-image { display: none; }
@@ -85,7 +85,7 @@
   .a.m-flux .a-colonnes { grid-auto-columns: minmax(12.75rem, 1fr); } .m-flux .a-grille > .t-graphique.l5:has(+ .t-liste .a-colonnes) { grid-column: span 4; } .m-flux .a-grille > .t-graphique + .t-liste.l7:has(.a-colonnes) { grid-column: span 8; }
 }
 
-/* ========== Cabinet : rail d'icônes, liste et fiche côte à côte, titres à empattements ========== */
+/* ========== Cabinet: icon rail, list and record side by side, serif headings ========== */
 .m-cabinet { word-spacing: .06em; --police: "Instrument Sans", "Segoe UI", sans-serif; --titre: "Crimson Pro", Georgia, serif; --fond: #fff; --rc: 0; --r: 6px; --trait: oklch(from var(--cf) .895 min(c, .012) h); }
 .m-cabinet :is(h1, h2) { font-family: var(--titre); letter-spacing: -.02em; } .m-cabinet h1 { font-size: 2.25rem; font-weight: 500; line-height: 1; } .m-cabinet h2 { font-size: 1.5rem; font-weight: 500; }
 .m-cabinet .a-marque { border-radius: 50%; } .m-cabinet .a-image { display: none; }
@@ -109,7 +109,7 @@
 }
 @container (max-width: 44.99rem) { .m-cabinet .a-duo > .a-gauche { display: none; } }
 
-/* ========== Galerie : une vitrine, grande image à droite, cartes illustrées ========== */
+/* ========== Galerie: a showcase, large picture on the right, illustrated cards ========== */
 .m-galerie { --police: "National Park", "Avenir Next", "Segoe UI", sans-serif; --fond: #fff; --r: 14px; --rc: 28px; --barre-trait: transparent; --trait: oklch(from var(--cf) .91 min(c, .02) h); font-size: 1rem; }
 .m-galerie .a-bouton { border-radius: 2rem; padding-inline: 1.6rem; } .m-galerie .a-marque { border-radius: 50%; } .m-galerie .a-role select { border-radius: 2rem; }
 .m-galerie h1 { font-size: 2.25rem; font-weight: 700; letter-spacing: -.035em; line-height: 1; } .m-galerie h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.025em; }
@@ -125,7 +125,7 @@
   .m-galerie .a-tete.grand { grid-template: 1fr auto auto 1fr / minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.6rem 3rem; min-height: 23rem; margin-bottom: 2.6rem; } .m-galerie .grand .a-dire { grid-area: 2 / 1; } .m-galerie .grand .a-actions { grid-area: 3 / 1; } .m-galerie .a-tete.grand .a-image { grid-area: 1 / 2 / -1 / 3; height: 100%; } .m-galerie .grand h1 { font-size: 4.25rem; line-height: .95; letter-spacing: -.05em; } .m-galerie .grand .a-texte { margin-top: 1.1rem; font-size: 1.1875rem; }
 }
 
-/* ========== Signal : sombre, sans cadre, tout tenu par des filets ========== */
+/* ========== Signal: dark, frameless, held together by hairlines ========== */
 .m-signal, .m-nuit { --texte: #f2f4f8; --second: oklch(from var(--c) .77 min(c, .025) h); --profond: var(--fond); --accent: var(--cl); --plein: var(--cl); --plein-t: #10141f; --erreur: #ffa3b1; --ok: #7fe0b0; --ok-f: rgb(60 200 140 / .14); --non: #ff9aa5; --non-f: rgb(255 90 110 / .15); --att: #ffca70; --att-f: rgb(255 180 50 / .14); --neuf: #9ccbff; --neuf-f: rgb(80 160 255 / .16); --rail: var(--doux); color-scheme: dark; }
 :is(.m-signal, .m-nuit) .a-role option, :is(.m-signal, .m-nuit) .a-champ option { color: #fff; background: #1b2030; } :is(.m-signal, .m-nuit) .a-avatar { background: oklch(.36 .06 calc(var(--h) * 1deg)); color: oklch(.92 .05 calc(var(--h) * 1deg)); } :is(.m-signal, .m-nuit) .a-champ :is(input, select, textarea) { border-color: oklch(from var(--c) .58 min(c, .03) h); } :is(.m-signal, .m-nuit) .a-marque { background: var(--cl); color: #10141f; } :is(.m-signal, .m-nuit) .a-fenetre { background: oklch(from var(--c) .25 min(c, .035) h); }
 .m-signal { --ch: 2.75rem; --police: Geist, "Segoe UI", sans-serif; --chiffres: "Big Shoulders", "Arial Narrow", sans-serif; --fond: oklch(from var(--c) .175 min(c, .028) h); --carte: var(--fond); --trait: oklch(from var(--c) .33 min(c, .03) h); --doux: oklch(from var(--c) .25 min(c, .035) h); --saisie: oklch(from var(--c) .215 min(c, .03) h); --r: 3px; --rc: 0; --ecart: 0; }
@@ -143,7 +143,7 @@
   .m-signal .a-tete { margin-top: -1.9rem; padding-block: 1.8rem; align-items: center; } .m-signal .a-tete.grand { padding-block: 2.6rem; } .m-signal h1 { font-size: 3rem; } .m-signal .grand h1 { font-size: 4.5rem; } .m-signal .a-chiffre strong { font-size: 5.25rem; } .m-signal .a-tendance { height: 3.4rem; }
 }
 
-/* ========== Classique : le site d'une entreprise, bandeau d'architecture coupé en biais ========== */
+/* ========== Classique: a company website, architectural banner cut at an angle ========== */
 .m-classique { --police: "Work Sans", "Segoe UI", sans-serif; --fond: #fff; --r: 4px; --rc: 6px; --trait: oklch(from var(--cf) .9 min(c, .012) h); --nuit: oklch(from var(--cf) .29 min(c, .08) h); }
 .m-classique h1 { font-size: 1.875rem; font-weight: 600; line-height: 1.08; letter-spacing: -.035em; } .m-classique h2 { font-size: 1.1875rem; font-weight: 600; letter-spacing: -.02em; } .m-classique .a-marque { border-radius: 4px; }
 .m-classique > main { padding-top: 0; } .m-classique > main > :not(.a-tete):first-child { margin-top: 1.5rem; }
@@ -158,7 +158,7 @@
   .m-classique .a-tete.grand .a-image { inset: 0 0 0 50%; opacity: 1; clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%); }
 }
 
-/* ========== Pilotage : un panneau de couleur fixe, les tuiles défilent à côté ========== */
+/* ========== Pilotage: a fixed panel of color, with tiles scrolling beside it ========== */
 .m-pilotage { word-spacing: .06em; --police: Outfit, "Segoe UI", sans-serif; --fond: oklch(from var(--cf) .965 min(c, .01) h); --rc: 24px; --r: 12px; --nuit: var(--cf); font-size: 1rem; }
 .m-pilotage h1 { font-size: 2rem; font-weight: 600; line-height: 1.02; letter-spacing: -.02em; } .m-pilotage h2 { font-size: 1.1875rem; font-weight: 600; } .m-pilotage .a-bouton { border-radius: 2rem; } .m-pilotage .a-marque { border-radius: 12px; }
 .m-pilotage .a-tete { isolation: isolate; overflow: hidden; padding: 1.4rem; border-radius: var(--rc); background: var(--cf); color: #fff; } .m-pilotage .a-tete .a-texte { color: #fff; } .m-pilotage .a-tete .a-image { position: absolute; inset: 0; z-index: -1; background: none; color: #fff; opacity: .5; } .m-pilotage .a-tete .a-bouton { background: #fff; border-color: #fff; color: var(--cf) !important; } .m-pilotage .a-tete :focus-visible { outline-color: #fff; }
@@ -174,7 +174,7 @@
   .m-pilotage .a-tete.grand { position: sticky; top: 0; flex-flow: column; align-items: flex-start; height: calc(100cqh - 1.7rem); min-height: 26rem; max-height: 40rem; margin: 0; padding: 2rem 1.8rem; } .m-pilotage .grand .a-dire { flex: 1; } .m-pilotage .grand h1 { font-size: 3rem; } .m-pilotage .grand .a-texte { margin-top: 1rem; font-size: 1.125rem; } .m-pilotage .grand .a-actions { width: 100%; } .m-pilotage .grand .a-actions > *, .m-pilotage .grand .a-actions .a-bouton { width: 100%; }
 }
 
-/* ========== Éditorial : très grands titres, image panoramique, listes en titres ========== */
+/* ========== Éditorial: very large headings, panoramic picture, lists set as headlines ========== */
 .m-editorial { word-spacing: .06em; --police: "Instrument Sans", "Segoe UI", sans-serif; --titre: "Young Serif", Georgia, serif; --fond: #fff; --r: 0; --rc: 0; --barre-trait: transparent; --trait: oklch(from var(--cf) .88 min(c, .012) h); }
 .m-editorial :is(h1, h2, .rangs strong, .a-acces strong, .a-tache > .a-titre) { font-family: var(--titre); font-weight: 400; } .m-editorial h1 { font-size: 2.5rem; line-height: 1; letter-spacing: -.03em; } .m-editorial h2 { font-size: 1.625rem; letter-spacing: -.02em; } .m-editorial .a-marque { border-radius: 0; background: var(--texte); color: #fff; }
 .m-editorial .a-tete.grand { display: grid; } .m-editorial .a-tete .a-image { order: 3; height: 11rem; margin-inline: calc(-1 * var(--marge)); } .m-editorial .a-tete .a-texte { font-size: 1.1875rem; }
@@ -189,7 +189,7 @@
   .m-editorial .a-grille { row-gap: 3rem; --ecart: 2rem; }
 }
 
-/* ========== Nuit : profond, panneaux translucides, menu flottant ========== */
+/* ========== Nuit: deep, translucent panels, floating menu ========== */
 .m-nuit { --police: Geist, "Segoe UI", sans-serif; --fond: oklch(from var(--c) .17 min(c, .04) h); --carte: oklch(from var(--c) .225 min(c, .045) h); --trait: oklch(from var(--c) .33 min(c, .045) h); --doux: oklch(from var(--c) .285 min(c, .055) h); --saisie: oklch(from var(--c) .19 min(c, .04) h); --rc: 20px; --r: 11px; }
 .m-nuit:not(.a-entree) { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); background: radial-gradient(60rem 34rem at 85% -8rem, oklch(from var(--c) .42 min(c, .13) h / .8), transparent 70%), radial-gradient(44rem 30rem at -6rem 8%, oklch(from var(--c) .36 min(c, .11) calc(h + 45) / .55), transparent 70%), var(--fond); }
 .m-nuit > header { background: none; border: 0; } .m-nuit h1 { font-size: 2.25rem; font-weight: 550; line-height: 1.02; letter-spacing: -.045em; } .m-nuit h2 { font-weight: 550; } .m-nuit .a-role select, .m-nuit .a-bouton { border-radius: 2rem; } .m-nuit .a-marque { border-radius: 50%; }
@@ -200,7 +200,7 @@
   .m-nuit > main { --marge: max(2rem, (100cqw - 72rem) / 2); } .m-nuit > header { padding: 1.1rem 2rem; } .m-nuit .a-tete.grand { min-height: 13rem; align-items: center; } .m-nuit h1 { font-size: 2.75rem; } .m-nuit .grand h1 { max-width: 16ch; font-size: 4rem; } .m-nuit .grand .a-texte { margin-top: .9rem; font-size: 1.125rem; } .m-nuit .a-chiffre strong { font-size: 2.75rem; }
 }
 
-/* ========== Guichet : très grandes touches de couleur ========== */
+/* ========== Guichet: very large colored keys ========== */
 .m-guichet { --ch: 1.875rem; --police: "National Park", "Avenir Next", "Segoe UI", sans-serif; --fond: #fff; --r: 16px; --rc: 26px; --barre: var(--cf); --barre-t: #fff; --barre-trait: transparent; font-size: 1.125rem; }
 .m-guichet > header { background: var(--cf); color: #fff; border: 0; } .m-guichet > header :focus-visible { outline-color: #fff; } .m-guichet .a-marque { width: 2.6rem; height: 2.6rem; background: #fff; color: var(--cf); } .m-guichet .a-role select { min-height: 2.9rem; border: 2px solid rgb(255 255 255 / .5); border-radius: 14px; font-size: 1rem; }
 .m-guichet h1 { font-size: 2.25rem; font-weight: 700; line-height: 1; letter-spacing: -.03em; } .m-guichet h2 { font-size: 1.5rem; font-weight: 700; }
@@ -215,7 +215,7 @@
   .m-guichet .a-tete.grand { flex-flow: column; align-items: flex-start; justify-content: center; gap: 1.6rem; min-height: 19rem; padding: 2.4rem 44% 2.4rem 2.6rem; } .m-guichet .grand .a-dire { flex: none; } .m-guichet .grand h1 { font-size: 3.75rem; } .m-guichet .a-tete.grand .a-image { display: block; position: absolute; inset: 0 0 0 60%; z-index: -1; } .m-guichet .l12 .rangs { display: grid; grid-template-columns: minmax(9rem, 1.6fr) minmax(0, 1.4fr) auto auto minmax(auto, 14rem); }
 }
 
-/* ========== Registre : compact, quadrillé, onglets ========== */
+/* ========== Registre: compact, ruled, tabbed ========== */
 .m-registre { --ch: 1.25rem; --police: "Work Sans", "Segoe UI", sans-serif; --fond: oklch(from var(--cf) .968 min(c, .006) h); --r: 4px; --rc: 6px; --ecart: .75rem; --colle: .5rem; --marge: 1rem; --barre: oklch(from var(--cf) .25 min(c, .045) h); --barre-t: #fff; --barre-trait: transparent; --trait: oklch(from var(--cf) .87 min(c, .012) h); font-size: .875rem; line-height: 1.4; }
 .m-registre > header { padding-block: .45rem; background: var(--barre); color: #fff; border: 0; } .m-registre > header :focus-visible { outline-color: #fff; } .m-registre .a-role select { min-height: 1.9rem; border-color: rgb(255 255 255 / .28); } .m-registre .a-marque { width: 1.65rem; height: 1.65rem; border-radius: 4px; background: #fff; color: var(--barre); font-size: .6875rem; }
 .m-registre h1 { font-size: 1.1875rem; font-weight: 600; letter-spacing: -.02em; } .m-registre h2 { font-size: .9375rem; font-weight: 600; letter-spacing: 0; } .m-registre .a-tete { align-items: center; margin-bottom: .85rem; } .m-registre .a-image { display: none; } .m-registre .t-titre + .t-texte { margin-top: .1rem; }
@@ -230,7 +230,7 @@
   .m-registre .l12 form:not(.a-dispose) { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 68rem; } .m-registre .t-formulaire.l12 { max-width: 70rem; }
 }
 
-/* ========== page de connexion : l'image du modèle, son titre, ses champs ========== */
+/* ========== sign-in page: the template's picture, its heading, its fields ========== */
 .a.a-entree { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "haut" "main"; overflow-y: auto; background: var(--carte); }
 .a.a-entree > header { --nuit: oklch(from var(--cf) .25 min(c, .07) h); grid-area: haut; display: grid; align-content: end; justify-items: start; gap: .6rem; position: relative; isolation: isolate; overflow: hidden; min-height: 14rem; padding: 1.5rem; border: 0; background: var(--nuit); color: #fff; }
 .a.a-entree > header .a-image { display: block; position: absolute; inset: 0; z-index: -1; } .a-entree > header .a-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent, oklch(from var(--nuit) l c h / .94) 82%); } .a-entree > header .a-image:has(:is(.s-ruban, .s-relief)) { background: none; color: var(--cl); }

@@ -1,6 +1,6 @@
 # Fonctionnement et code
 
-[Retour à la présentation](../README.md)
+[Retour à la présentation](../README.md) | [English](en/architecture.md)
 
 ## Du dessin à n8n
 
@@ -68,7 +68,7 @@ Pour signaler une faille, ouvrez un ticket qui demande un contact, sans donner l
 
 ## Fichiers
 
-Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en modules JavaScript natifs, sans étape de construction.
+Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en modules JavaScript natifs, sans étape de construction. Les noms de fichiers et les identifiants du code sont en français ; les commentaires sont en anglais.
 
 | Emplacement | Contenu |
 | --- | --- |
@@ -85,6 +85,7 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `serveur/importer/` | Lecture des exports, un fichier par système |
 | `public/studio.js`, `public/studio.css` | Éditeur |
 | `public/rendu.js`, `public/riche.js`, `public/app.js` | Dessin des applications, dans l'aperçu et une fois publiées |
+| `public/modeles.css`, `public/scenes.js`, `public/polices/` | Caractère de chaque modèle visuel, images dessinées, polices |
 | `public/calculs.js`, `public/vues.js` | Formules et lignes multiples, colonnes par statut et calendrier |
 | `public/rangees.js` | Lignes et colonnes : `rang` et `largeur` (en douzièmes) d'un bloc, `dispo` pour les champs d'un formulaire. Rien n'est écrit tant que rien n'est disposé |
 | `public/regles.js`, `public/regles-editeur.js` | Moteur des règles, partagé avec le serveur, et son éditeur |
@@ -101,8 +102,10 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 
 1. Créez une branche à partir de `main`.
 2. Gardez le projet sans dépendance.
-3. Écrivez les textes de l'interface en français dans le code, entre `` T`…` ``, et leur version anglaise dans `public/en.js`. Contrôlez avec `node serveur/traductions.js`.
-4. Essayez votre changement sur une application en mode test. `node serveur/essais.js` déroule un essai de bout en bout sur l'application « Signalement d'incidents » publiée ; il demande un compte n8n et ajoute des dossiers d'essai.
-5. Ouvrez une pull request qui dit ce qui change pour la personne qui utilise Opsyla.
+3. Écrivez les commentaires et les messages de commit en anglais.
+4. Écrivez les textes de l'interface en français dans le code, entre `` T`…` ``, et leur version anglaise dans `public/en.js`. Contrôlez avec `node serveur/traductions.js`.
+5. Mettez à jour les deux versions de la documentation : `docs/` en français, `docs/en/` en anglais.
+6. Essayez votre changement sur une application en mode test. `node serveur/essais.js` déroule un essai de bout en bout sur l'application « Signalement d'incidents » publiée ; il demande un compte n8n et ajoute des dossiers d'essai.
+7. Ouvrez une pull request qui dit ce qui change pour la personne qui utilise Opsyla.
 
 Ne joignez jamais de clé, de mot de passe, d'export de client ni le contenu de `donnees/`.

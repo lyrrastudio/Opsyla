@@ -1,4 +1,4 @@
-// Catalogue : choisir un secteur ou un domaine, regarder une application prête à l'emploi, puis en faire la sienne.
+// Catalog: pick an industry or a business area, look at a ready-made application, then make it your own.
 import { esc, dessiner, MODELES } from './rendu.js';
 import { donneesExemple } from './exemple.js';
 import { LANGUES } from './langue.js';
@@ -11,7 +11,7 @@ import { SECTEURS, DOMAINES, APPLICATIONS, construire, lire, avecAgent, mailDe }
 
 const L = (s) => lire(s, LANGUE), GROUPES = [[T`Secteurs`, SECTEURS], [T`Domaines d’application`, DOMAINES]], TOUS = [...SECTEURS, ...DOMAINES];
 const SOCIETES = ['Atelier Nord', 'Maison Lune', 'Groupe Sorel', 'Verger & Fils'], GENS = ['Alix Moreau', 'Lou Bernard', 'Sacha Petit', 'Maxime Garnier'], PETITS = { score: [82, 64, 91, 38, 73, 55, 47], jours: [5, 2, 10, 3, 1, 4, 8], retard: [25, 40, 15, 60, 35, 20, 45], duree: [60, 45, 90, 120, 60, 30, 75], heures: [6, 14, 3, 8, 5, 12, 4], effectif: [40, 12, 180, 25, 60, 8, 95], remise: [0, 5, 12, 0, 8, 0, 15], mots: [900, 1400, 700, 1100, 1600, 800, 1200] };
-// Des lignes inventées, plus parlantes que l'exemple commun à toutes les applications.
+// Invented lines, more telling than the sample shared by all applications.
 function donnees(m, app) {
   const d = donneesExemple(app), t = app.tables[0], ex = m.exemples.map((x) => lire(x, app.langue));
   d.tables[t.id].forEach((l, i) => t.champs.forEach((c, k) => {
@@ -19,14 +19,14 @@ function donnees(m, app) {
     if (PETITS[c.id]) l[c.id] = PETITS[c.id][i]; else if (c.type === 'nombre') l[c.id] *= m.echelle || 1;
   }));
   for (const f of app.tables.slice(1)) { for (const l of d.tables[f.id]) if (l.prix) l.prix *= m.echelle || 1; if (f.champs.some((c) => c.id === 'surface')) d.tables[f.id].forEach((l, i) => { l.surface = 45 + i * 18; }); t.champs.filter((c) => c.source === f.id).forEach((c) => d.tables[t.id].forEach((l, i) => { l[c.id] = `${f.nom} ${1 + (i % 3)}`; })); }
-  // Une décision en attente par profil, pour montrer l'écran « À traiter ».
+  // One pending decision per profile, to show the "To do" screen.
   const n = app.processus[0].noeuds, vues = d.tables[t.id].slice(-3);
   d.taches = app.roles.flatMap((role, k) => n.filter((x) => x.type === 'tache' && x.role === role).slice(0, 2).map((x, i) => { const l = vues[(i + k) % 3]; return { id: 100 + k * 10 + i, source: t.id, dossier_id: l.id, role, titre: x.titre.replace(/\{\{(\w+)\}\}/g, (_, c) => l[c] ?? ''), statut: 'a_traiter', createdAt: l.createdAt }; }));
   return d;
 }
 const vue = (m, app, ecran, modele) => { const e = app.ecrans.find((x) => x.id === ecran); return `<div class="vue ${app.format === 'mobile' ? 'mobile' : 'web'}" inert aria-hidden="true"><div class="mini"><div>${dessiner({ ...app, ...(modele ? { modele } : {}) }, { role: e.roles[0] || app.roles[0], ecran, donnees: donnees(m, app) })}</div></div></div>`; };
 
-// Le texte cherché : nom, description, rayons et champs, dans la langue du studio.
+// The text being searched: name, description, sections and fields, in the studio's language.
 let cherche = '', dernier; const index = new Map();
 const texteDe = (a) => { if (!index.has(a.id)) { const app = construire(a, { langue: LANGUE }); index.set(a.id, sansAccent([app.nom, app.description, ...a.dans.map((d) => L(TOUS.find(([id]) => id === d)[1])), ...app.tables.flatMap((t) => [t.nom, ...t.champs.map((c) => c.nom)]), ...app.roles].join(' '))); } return index.get(a.id); };
 export function pageCatalogue(suite, x, { schemaLu, galerie }) {
@@ -42,7 +42,7 @@ export function pageCatalogue(suite, x, { schemaLu, galerie }) {
     <div class="rayonnage"><label class="choix-rayon"><select aria-label="${T`Secteurs et domaines`}"><option value="">${T`Toutes les applications`}</option>${GROUPES.map(([t, l]) => `<optgroup label="${t}">${l.map(([id, nom]) => `<option value="${id}"${id === suite ? ' selected' : ''}>${esc(L(nom))}</option>`).join('')}</optgroup>`).join('')}</select></label><nav aria-label="${T`Secteurs et domaines`}"><a class="tout" href="#/catalogue"${choisi ? '' : ' aria-current="page"'}>${T`Toutes les applications`} <span>${APPLICATIONS.length}</span></a>${GROUPES.map(([t, l]) => `<div><h2>${t}</h2><ul>${l.map(lien).join('')}</ul></div>`).join('')}</nav>
       <section aria-label="${T`Applications`}"><div class="tete-rayon"><h2 tabindex="-1"></h2><label class="cherche-app">${ic('loupe')}<input type="search" aria-label="${T`Rechercher dans le catalogue`}" placeholder="${T`Rechercher dans le catalogue`}" value="${esc(cherche)}"></label></div><p class="aucune" role="status"></p><ul class="tuiles"></ul>
         <p class="autre">${choisi ? T`Il vous faut autre chose pour « ${esc(L(choisi[1]))} » ?` : T`Il vous faut autre chose ?`} <button type="button" class="b" data-decrire>${T`Décrire mon application à l’IA`}</button></p></section></div></main>`;
-  // Une recherche porte sur tout le catalogue, quel que soit le rayon ouvert.
+  // A search covers the whole catalog, whichever section is open.
   const garnir = () => {
     const mots = sansAccent(cherche).split(/\s+/).filter(Boolean), l = mots.length ? APPLICATIONS.filter((a) => mots.every((k) => texteDe(a).includes(k))) : liste;
     $('.rayonnage section h2').textContent = mots.length ? T`Résultats pour « ${cherche} »` : choisi ? L(choisi[1]) : T`Toutes les applications`;
@@ -52,7 +52,7 @@ export function pageCatalogue(suite, x, { schemaLu, galerie }) {
   $('[data-decrire]').onclick = () => { if (cherche) sessionStorage.setItem('demande', cherche); else if (choisi) sessionStorage.setItem('demande', T`Une application pour ${L(choisi[1])} : `); location.hash = ''; };
   $('.choix-rayon select').onchange = (ev) => { location.hash = `/catalogue${ev.target.value ? `/${ev.target.value}` : ''}`; };
   if (choisi) $('.rayonnage section h2').focus({ preventScroll: true });
-  // En changeant de rayon, la page garde sa place, sans jamais cacher le début de la liste ; le panneau garde son défilement.
+  // When changing sections, the page keeps its position without ever hiding the start of the list; the panel keeps its own scroll.
   window.scrollTo(0, Math.min(haut, $('.rayonnage').getBoundingClientRect().top + scrollY - 80));
   const nav = $('.rayonnage > nav'), ici = $('[aria-current]', nav); nav.scrollTop = defile;
   const h = ici.getBoundingClientRect(), n = nav.getBoundingClientRect(); if (h.top < n.top || h.bottom > n.bottom) nav.scrollTop += h.top - n.top - n.height / 2;
@@ -81,7 +81,7 @@ function fiche(m, { schemaLu, galerie }) {
   page.addEventListener('change', (ev) => {
     const k = ev.target.dataset.c; if (!['langue', 'agent', 'expediteur'].includes(k)) return;
     c[k] = k === 'agent' ? ev.target.checked : ev.target.value; if (k === 'langue' && !touche) nom = lire(m.nom, c.langue);
-    // L'adresse ne redessine qu'une fois le clic en cours terminé : sinon le bouton visé disparaît sous la souris.
+    // The address only triggers a redraw once the current click is over: otherwise the targeted button vanishes under the mouse.
     if (k === 'expediteur') setTimeout(() => { if (page.isConnected && !page.dataset.envoi) montrer(); }, 250); else montrer();
   });
   page.addEventListener('click', (ev) => { if (ev.target.closest('[data-c="modele"]')) galerie(app(), modele || m.modele, (v) => { modele = v; montrer(); }); });

@@ -1,5 +1,5 @@
-// L'agent IA d'un processus : préparer la demande, puis lire et contrôler la réponse.
-// Les deux fonctions tournent à l'identique dans les nœuds Code de n8n et dans l'essai du studio. Elles n'utilisent que corpsIA, entetesIA et lireIA.
+// The AI agent of a process: prepare the request, then read and check the answer.
+// Both functions run identically in n8n's Code nodes and in the studio's trial. They only use corpsIA, entetesIA and lireIA.
 const { T } = require('./langue');
 const { corpsIA, entetesIA, lireIA } = require('./fournisseurs');
 const { EN } = require('../public/en.js');
@@ -19,7 +19,7 @@ explication : une à trois phrases en ${C.langue === 'en' ? 'anglais' : 'frança
   const props = { explication: { type: 'string' }, ...Object.fromEntries(C.remplir.map((c) => [c.id, { ...type(c), description: c.nom }])) };
   const schema = { type: 'object', properties: props, required: Object.keys(props), additionalProperties: false };
   const texte = parties.join('\n\n');
-  // Estimation prudente : la réponse la plus longue possible, et 3 000 tokens par tranche de 60 Ko de document.
+  // Cautious estimate: the longest possible answer, and 3,000 tokens per 60 KB of document.
   const entree = Math.ceil((texte.length + systeme.length) / 3) + 300 + docs.reduce((s, d) => s + 3000 * Math.ceil(d.contenu.length / 80000), 0);
   const maximum = ((entree * C.prix.entree + C.max * C.prix.sortie) / 1e6) * C.taux;
   const eu = (x) => x.toFixed(2).replace('.', C.langue === 'en' ? '.' : ',');
@@ -41,7 +41,7 @@ function conclureAgent(C, dossier, r) {
   return { ok: !r.erreur, champs, lus, explication: r.erreur || String(v.explication || T`Aucune explication donnée.`).slice(0, 1500), entree: r.entree || 0, sortie: r.sortie || 0, cout: (((r.entree || 0) * C.prix.entree + (r.sortie || 0) * C.prix.sortie) / 1e6) * C.taux };
 }
 
-// Réglages figés dans le workflow au moment de la publication.
+// Settings frozen into the workflow at publication time.
 function configurer(app, t, n, ia) {
   const court = (cs) => cs.map(({ id, nom, type }) => ({ id, nom, type }));
   return {
@@ -50,7 +50,7 @@ function configurer(app, t, n, ia) {
     tables: n.tables.map((id) => app.tables.find((x) => x.id === id)).map((x) => ({ id: x.id, nom: x.nom, champs: court(x.champs) })),
   };
 }
-// Les phrases écrites dans le suivi, dans la langue de l'application.
+// The sentences written to the history, in the application's language.
 const parole = (C, ...fns) => {
   const cles = [...fns.join('').matchAll(/T`((?:[^`\\]|\\.)*?)`/g)].map((m) => { let i = 0; return m[1].replace(/\$\{(?:[^{}]|\{[^}]*\})*\}/g, () => `{${i++}}`); });
   return `const MOTS = ${JSON.stringify(C.langue === 'en' ? Object.fromEntries(cles.map((k) => [k, EN[k] || k])) : {})};

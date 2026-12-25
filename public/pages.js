@@ -1,4 +1,4 @@
-// Pages du studio hors éditeur : réglages de l'IA, gain d'une application, outils (textes plus courts, clips audio).
+// Studio pages outside the editor: AI settings, an application's savings, tools (shorter texts, audio clips).
 import { esc } from './rendu.js';
 import { LOGO } from './marque.js';
 import { ic } from './icones.js';
@@ -6,7 +6,7 @@ import { initiales } from './riche.js';
 import { LANGUES } from './langue.js';
 import { T, LANGUE, $, api, dire, racine, session, nombre, euros, tokens, prix, NOMS_IA } from './commun.js';
 
-// Le compte : qui est connecté, à quel n8n, dans quelle langue.
+// The account: who is signed in, to which n8n, in which language.
 function menuCompte() {
   const c = session.compte || {}, nom = c.prenom || c.email || '', rond = `<span class="pastille" aria-hidden="true">${esc(initiales(nom))}</span>`;
   return `<details class="moi"><summary aria-label="${T`Compte de ${esc(nom)}`}">${rond}<span class="mon-nom">${esc(nom)}</span>${ic('chevron')}</summary><div class="carte-moi">
@@ -19,7 +19,7 @@ function menuCompte() {
 }
 document.addEventListener('change', (ev) => { if (ev.target.name === 'apparence') { document.documentElement.dataset.theme = ev.target.value; localStorage.setItem('apparence', ev.target.value); } });
 addEventListener('scroll', () => document.documentElement.classList.toggle('descendu', scrollY > 8), { passive: true });
-// Le menu se ferme au clic ailleurs, avec Échap et quand on le quitte au clavier.
+// The menu closes on a click elsewhere, with Escape and when the keyboard leaves it.
 document.addEventListener('pointerdown', (ev) => { const m = $('.moi[open]'); if (m && !m.contains(ev.target)) m.open = false; });
 document.addEventListener('keydown', (ev) => { const m = ev.key === 'Escape' && $('.moi[open]'); if (m) { m.open = false; $('summary', m).focus(); } });
 document.addEventListener('focusin', (ev) => { const m = $('.moi[open]'); if (m && !m.contains(ev.target)) m.open = false; });
@@ -28,7 +28,7 @@ export const entete = (ici) => `<header class="tete"><a class="enseigne" href="#
 const options = (l, v) => l.map(([k, n]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
 export async function occuper(bouton, texte, fn) { const avant = bouton.textContent; bouton.disabled = true; bouton.textContent = texte; try { return await fn(); } catch (e) { dire(e.message, true); } finally { bouton.disabled = false; bouton.textContent = avant; } }
 
-/* ---------- réglages de l'IA ---------- */
+/* ---------- AI settings ---------- */
 export async function pageIA() {
   let { reglages: r, acces, n8nUrl, n8n } = await api('ia/reglages');
   document.title = T`Réglages de l’IA`;
@@ -55,7 +55,7 @@ export async function pageIA() {
   };
   const garder = async () => { try { r = (await api('ia/reglages', { reglages: r }, 'PUT')).reglages; dessiner(); dire(T`Réglages enregistrés.`); } catch (e) { dire(e.message, true); } };
   if (!session.compte?.gestion) { const faire = dessiner; dessiner = () => { faire(); $('.chapo').insertAdjacentHTML('afterend', `<p class="souci">${T`Ces réglages valent pour tout le studio. Seul un propriétaire ou un administrateur de n8n peut les changer.`}</p>`); for (const x of racine.querySelectorAll('main :is(.qui, .fournisseur) :is(input, select, button)')) x.disabled = true; }; }
-  dessiner(); const zone = $('main'); // la page est redessinée dans la même racine : les écouteurs restent sur elle
+  dessiner(); const zone = $('main'); // the page is redrawn inside the same root: listeners stay on that root
   const changer = async (ev) => {
     const el = ev.target, d = el.dataset, f = el.closest('[data-f]')?.dataset.f, x = r.fournisseurs[f];
     if (d.choix) r[d.choix] = { fournisseur: el.value, modele: '' }; else if (d.modele) r[d.modele].modele = el.value;
@@ -76,12 +76,12 @@ export async function pageIA() {
   };
   return ecouter({ change: changer, click: cliquer });
 }
-// Les écouteurs d'une page disparaissent avec elle.
+// A page's listeners disappear with it.
 let fin;
 export function ecouter(o) { fin?.abort(); fin = new AbortController(); for (const [k, fn] of Object.entries(o)) racine.addEventListener(k, fn, { signal: fin.signal }); }
 export const quitter = () => fin?.abort();
 
-/* ---------- outils ---------- */
+/* ---------- tools ---------- */
 export async function pageOutils() {
   document.title = T`Outils`;
   const [{ reglages: r }, { voix }] = await Promise.all([api('ia/reglages'), api('voix')]), modeles = Object.entries(r.fournisseurs).flatMap(([f, x]) => x.modeles.map((m) => ({ ...m, f })));
@@ -110,9 +110,9 @@ export async function pageOutils() {
   };
 }
 
-/* ---------- gain ---------- */
+/* ---------- savings ---------- */
 const heures = (min) => (Math.abs(min) < 60 ? T`${nombre(min)} min` : T`${nombre(min / 60, min < 600 ? 1 : 0)} h`);
-// Le rapport d'une application, d'après ses hypothèses (app.gain) et les dossiers comptés dans n8n (m, nul si n8n ne répond pas).
+// An application's report, from its assumptions (app.gain) and the records counted in n8n (m, null if n8n does not respond).
 export function rapportGain(app, m) {
   const g = app.gain;
   const calculer = () => {

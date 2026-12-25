@@ -1,5 +1,5 @@
-// Compare et fusionne deux versions d'une application élément par élément (écran, champ, étape…), jamais ligne par ligne :
-// le résultat est toujours une application valide, et un conflit se lit en français.
+// Compares and merges two versions of an application element by element (screen, field, step…), never line by line:
+// the result is always a valid application, and a conflict reads as plain language.
 const { T } = require('./langue');
 const pareil = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const estObjet = (x) => x && typeof x === 'object' && !Array.isArray(x);
@@ -9,7 +9,7 @@ const LIBELLES = { nom: () => T`Nom`, description: () => T`Description`, couleur
 const libelle = (k) => (LIBELLES[k] ? LIBELLES[k]() : k);
 const nomDe = (x) => x?.nom || x?.titre || x?.texte || x?.consigne?.slice(0, 40) || x?.valeur || x?.message || x?.objet || (x?.quand && T`sans nom`) || x?.type || x?.id || '';
 
-// Les liens d'une même prise forment un seul choix : deux suites différentes ne doivent pas devenir deux suites en parallèle.
+// Links from the same socket form a single choice: two different continuations must not become two parallel ones.
 const versCarte = (liens) => { const c = {}; for (const l of liens || []) (c[`${l.de}|${l.sortie}`] ||= []).push(l.vers); for (const k of Object.keys(c)) c[k].sort(); return c; };
 const versLiens = (c) => Object.entries(c).flatMap(([k, vs]) => vs.map((vers) => { const [de, sortie] = k.split('|'); return { de, sortie, vers }; }));
 
@@ -19,12 +19,12 @@ function fusionner(base, nous, eux, choix = {}) {
     if (pareil(n, e) || pareil(b, e)) return n;
     if (pareil(b, n)) return e;
     const cle = chemin.at(-1);
-    if (cle === 'x' || cle === 'y') return n; // la place d'une étape dans le schéma ne vaut pas une question
+    if (cle === 'x' || cle === 'y') return n; // the position of a step in the diagram is not worth a question
     if (estObjet(n) && estObjet(e)) {
       const r = {}; for (const k of new Set([...Object.keys(n), ...Object.keys(e)])) { const v = aller(b?.[k], n[k], e[k], [...chemin, k], [...noms, libelle(k)]); if (v !== undefined) r[k] = v; }
       return r;
     }
-    // Les conditions et les actions d'une règle se lisent ensemble : on choisit une version, on ne les mélange pas.
+    // The conditions and actions of a rule are read together: one version is chosen, they are not mixed.
     if (Array.isArray(n) && Array.isArray(e) && !['si', 'alors', 'sinon'].includes(cle)) {
       if (cle === 'liens') return versLiens(carte(versCarte(b), versCarte(n), versCarte(e), chemin, noms));
       const id = (x) => (estObjet(x) ? x.id : String(x)), bs = Array.isArray(b) ? b : [];
@@ -43,7 +43,7 @@ function fusionner(base, nous, eux, choix = {}) {
   return { app: aller(base || {}, nous, eux, [], []), conflits };
 }
 
-// Ce qui change d'une version à l'autre, en phrases courtes.
+// What changes from one version to the other, in short sentences.
 function ecarts(a, b) {
   const r = []; if (pareil(a, b)) return r;
   if (!a) return [T`Première version`];

@@ -1,4 +1,4 @@
-// Flux Power Automate : la définition JSON, seule, dans un package exporté ou dans une solution.
+// Power Automate flow: the JSON definition, alone, in an exported package or in a solution.
 const { T } = require('../langue');
 const { brut, espacer, lisible, Illisible, SECRET } = require('./outils');
 const { Flux, marque, marques, AUTEUR, NUMERO, cleDe } = require('./flux'), { arbre, COMPARER } = require('./formules');
@@ -16,7 +16,7 @@ function lirePA(j, fichier, connu) {
   const tableDe = (p, meta) => { const t = p?.table; return !t ? '' : GUID.test(t) ? String(meta?.[t] || meta?.[String(t).replace(/[{}]/g, '')] || '').split('/').pop() : String(t); };
   const f = new Flux({ nom: nom === 'definition' ? T`Flux Power Automate` : nom, systeme: 'Power Automate', description: j.properties?.description || def.description, table: /sharepoint/i.test(`${hoteT.apiId}${hoteT.connectionName}`) ? tableDe(pT, dec.metadata) : '' });
 
-  /* ---------- départ ---------- */
+  /* ---------- start ---------- */
   const props = dec.inputs?.schema?.properties || {};
   for (const [k, p] of Object.entries(props)) if (p && typeof p === 'object') f.champ(p.title || k, { nom: p.title || k, type: p['x-ms-content-hint'] === 'FILE' ? 'fichier' : p.enum ? 'choix' : /date/i.test(`${p.format} ${p['x-ms-content-hint']}`) ? 'date' : TYPES[p.type] || 'texte', options: p.enum, saisie: true, requis: (dec.inputs.schema.required || []).includes(k) });
   const alias = new Map(Object.entries(props).map(([k, p]) => [k, p?.title || k]));
@@ -45,7 +45,7 @@ function lirePA(j, fichier, connu) {
       default: return '';
     }
   }
-  // Une valeur : « @variables('x') », « Bonjour @{triggerBody()?['Nom']} », ou du texte.
+  // A value: "@variables('x')", "Bonjour @{triggerBody()?['Nom']}", or text.
   const valeur = (v) => {
     if (v === null || v === undefined) return ''; if (typeof v === 'object') return Array.isArray(v) ? v.map(valeur).filter(Boolean).join(', ') : ''; const s = String(v);
     if (/^@[^@{]/.test(s)) return texteDe(arbre(s.slice(1)));
@@ -75,7 +75,7 @@ function lirePA(j, fichier, connu) {
     return simple(valeur(v[0]), op, valeur(v[1]));
   };
 
-  /* ---------- étapes ---------- */
+  /* ---------- steps ---------- */
   const nomDe = (k) => espacer(k);
   function ordonner(actions) {
     const l = Object.entries(actions || {}).filter(([, a]) => a && typeof a === 'object'), faits = new Set(), sortie = [], secours = new Set();
@@ -130,7 +130,7 @@ function lirePA(j, fichier, connu) {
     if (/teams/.test(api)) return f.completer(bouts, titre, T`Elle écrivait dans Teams. Mettez à la place un e-mail, ou un appel web vers votre canal.`);
     return f.completer(bouts, titre, T`Elle utilise le connecteur « ${espacer((/shared_([a-z0-9]+)/.exec(api) || [])[1] || T`inconnu`)} ». Mettez à la place un appel web, un e-mail ou une tâche.`);
   }
-  // « Créer une approbation » et « Attendre une approbation » vont par deux.
+  // "Create an approval" and "Wait for an approval" go in pairs.
   function attentesDe(k) { const l = [], voir = (o) => { for (const [n, a] of Object.entries(o || {})) { if (/waitfor/i.test(a?.inputs?.host?.operationId || '') && JSON.stringify(a.inputs).includes(`'${k}'`)) l.push(n); if (a?.actions) voir(a.actions); if (a?.else?.actions) voir(a.else.actions); } }; voir(def.actions); return l; }
 
   if (!Object.keys(def.actions).length) throw new Illisible(T`Ce flux Power Automate ne contient aucune étape.`);

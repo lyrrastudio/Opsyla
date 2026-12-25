@@ -1,5 +1,5 @@
-// Un processus lu dans un autre système, avant de devenir un processus du studio.
-// Les lecteurs posent des étapes et des liens ; finir() retire ce que le studio ne sait pas faire (boucles, chemins parallèles) et le dit dans le bilan.
+// A process read from another system, before it becomes a studio process.
+// Readers add steps and links; finir() removes what the studio cannot do (loops, parallel paths) and says so in the report.
 const { T } = require('../langue'), { ident } = require('../modele');
 const { brut, espacer, SECRET } = require('./outils');
 const [OUV, FER] = ['\u0001', '\u0002'], MARQUE = /\u0001([^\u0002]*)\u0002/g;
@@ -24,12 +24,12 @@ class Flux {
     this.depart = this.noeud('depart');
   }
 
-  /* ---------- bilan ---------- */
+  /* ---------- report ---------- */
   dire(etat, quoi, detail = '') { if (this.muet) return; quoi = this.clair(quoi); detail = this.clair(detail); if (!this.bilan.some((b) => b.quoi === quoi && b.detail === detail)) this.bilan.push({ etat, quoi, detail }); }
   clair(s) { return court(String(s ?? '').replace(MARQUE, (_, c) => this.libelle(c)), 400); }
   libelle(c) { return c === AUTEUR ? T`la personne qui fait la demande` : c === NUMERO ? T`le numéro du dossier` : this.champs.get(cleDe(c))?.nom || espacer(c); }
 
-  /* ---------- données ---------- */
+  /* ---------- data ---------- */
   champ(cle, o = {}) {
     const k = cleDe(cle); let c = this.champs.get(k);
     if (!c) this.champs.set(k, c = { cle: k, nom: '', type: '', options: [], valeurs: [], saisie: false, requis: false });
@@ -42,10 +42,10 @@ class Flux {
   }
   v(cle, o) { this.champ(cle, o); return marque(cleDe(cle)); }
 
-  /* ---------- étapes et liens ---------- */
+  /* ---------- steps and links ---------- */
   noeud(type, o = {}) { const id = `n${++this.n}`; this.noeuds.set(id, { id, type, ...o }); return id; }
   lier(de, sortie, vers) { this.liens.push({ de, sortie, vers }); }
-  // « bouts » : les sorties encore libres, [étape, sortie]. Poser une étape les relie toutes à elle.
+  // "bouts": the outputs that are still free, [step, output]. Adding a step joins them all to it.
   poser(bouts, type, o) { const id = this.noeud(type, o); for (const [de, s] of bouts) this.lier(de, s, id); return id; }
   suite(bouts, type, o) { return bouts.length ? [[this.poser(bouts, type, o), 'suite']] : []; }
   completer(bouts, quoi, detail) { if (!bouts.length) return bouts; this.dire('complete', quoi, detail); return this.suite(bouts, 'journal', { message: T`À compléter : ${court(this.clair(quoi), 300)}`, vide: true }); }
@@ -64,7 +64,7 @@ class Flux {
     return this.suite(bouts, 'attente', { duree: Math.min(365, Math.max(1, duree)), unite });
   }
 
-  // Une personne : l'auteur, un champ, une adresse, ou un nom de groupe ou de compte.
+  // A person: the author, a field, an address, or the name of a group or account.
   personne(s) {
     let t = brut(s).trim(); if (!t) return null;
     const k = seule(t); if (k === AUTEUR) return { auteur: true }; if (k && k !== NUMERO) return { champ: k };
@@ -109,7 +109,7 @@ class Flux {
   }
 
   /* ---------- conditions ---------- */
-  // { et: [] }, { ou: [] }, { non }, { g, o, d }, { tache, accord } ou { texte } quand la formule ne se traduit pas.
+  // { et: [] }, { ou: [] }, { non }, { g, o, d }, { tache, accord } or { texte } when the formula cannot be translated.
   brancher(bouts, c) {
     if (!bouts.length) return { oui: [], non: [] };
     if (c?.et || c?.ou) {
@@ -139,11 +139,11 @@ class Flux {
     return poser('manuel', { texte: texteDe() });
   }
   operateur(o) { return { egal: '=', different: '≠', superieur: '>', inferieur: '<', supegal: '≥', infegal: '≤', contient: T`contient`, vide: T`est vide`, rempli: T`est rempli` }[o] || o; }
-  // Plusieurs chemins nommés : une condition par chemin, le dernier prend le reste.
+  // Several named paths: one condition per path, the last one takes the rest.
   aiguiller(bouts, sujet, chemins, chemin) {
     let reste = bouts; const pris = new Set(), fin = [], defaut = chemins.filter((c) => c.defaut), cas = chemins.filter((c) => !c.defaut);
     for (const c of cas) {
-      // Deux réponses rangées du même côté (« Refuser » et « Renvoyer ») : la première garde la sortie de la tâche.
+      // Two answers filed on the same side ("Reject" and "Send back"): the first keeps the task's output.
       const t = !c.si && this.resultats.get(cleDe(seule(sujet) || '')), sens = c.si?.tache ? `${c.si.tache} ${!!c.si.accord}` : t && `${t.id} ${t.reponse(c.nom) === 'approuvee'}`;
       if (sens && pris.has(sens)) { this.dire('complete', T`Réponse « ${c.nom} »`, T`Une autre réponse occupe déjà cette sortie. Les étapes de cette réponse ne sont pas reprises.`); continue; } pris.add(sens);
       const r = this.brancher(reste, c.si || { g: sujet, o: 'egal', d: c.nom }); fin.push(...chemin(c, r.oui)); reste = r.non;
@@ -152,7 +152,7 @@ class Flux {
     return [...fin, ...reste];
   }
 
-  /* ---------- mise au propre ---------- */
+  /* ---------- cleaning up ---------- */
   de(id, s) { return this.liens.filter((l) => l.de === id && (s === undefined || l.sortie === s)); }
   sorties(n) { return n.type === 'tache' ? ['approuvee', 'refusee'] : ['condition', 'resultat', 'manuel'].includes(n.type) ? ['oui', 'non'] : ['fin', 'stop'].includes(n.type) ? [] : ['suite']; }
   contourner(id) {
@@ -179,7 +179,7 @@ class Flux {
       l.vers = faits.get(l.vers);
     }
   }
-  // La réponse d'une tâche testée juste après elle devient ses deux sorties. Plus loin, elle est gardée dans un champ.
+  // A task's answer tested right after it becomes its two outputs. Further on, it is kept in a field.
   plierReponses() {
     for (let bouge = true; bouge;) {
       bouge = false;
@@ -199,7 +199,7 @@ class Flux {
   }
   atteints(id) { const vus = new Set(), pile = [id]; while (pile.length) { const x = pile.pop(); if (vus.has(x)) continue; vus.add(x); for (const l of this.de(x)) pile.push(l.vers); } return vus; }
   ordre() { const vus = new Set(), o = [], visite = (id) => { vus.add(id); for (const l of this.de(id)) if (!vus.has(l.vers)) visite(l.vers); o.unshift(id); }; visite(this.depart); return new Map(o.map((id, i) => [id, i])); }
-  // Des chemins parallèles se suivent, puis rejoignent la suite commune. Sinon la suite serait faite une fois par chemin.
+  // Parallel paths follow one another, then join the common continuation. Otherwise the continuation would run once per path.
   aligner() {
     for (let tour = 0; tour < 300; tour++) {
       const rang = this.ordre(); let f = null;
@@ -219,7 +219,7 @@ class Flux {
     }
   }
 
-  // Rend le processus, ses champs, ses profils et ce que la personne doit préciser.
+  // Returns the process, its fields, its profiles and what the person has to specify.
   finir(max) {
     for (const l of [...this.liens]) { const n = this.noeuds.get(l.de), s = n && this.sorties(n); if (s?.length === 2 && l.sortie === 'suite') this.liens.splice(this.liens.indexOf(l), 1, ...s.map((x) => ({ ...l, sortie: x }))); }
     for (const n of [...this.noeuds.values()]) if (n.type === 'passage') this.contourner(n.id);
@@ -243,7 +243,7 @@ class Flux {
     const textes = (n) => [n.valeur, n.message, n.objet, n.url, n.titre, ...(n.qui || []).map((p) => p.champ && marque(p.champ))];
     return new Set([...this.noeuds.values()].flatMap((n) => [...(n.type === 'condition' ? [n.champ] : []), ...textes(n).flatMap(marques).map(cleDe)]));
   }
-  // Ôte ce qui ne sert plus : une valeur que personne ne relit, une condition dont les deux réponses mènent au même endroit.
+  // Removes what is no longer useful: a value nobody reads again, a condition whose two answers lead to the same place.
   alleger() {
     const otes = new Set();
     for (let bouge = true; bouge;) {
@@ -260,10 +260,10 @@ class Flux {
   }
 }
 
-// Une même remarque sur plusieurs étapes ne se lit qu'une fois.
+// The same remark on several steps is only shown once.
 const grouper = (l) => [...l.reduce((m, { etat, quoi, detail }) => { const k = `${etat}|${detail}`, p = m.get(k); if (p) p.quoi.push(quoi); else m.set(k, { etat, quoi: [quoi], detail }); return m; }, new Map()).values()];
 
-// Assemble un ou plusieurs processus en une application : une table et un formulaire par processus, un suivi et une page de décisions.
+// Assembles one or more processes into an application: one table and one form per process, a tracking screen and a decisions page.
 const RESERVES = ['id', 'createdat', 'updatedat', 'statut', 'auteur', 'champ'];
 function assembler(flux, { nom, langue, max = 150 }) {
   const tables = new Map(), ecrans = [], processus = [], roles = new Set([T`Demandeur`]), questions = [], suivis = [], bilans = [];
@@ -272,7 +272,7 @@ function assembler(flux, { nom, langue, max = 150 }) {
     let t = tables.get(plat(tNom)); if (!t) tables.set(plat(tNom), t = { id: '', nom: tNom, champs: [], ids: new Map() });
     if (!t.id) { let id = ident(tNom, 'demandes'), i = 2; while ([...tables.values()].some((x) => x !== t && x.id === id)) id = `${ident(tNom, 'demandes').slice(0, 26)}_${i++}`; t.id = id; }
     const ecrits = new Set([...f.noeuds.values()].filter((n) => n.type === 'modifier').map((n) => n.champ)), saisis = [];
-    // Champs : ceux que le processus utilise d'abord, puis ceux du formulaire ou de la liste d'origine.
+    // Fields: those the process uses first, then those of the original form or list.
     const voulus = [...f.champs.values()].filter((c) => !c.cle.startsWith('@') && !STATUT.test(c.cle) && (lus.has(c.cle) || c.saisie || ecrits.has(c.cle)));
     voulus.sort((a, b) => (lus.has(b.cle) || ecrits.has(b.cle)) - (lus.has(a.cle) || ecrits.has(a.cle)));
     const gardes = new Set(voulus.slice(0, Math.max(0, 39 - t.champs.length)).map((c) => c.cle)); if (voulus.length > gardes.size) f.dire('complete', T`Champs`, T`Une table du studio a 40 champs au plus : ${voulus.length - gardes.size} champs n’ont pas été repris.`);
@@ -320,7 +320,7 @@ function assembler(flux, { nom, langue, max = 150 }) {
     if (!suivis.some((s) => s.id === t.id)) suivis.push(t);
     bilans.push({ nom: f.nom, systeme: f.systeme, compte: f.compte, champs: saisis.length, points: grouper(f.bilan) });
   }
-  // Identifiants définitifs des processus, pour les relier à leur formulaire.
+  // Final identifiers of the processes, to link them to their form.
   const pris = new Set(), places = processus.map((p) => { if (!p) return -1; let id = p.id, i = 2; while (pris.has(id)) id = `${p.id.slice(0, 26)}_${i++}`; pris.add(id); p.id = id; return id; });
   for (const e of ecrans) for (const b of e.blocs) if ('lie' in b) { if (places[b.lie] !== -1) b.processus = places[b.lie]; delete b.lie; }
   const metiers = new Set(processus.filter(Boolean).flatMap((p) => p.noeuds.filter((n) => n.type === 'tache').map((n) => n.role))), profils = [...roles];

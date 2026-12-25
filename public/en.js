@@ -1,4 +1,4 @@
-// Textes du studio et des applications en anglais. La clé est le texte français, {0} une valeur insérée. Contrôle : node serveur/traductions.js
+// English texts of the studio and the applications. The key is the French text, {0} an inserted value. Check with: node serveur/traductions.js
 export const EN = {
   'Classique': 'Classic',
   'Pilotage': 'Dashboard',
@@ -792,7 +792,7 @@ export const EN = {
   'Choisissez un mot de passe différent de l’actuel.': 'Choose a password different from the current one.',
   'Votre session est terminée. Rechargez la page pour vous reconnecter.': 'Your session has ended. Reload the page to sign in again.',
   'Cette application a été publiée dans un autre n8n. Publiez-la de nouveau.': 'This application was published in another n8n. Publish it again.',
-  // Règles
+  // Rules
   '« {0} »': '“{0}”',
   'Une valeur change': 'A value changes',
   'L’écran s’ouvre': 'The screen opens',
@@ -915,7 +915,7 @@ export const EN = {
   'Choisissez l’écran à ouvrir.': 'Choose the screen to open.',
   'Écrivez le message à montrer.': 'Write the message to show.',
   'Choisissez l’élément sur lequel agit la règle.': 'Choose the element the rule acts on.',
-  // Modèles élaborés
+  // Visual templates
   'Cockpit': 'Cockpit',
   'Concierge': 'Concierge',
   'Flux': 'Flow',
@@ -1272,7 +1272,7 @@ export const EN = {
   'Délai de « {0} »': 'Deadline of “{0}”',
   'Passé ce délai, le dossier changeait d’étape tout seul. Ce chemin n’est pas repris.': 'After this deadline, the record moved to another step by itself. This path is not carried over.',
   'Ce workflow SharePoint ne contient aucune étape.': 'This SharePoint workflow contains no steps.',
-  // Import et export des lignes d'une table
+  // Import and export of a table's rows
   'sur la branche « {0} » ({1})': 'on the “{0}” branch ({1})',
   'Importer des lignes': 'Import rows',
   'Importer': 'Import',

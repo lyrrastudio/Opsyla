@@ -1,6 +1,6 @@
 # Travailler en équipe et suivre les dossiers
 
-[Retour à la présentation](../README.md)
+[Retour à la présentation](../README.md) | [English](en/team.md)
 
 ## Partager une application dans le studio
 

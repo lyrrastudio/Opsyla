@@ -1,11 +1,11 @@
-// Import depuis un autre système : reconnaît chaque fichier à son contenu, lit ses processus, et propose une application. Rien n'est enregistré ici.
+// Import from another system: recognizes each file by its content, reads its processes, and suggests an application. Nothing is saved here.
 const { T, langue } = require('../langue');
 const { Illisible, decoder, lireZip, lireCab, lireXml, contenu, tous: tousXml } = require('./outils');
 const { assembler } = require('./flux');
 const nintex = require('./nintex'), bpmn = require('./bpmn'), pa = require('./power-automate'), k2 = require('./k2'), sp = require('./sharepoint'), infopath = require('./infopath');
 const MAX_FLUX = 10, PAR_DEFAUT = 6, MAX_LUS = 60;
 
-// Déplie les archives, sur deux niveaux : une solution Power Automate peut en contenir d'autres.
+// Unpacks archives, two levels deep: a Power Automate solution can contain others.
 function deplier(fichiers, niveau = 0) {
   return fichiers.flatMap((f) => {
     const o = f.octets, zip = o[0] === 0x50 && o[1] === 0x4b, cab = o.toString('latin1', 0, 4) === 'MSCF'; if ((!zip && !cab) || niveau > 2) return [f];
@@ -26,11 +26,11 @@ function lireTout(fichiers) {
     if (f.octets.length > 30e6 || (f.de && /\.(png|jpe?g|gif|dll|exe|ico|bmp|pdf)$/i.test(f.nom)) || (eparpille && /\.(xsf|xsd|xsl|xml)$/i.test(f.nom))) continue; textes.push({ nom: f.nom, de: f.de, s: decoder(f.octets) });
   }
   const regles = textes.filter((x) => sp.estRegles(x.s)), smos = textes.filter((x) => k2.estSmartObject(x.s)).flatMap((x) => { try { return [k2.smartObject(x.s)]; } catch { return []; } });
-  // Une solution Power Automate garde le nom de ses flux à part, dans customizations.xml.
+  // A Power Automate solution keeps the names of its flows apart, in customizations.xml.
   const noms = new Map(textes.filter((x) => /<ImportExportXml[\s>]/.test(x.s.slice(0, 500))).flatMap((x) => { try { return tousXml(lireXml(x.s), 'Workflow'); } catch { return []; } }).map((w) => [contenu(w, 'JsonFileName').split('/').pop().toLowerCase(), w.a.Name]));
   for (const { nom, de, s } of textes) {
     const t = s.trimStart();
-    if (t[0] === '{' || t[0] === '[') { let j = null; try { j = JSON.parse(t); } catch { /* pas du JSON */ } if (j && pa.reconnait(j)) essayer(nom, () => pa.lire(j, nom, noms.get(nom.split('/').pop().toLowerCase()))); else if (!de) ignores.push({ nom, pourquoi: T`Ce fichier JSON ne contient pas de flux Power Automate.` }); continue; }
+    if (t[0] === '{' || t[0] === '[') { let j = null; try { j = JSON.parse(t); } catch { /* not JSON */ } if (j && pa.reconnait(j)) essayer(nom, () => pa.lire(j, nom, noms.get(nom.split('/').pop().toLowerCase()))); else if (!de) ignores.push({ nom, pourquoi: T`Ce fichier JSON ne contient pas de flux Power Automate.` }); continue; }
     if (t[0] === '<') {
       if (sp.estRegles(t) || k2.estSmartObject(t)) { if (!de && textes.length === 1) ignores.push({ nom, pourquoi: T`Il accompagne un processus : déposez-le avec lui.` }); continue; }
       const base = nom.replace(/\.xoml.*$/i, ''), siennes = regles.filter((r) => r.nom.toLowerCase().startsWith(base.toLowerCase()));

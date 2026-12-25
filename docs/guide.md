@@ -1,6 +1,6 @@
 # Créer une application
 
-[Retour à la présentation](../README.md)
+[Retour à la présentation](../README.md) | [English](en/guide.md)
 
 Ce guide suit l'exemple « Demandes de formation » : un salarié demande une formation, un agent IA donne un avis, son responsable valide, et les ressources humaines donnent leur accord au-delà de 5 000 €. Son dessin est dans [exemples/formations.json](../exemples/formations.json).
 

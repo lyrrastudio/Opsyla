@@ -1,4 +1,4 @@
-// Lit un tableau déposé par quelqu'un (Excel .xlsx ou CSV) et rend ses lignes. Rien n'est enregistré, aucune formule n'est calculée.
+// Reads a spreadsheet someone dropped (Excel .xlsx or CSV) and returns its rows. Nothing is saved, no formula is computed.
 const { T } = require('./langue');
 const { Illisible, decoder, lireZip, lireXml, enfant, enfants, tous } = require('./importer/outils');
 const MAX_LIGNES = 5000, MAX_COLONNES = 100;
@@ -14,7 +14,7 @@ function garder(lignes) {
 /* ---------- Excel ---------- */
 const deux = (n) => String(n).padStart(2, '0');
 const estDate = (id, f) => (f === undefined ? (id >= 14 && id <= 22) || (id >= 27 && id <= 36) || (id >= 45 && id <= 47) || (id >= 50 && id <= 58) : /[ymdhs]/i.test(f.replace(/"[^"]*"|\\.|_.|\*.|\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi, '').replace(/general/i, '')));
-// Excel compte les jours depuis 1900 (en croyant 1900 bissextile), ou depuis 1904 sur d'anciens Mac.
+// Excel counts days from 1900 (believing 1900 was a leap year), or from 1904 on old Macs.
 function jourExcel(n, de1904) {
   if (n < 0 || n > 2958466) return n; const minutes = Math.round((n % 1) * 1440); if (n < 1) return `${deux(Math.floor(minutes / 60) % 24)}:${deux(minutes % 60)}`;
   const d = new Date(Math.round((Math.floor(n) - (de1904 ? 24107 : n < 60 ? 25568 : 25569)) * 1440 + minutes) * 60000), s = d.toISOString(); return minutes ? s.slice(0, 16) : s.slice(0, 10);
@@ -30,7 +30,7 @@ function lireExcel(o) {
   const feuilles = [];
   for (const s of enfants(enfant(classeur, 'sheets'), 'sheet')) {
     const cible = liens.get(s.a.id); if (!cible || (s.a.state && s.a.state !== 'visible') || feuilles.length >= 50) continue; const p = cible.startsWith('/') ? cible.slice(1) : `xl/${cible}`, octets = parts.get(p.toLowerCase()); if (!octets) continue;
-    if (octets.length > 3e7) throw trop(); const racine = enfant(xml(p), 'worksheet'); if (!racine) continue; // une feuille de graphique n'a pas de lignes
+    if (octets.length > 3e7) throw trop(); const racine = enfant(xml(p), 'worksheet'); if (!racine) continue; // a chart sheet has no rows
     let n = 0; const lignes = enfants(enfant(racine, 'sheetData'), 'row').map((r) => {
       n = Number(r.a.r) || n + 1; const v = []; let i = -1;
       for (const c of enfants(r, 'c')) {
@@ -49,12 +49,12 @@ function lireExcel(o) {
 /* ---------- CSV ---------- */
 function lireCsv(s) {
   const dit = /^sep=(.)\r?\n/i.exec(s); let i = dit ? dit[0].length : 0, sep = dit?.[1];
-  if (!sep) { // le séparateur le plus présent sur la première ligne, hors guillemets
+  if (!sep) { // the most frequent separator on the first line, outside quotes
     const tete = /^(?:"(?:[^"]|"")*"|[^"\r\n])*/.exec(s.replace(/^[\r\n]+/, ''))[0].replace(/"(?:[^"]|"")*"/g, ''), compte = (c) => tete.split(c).length;
     sep = [';', '\t', ',', '|'].reduce((a, b) => (compte(b) > compte(a) ? b : a));
   }
   const lignes = []; let n = dit ? 2 : 1, l = { n, v: [] }, x = '', cite = false, clos = false;
-  // Une apostrophe protège les textes qu'un tableur prendrait pour une formule : on la retire.
+  // An apostrophe protects texts a spreadsheet would take for a formula: it is removed.
   const cellule = () => { l.v.push(x.trim().replace(/^'(?=[=+\-@])/, '')); x = ''; clos = false; };
   for (; i < s.length; i++) {
     const c = s[i];

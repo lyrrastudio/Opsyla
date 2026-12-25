@@ -1,4 +1,4 @@
-// Nintex K2 : package de déploiement (.kspx, dessin en JSON) et projet K2 Studio (.kprx, dessin en XML).
+// Nintex K2: deployment package (.kspx, JSON design) and K2 Studio project (.kprx, XML design).
 const { T } = require('../langue');
 const { lireXml, enfant, enfants, contenu, tous, brut, Illisible, SECRET } = require('./outils');
 const { Flux, marque, AUTEUR, NUMERO, plat, court } = require('./flux');
@@ -10,7 +10,7 @@ const reconnait = (s) => /^\s*(<\?xml[^>]*>\s*)?<Process[\s>]/.test(s.slice(0, 1
 const estSmartObject = (s) => /<smartobjectroot[\s>]/i.test(s.slice(0, 1500));
 const nomComplet = (s) => String(s || '').split('\\').pop();
 
-// Champs d'un SmartObject : ils donnent le formulaire que le dessin du processus ne contient pas.
+// Fields of a SmartObject: they give the form that the process design does not contain.
 function smartObject(s) {
   const o = lireXml(s).e[0], nom = (e) => contenu(e, 'metadata', 'display', 'displayname') || e.a.name;
   return { nom: nom(o), systeme: o.a.name, champs: enfants(enfant(o, 'properties'), 'property').filter((p) => TYPES_SMO[p.a.type] && !SECRET.test(p.a.name)).map((p) => ({ cle: nom(p), nom: nom(p), type: TYPES_SMO[p.a.type], requis: p.a.required === 'true' })) };
@@ -22,7 +22,7 @@ function lireK2(s, fichier, smos = []) {
   if (dessin?.nodes) moderne(f, dessin, smos); else if (enfant(p, 'Activities')) classique(f, p); else throw new Illisible(T`Ce processus Nintex K2 ne contient pas son dessin. Exportez-le de nouveau dans un package de déploiement.`);
   return [f];
 }
-// Trouve l'objet visé par « root.nodes[{"internalId":3}].configuration.outcomes[{"internalId":2}] ».
+// Finds the object targeted by "root.nodes[{"internalId":3}].configuration.outcomes[{"internalId":2}]".
 const numeros = (r) => [...String(r || '').matchAll(/(\w+)\[\{"internalId":(\d+)\}\]/g)].map((m) => [m[1], Number(m[2])]);
 const auteurK2 = (n) => /originator|initiator/i.test(n);
 
@@ -78,7 +78,7 @@ function moderne(f, d, smos) {
   };
   const groupe = (l, lien) => { const c = (l || []).filter(Boolean).map((x) => [expression(x), x.conjunction || x.joinOperator || x.groupOperator]); if (!c.length || c.some(([x]) => !x)) return null; return c.length === 1 ? c[0][0] : { [/or/i.test(lien || c.map((x) => x[1]).find(Boolean) || '') ? 'ou' : 'et']: c.map((x) => x[0]) }; };
   const reponse = (r) => { const n = numeros(r), t = taches.get(n.find(([k]) => k === 'nodes')?.[1]), i = n.find(([k]) => k === 'outcomes')?.[1], o = noeuds.get(n[0]?.[1])?.configuration?.outcomes?.find((x) => x.internalId === i); return t && o ? { tache: t.id, accord: t.reponse(o.title) === 'approuvee' } : null; };
-  // Règle « si… alors sortie 1, sinon si… » : une condition par sortie.
+  // Rule "if… then output 1, else if…": one condition per output.
   const regles = (l, liste = []) => { for (const s of l || []) { if (s.IfExpressions) { const c = groupe(s.IfExpressions); for (const r of (s.thenStatements || []).flatMap((x) => x.linkedOutcomeReferences || [])) liste.push([numeros(r).pop()?.[1], c || { texte: '' }]); regles(s.elseStatements, liste); } else for (const r of s.linkedOutcomeReferences || []) liste.push([numeros(r).pop()?.[1], null]); } return liste; };
 
   for (const n of d.nodes) {
@@ -103,7 +103,7 @@ function moderne(f, d, smos) {
   if (!debut) throw new Illisible(T`Ce processus Nintex K2 ne contient aucune étape.`);
   f.lier(f.depart, 'suite', entrees.get(debut.internalId));
 
-  // Le formulaire vient du SmartObject du package, s'il est seul ou cité par le processus.
+  // The form comes from the package's SmartObject, if it is the only one or is mentioned by the process.
   const cite = JSON.stringify(d.externalReferenceDefinitions || []), utiles = smos.length === 1 ? smos : smos.filter((s) => cite.includes(`"${s.systeme}"`)).slice(0, 1);
   for (const s of utiles) { f.table = court(s.nom, 60); for (const c of s.champs) f.champ(c.cle, { nom: c.nom, type: c.type, saisie: true, requis: c.requis }); f.dire('repris', T`Formulaire`, T`Ses champs viennent du SmartObject « ${s.nom} » du package.`); }
 }
@@ -112,7 +112,7 @@ function classique(f, p) {
   const cle = (g) => String(g || '').replace(/[^0-9a-f]/gi, '').toLowerCase(), items = new Map(tous(p, 'ExecutableItem').map((x) => [cle(contenu(x, 'Guid')), x]));
   for (const c of enfants(enfant(p, 'DataFields'), 'DataField')) { const n = contenu(c, 'Name'), t = contenu(c, 'ValueType'); if (n && !SECRET.test(n)) f.champ(n, { type: /Int|Decimal|Double|Single/.test(t) ? 'nombre' : /DateTime/.test(t) ? 'date' : /Boolean/.test(t) ? 'ouinon' : 'texte' }); }
   const type = (e) => String(e?.a.Type || '').split('.').pop();
-  // Une valeur : du texte, un champ, l'auteur, ou plusieurs morceaux à la suite.
+  // A value: text, a field, the author, or several pieces in a row.
   const texte = (e) => {
     if (!e) return ''; const t = type(e), n = contenu(e, 'Name') || contenu(e, 'FieldName') || contenu(e, 'DataFieldName');
     if (/DataField/.test(t) && n) return f.v(n); if (/ProcessOriginator|Originator/.test(t)) return marque(AUTEUR); if (/ProcessInstance/.test(t)) return /originator/i.test(n) ? marque(AUTEUR) : marque(NUMERO);

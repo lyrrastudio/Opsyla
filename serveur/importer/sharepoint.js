@@ -1,4 +1,4 @@
-// Workflows SharePoint Designer : 2010 (.xoml, avec ses conditions dans .rules) et 2013 (.xaml).
+// SharePoint Designer workflows: 2010 (.xoml, with its conditions in .rules) and 2013 (.xaml).
 const { T } = require('../langue');
 const { lireXml, enfant, enfants, contenu, tous, brut, lisible, espacer, Illisible } = require('./outils');
 const { Flux, marque, AUTEUR, NUMERO, cleDe } = require('./flux'), { systemeSP } = require('./sharepoint-champs');
@@ -8,7 +8,7 @@ const est2013 = (s) => /<Activity[\s>]/.test(s.slice(0, 2000)) && /<([\w-]+:)?(F
 const estRegles = (s) => /<RuleDefinitions[\s>]/.test(s.slice(0, 1000));
 const OPS = { Equal: 'egal', NotEqual: 'different', GreaterThan: 'superieur', LessThan: 'inferieur', GreaterThanOrEqual: 'supegal', LessThanOrEqual: 'infegal', Contains: 'contient', NotContains: 'sanscontenir', IsEmpty: 'vide', IsNotEmpty: 'rempli', NotIsEmpty: 'rempli', BeginsWith: 'commence', StartsWith: 'commence', EndsWith: 'finit' };
 const opDe = (s) => OPS[String(s || '').replace(/^Is(?!Empty|NotEmpty)|NoCase$|String$|Double$|Int32$|DateTime$/g, '')];
-// « 1.00:00:00 » en minutes.
+// "1.00:00:00" in minutes.
 const minutes = (s) => { const m = /^(?:(\d+)\.)?(\d+):(\d+)(?::(\d+))?/.exec(String(s || '').trim()); return m ? (Number(m[1]) || 0) * 1440 + Number(m[2]) * 60 + Number(m[3]) : 0; };
 const nomFichier = (x) => lisible(x.split('/').pop().replace(/(\.xoml|\.xaml)?(\.\w+)?$/i, ''));
 const colonne = (f, n) => { const k = lisible(n); return /^(Author|Created ?By)$/i.test(k) ? marque(AUTEUR) : /^ID$/i.test(k) ? marque(NUMERO) : f.v(k); };
@@ -21,7 +21,7 @@ function lire2010(s, fichier, regles = []) {
   const v = (n) => (alias.has(n) ? alias.get(n) : /^__/.test(n) ? '' : f.v(n)), propre = (n) => n.split('.')[0];
   for (const c of tous(r, 'WorkflowDataField')) if (c.a.Name && !/^__/.test(c.a.Name)) f.champ(c.a.Name, { type: { 'System.Int32': 'nombre', 'System.Double': 'nombre', 'System.Boolean': 'ouinon', 'System.DateTime': 'date' }[c.a.Type] || 'texte' });
   const val = (x) => { if (x === undefined || x === null || /^\{x:Null\}$/.test(x)) return ''; const m = /^\{ActivityBind\s+(\w+)\s*,\s*Path=([\w.]+)\}$/.exec(String(x).trim()); return m ? v(propre(m[2])) : String(x).replace(/^\{\}/, '').replace(/\[%[^%\]]*?:?([\w ]+)%\]/g, (_, n) => (/current user|initiator|utilisateur/i.test(n) ? marque(AUTEUR) : colonne(f, n))); };
-  // Une propriété écrite en attribut, ou dans un élément « XxxActivity.Propriete ».
+  // A property written as an attribute, or in an "XxxActivity.Propriete" element.
   const prop = (a, n) => { if (a.a[n] !== undefined) return val(a.a[n]); const e = a.e.find((x) => x.n === `${a.n}.${n}`); return e ? valeurs(e).join('; ') : ''; };
   const valeurs = (e) => [...(e.t.trim() ? [val(e.t.trim())] : []), ...e.e.flatMap((x) => (x.n === 'ActivityBind' ? [v(propre(x.a.Path || ''))] : valeurs(x)))].filter(Boolean);
 
@@ -68,7 +68,7 @@ function lire2010(s, fichier, regles = []) {
   }
   if (!etats.size) { sequence([[f.depart, 'suite']], r.e); return [f]; }
 
-  // Machine à états : ce que l'état attend devient une tâche, dont la réponse choisit la suite.
+  // State machine: what the state waits for becomes a task, whose answer picks what follows.
   for (const { e, id } of etats.values()) {
     let bouts = sequence([[id, 'suite']], enfants(e, 'StateInitializationActivity')); const cas = [];
     for (const x of enfants(e, 'EventDrivenActivity')) { const h = tous(x, 'HandleExternalEventActivity')[0]; if (!h && tous(x, 'DelayActivity').length) { f.dire('complete', T`Délai de « ${espacer(e.a.Name)} »`, T`Passé ce délai, le dossier changeait d’étape tout seul. Ce chemin n’est pas repris.`); continue; } cas.push({ x, nom: h?.a.EventName || x.a.Name }); }
@@ -125,7 +125,7 @@ function lire2013(s, fichier) {
     if (/^(SetUserStatus|BuildDynamicValue|GetDynamicValueProperty|\w*DynamicValue\w*|ParseDynamicValue|Lookup\w*|Get\w+|Persist|Comment|CountDynamicValueItems|CopyDynamicValue|Variable|InArgument|ExpandGroup\w*|FormatString)$/.test(n)) return bouts;
     return f.completer(bouts, titre, NOTE_LISTE());
   }
-  // Étapes « Stage » : la suivante est choisie par la valeur donnée à « stage », portée par chaque bout.
+  // "Stage" steps: the next one is chosen by the value given to "stage", carried by each loose end.
   function aller(bouts, d, fin) {
     if (!bouts.length) return; if (!d) { for (const [de, s] of bouts) f.lier(de, s, fin); return; }
     if (d.n === 'FlowSwitch') {

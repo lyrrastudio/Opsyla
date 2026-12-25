@@ -1,5 +1,5 @@
-// Formules des autres systèmes : « ${montant > 1000 && urgent} » (BPMN) et « @greater(item()?['Montant'], 1000) » (Power Automate).
-// Rend une condition pour Flux.brancher, ou null quand la formule dépasse ce que le studio sait dire. Rien n'est évalué.
+// Formulas from other systems: "${montant > 1000 && urgent}" (BPMN) and "@greater(item()?['Montant'], 1000)" (Power Automate).
+// Returns a condition for Flux.brancher, or null when the formula goes beyond what the studio can express. Nothing is evaluated.
 const OPS = { '==': 'egal', '=': 'egal', '!=': 'different', '<>': 'different', '≠': 'different', '>=': 'supegal', '≥': 'supegal', '<=': 'infegal', '≤': 'infegal', '>': 'superieur', '<': 'inferieur', eq: 'egal', ne: 'different', gt: 'superieur', lt: 'inferieur', ge: 'supegal', le: 'infegal' };
 const JETON = /\s*(?:("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\d[\d\u00a0\u202f ]*(?:[.,]\d+)?)|(&&|\|\||==|!=|<>|>=|<=|[=<>≥≤≠!()])|([\p{L}_$][\p{L}\p{N}_$.\-]*))/uy;
 
@@ -34,7 +34,7 @@ function lire(texte, ref, { libre = false } = {}) {
 }
 
 /* ---------- Power Automate ---------- */
-// Arbre d'une expression : { f, a, c } pour un appel et ses accès, { v } pour une valeur.
+// Tree of an expression: { f, a, c } for a call and its accessors, { v } for a value.
 function arbre(s) {
   let i = 0; const mal = () => { throw new Error('formule'); }, blancs = () => { while (/\s/.test(s[i] || '')) i++; };
   const lireUn = (prof) => {

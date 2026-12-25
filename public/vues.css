@@ -1,4 +1,4 @@
-/* Calendrier, colonnes par statut, lignes multiples et signature, dans tous les modèles visuels. */
+/* Calendar, columns by status, line items and signature, in every visual template. */
 .a fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .a legend, .a-nom-champ { padding: 0; margin-bottom: .35rem; font-weight: 500; }
 .a legend span { font-weight: 400; color: var(--second); }
@@ -71,13 +71,13 @@
   .a-rdv { min-height: 1.6rem; padding: .1rem .4rem; font-size: .8125rem; }
 }
 
-/* ---------- lignes et colonnes ---------- */
-/* Une ligne compte douze parts. Sous 30rem, tout s'empile. */
+/* ---------- rows and columns ---------- */
+/* A row counts twelve parts. Under 30rem, everything stacks. */
 .a-rangee { display: grid; gap: 1rem; align-items: start; min-width: 0; }
 .a .a-rangee > * { min-width: 0; margin: 0; }
 .riche .a-grille > .a-rangee { gap: var(--ecart); }
 .a-rangee:not(:has(> :is(.t-formulaire, .t-liste, .t-taches))) > :is(.t-chiffre, .t-graphique) { align-self: stretch; }
-/* Dans un formulaire, c'est la largeur du formulaire qui compte, pas celle de l'écran. */
+/* In a form, what matters is the width of the form, not that of the screen. */
 .a form.a-dispose:has(.a-rangee) { container-type: inline-size; }
 form .a-rangee > .a-champ { grid-template-columns: minmax(0, 1fr); } form .a-rangee :is(input, select, textarea) { min-width: 0; }
 form .a-rangee:not(:has(> :is([data-type=fichier], [data-type=long], [data-type=lignes], [data-type=signature]))) { align-items: end; }

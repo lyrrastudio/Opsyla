@@ -1,4 +1,4 @@
-// Importer un processus d'un autre système : déposer le fichier, voir ce que le studio en tire, puis créer l'application.
+// Importing a process from another system: drop the file, see what the studio makes of it, then create the application.
 import { esc, dessiner, MODELES } from './rendu.js';
 import { donneesExemple } from './exemple.js';
 import { T, $, api, dire, racine } from './commun.js';
@@ -55,7 +55,7 @@ export function pageImporter({ schemaLu, galerie }) {
     const ps = r.app.processus, p = ps[ouvert]; if (!p) return `<p class="aide">${T`Ce fichier ne décrit qu’un formulaire : son envoi enregistre la demande.`}</p>`;
     return `<div class="tete-plan">${ps.length > 1 ? `<div class="onglets" role="tablist" aria-label="${T`Processus`}">${ps.map((x, i) => `<button role="tab" data-voir="${i}" aria-selected="${i === ouvert}">${esc(x.nom)}</button>`).join('')}</div>` : `<h2>${T`Le processus`}</h2>`}${outils()}</div>${schemaLu(p, r.app.tables.find((t) => t.id === p.table))}`;
   };
-  // Une adresse demandée une fois sert à toutes les étapes qui l'attendent.
+  // An address asked for once serves every step waiting for it.
   const demandes = () => [...r.questions.reduce((m, q) => m.set(q.cle, m.get(q.cle) || q), new Map()).values()];
   const ecranVu = (e) => { const role = e.roles?.[0] || r.app.roles[0]; return `<li class="tuile" style="--teinte:${esc(r.app.couleur)}"><div class="vue ${r.app.format === 'mobile' ? 'mobile' : 'web'}" inert aria-hidden="true"><div class="mini"><div>${dessiner({ ...r.app, ...(modele ? { modele } : {}) }, { role, ecran: e.id, donnees: donneesExemple(r.app) })}</div></div></div><h3>${esc(e.nom)}</h3></li>`; };
   const point = (p) => `<li><strong title="${esc(p.quoi.join(', '))}">${esc(p.quoi.slice(0, 3).join(', '))}${p.quoi.length > 3 ? ` ${p.quoi.length === 4 ? T`et 1 autre` : T`et ${p.quoi.length - 3} autres`}` : ''}</strong><p>${esc(p.detail)}</p></li>`;

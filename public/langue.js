@@ -1,4 +1,4 @@
-// Français et anglais. Le texte français sert de clé : T`Bonjour ${nom}` cherche « Bonjour {0} » dans en.js, et reste en français s'il manque.
+// French and English. The French text is the key: T`Bonjour ${nom}` looks up "Bonjour {0}" in en.js, and stays in French if it is missing.
 import { EN } from './en.js';
 export const LANGUES = { fr: 'Français', en: 'English' };
 export const PAYS = { fr: 'fr-FR', en: 'en-GB' };

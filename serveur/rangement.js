@@ -1,11 +1,11 @@
-// Ranger ses applications : dupliquer, archiver, remettre, supprimer. Les tables de n8n ne sont jamais effacées.
+// Organizing applications: duplicate, archive, restore, delete. The n8n tables are never erased.
 const { T } = require('./langue');
 const fs = require('fs'), path = require('path');
 
 module.exports = function rangement({ donnees, Erreur, lire, ecrire, creer, fiches, ailleurs, enTraitement, appeler, lisible }) {
   const CORBEILLE = path.join(donnees, 'corbeille');
   const principale = (id) => { const f = lire(id); if (f.racine) throw new Erreur(400, T`Ce geste se fait depuis la branche principale.`); return f; };
-  // L'application et ses branches de test avancent ensemble.
+  // The application and its test branches move together.
   const famille = (id) => [principale(id), ...fiches().filter((f) => f.racine === id)];
   const workflows = (f) => (ailleurs(f) ? [] : [...Object.values(f.n8n?.workflows || {}), f.n8n?.grille?.id].filter(Boolean));
   const absent = (e) => /not found|introuvable|archiv|not (published|active)/i.test(e.message);
@@ -17,14 +17,14 @@ module.exports = function rangement({ donnees, Erreur, lire, ecrire, creer, fich
   const arreter = async (f, aussi) => { for (const w of workflows(f)) for (const outil of ['unpublish_workflow', ...(aussi ? [aussi] : [])]) await appeler(outil, { workflowId: w }).catch((e) => { if (!absent(e)) lisible(502)(e); }); };
 
   return {
-    // Un identifiant déjà porté par une application supprimée n'est pas repris : ses tables existent encore dans n8n.
+    // An identifier already used by a deleted application is not reused: its tables still exist in n8n.
     pris: (id) => fs.existsSync(path.join(CORBEILLE, id)),
     dupliquer(id, email) {
       const { brouillon: b } = lire(id), noms = new Set(fiches().map((f) => f.brouillon.nom)); let nom = T`${b.nom.slice(0, 48)} (copie)`, n = 2;
       while (noms.has(nom)) nom = T`${b.nom.slice(0, 48)} (copie ${n++})`;
       return { id: creer({ ...b, nom }, email).brouillon.id, nom };
     },
-    // Archivée : l'application se ferme et ses processus s'arrêtent, tout peut être remis.
+    // Archived: the application closes and its processes stop, everything can be restored.
     async archiver(id) { const l = famille(id); await chacun(l, async () => { for (const f of l) await arreter(f); const quand = new Date().toISOString(); for (const f of l) ecrire({ ...lire(f.brouillon.id), archivee: quand }); }); return {}; },
     async remettre(id) {
       const l = famille(id);
@@ -34,7 +34,7 @@ module.exports = function rangement({ donnees, Erreur, lire, ecrire, creer, fich
       });
       return {};
     },
-    // Supprimée : les workflows sont archivés dans n8n, et tout ce que le studio en gardait part dans la corbeille.
+    // Deleted: the workflows are archived in n8n, and everything the studio kept goes to the trash.
     async supprimer(id, nom) {
       const l = famille(id), f = l[0]; if (f.publie && !f.archivee) throw new Erreur(409, T`Archivez d’abord cette application.`);
       if (String(nom || '').trim() !== f.brouillon.nom) throw new Erreur(400, T`Le nom saisi n’est pas celui de l’application.`);

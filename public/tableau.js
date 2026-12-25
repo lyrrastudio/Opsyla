@@ -1,4 +1,4 @@
-// Import et export des lignes d'une table : écrit un fichier Excel ou CSV, et range les colonnes d'un fichier dans les champs avant d'écrire dans n8n.
+// Import and export of a table's rows: writes an Excel or CSV file, and maps the columns of a file to fields before writing to n8n.
 import { esc, lireFichier } from './rendu.js';
 import { T, LANGUE, $, api, dire, dialogue, nombre } from './commun.js';
 import { ic } from './icones.js';
@@ -9,7 +9,7 @@ const crc = (o) => { let c = 0xffffffff; for (const b of o) c = CRC[(c ^ b) & 25
 function zip(fichiers) {
   const corps = [], index = []; let ici = 0; const code = new TextEncoder();
   for (const [nom, texte] of fichiers) {
-    const n = code.encode(nom), o = code.encode(texte), commun = [20, 0, 0, 0, 0x5c21]; // version, sans compression, date fixe
+    const n = code.encode(nom), o = code.encode(texte), commun = [20, 0, 0, 0, 0x5c21]; // version, no compression, fixed date
     const tete = (sig, avant, apres) => { const b = new Uint8Array(4 + avant.length * 2 + 12 + 4 + apres.length * 2), v = new DataView(b.buffer); v.setUint32(0, sig, true); let p = 4; for (const x of avant) { v.setUint16(p, x, true); p += 2; } for (const x of [crc(o), o.length, o.length]) { v.setUint32(p, x, true); p += 4; } v.setUint16(p, n.length, true); p += 4; for (const x of apres) { v.setUint16(p, x, true); p += 2; } return b; };
     corps.push(tete(0x04034b50, commun, []), n, o); index.push(tete(0x02014b50, [20, ...commun], [0, 0, 0, 0, 0, ici & 0xffff, ici >>> 16]), n); ici += 30 + n.length + o.length;
   }
@@ -19,7 +19,7 @@ function zip(fichiers) {
 const lettre = (i) => (i > 25 ? lettre(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + (i % 26));
 const xml = (s) => esc(String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, ''));
 const TETE = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = 'http://schemas.openxmlformats.org';
-// Colonnes : { nom, genre: texte | long | nombre | date | moment }. Un texte reste un texte : aucune formule n'est écrite.
+// Columns: { nom, genre: texte | long | nombre | date | moment }. Text stays text: no formula is ever written.
 function excel(nom, cols, rangs) {
   const cel = (x, i, l, g) => { const r = `${lettre(i)}${l}`; if (x === null || x === undefined || x === '') return ''; if (typeof x === 'number') return `<c r="${r}"${g ? ` s="${g}"` : ''}><v>${x}</v></c>`; return `<c r="${r}" t="inlineStr"${g ? ` s="${g}"` : ''}><is><t xml:space="preserve">${xml(x)}</t></is></c>`; };
   const jours = (s) => Date.parse(`${s}T00:00:00Z`) / 864e5 + 25569, instant = (s) => { const d = new Date(s); return Math.round(((d - d.getTimezoneOffset() * 6e4) / 864e5 + 25569) * 1440) / 1440; };
@@ -36,7 +36,7 @@ function excel(nom, cols, rangs) {
     ['xl/worksheets/sheet1.xml', feuille],
   ]);
 }
-// En français, Excel attend des points-virgules et des virgules décimales.
+// In French, Excel expects semicolons and decimal commas.
 function csv(cols, rangs) {
   const fr = LANGUE !== 'en', sep = fr ? ';' : ',', deux = (n) => String(n).padStart(2, '0');
   const mettre = (c, x) => {
@@ -51,23 +51,23 @@ export function exporter(format, nom, cols, rangs) {
   a.href = URL.createObjectURL(format === 'csv' ? csv(cols, rangs) : excel(nom, cols, rangs)); a.download = `${nom.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim() || 'table'} ${jour}.${format === 'csv' ? 'csv' : 'xlsx'}`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
-/* ---------- lecture des valeurs d'un fichier ---------- */
+/* ---------- reading the values of a file ---------- */
 const simple = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const vide = (v) => v === null || v === undefined || v === '';
 export function lireNombre(s) {
   let x = String(s).replace(/[\s\u00a0\u202f'’€$£%]|EUR|USD/gi, ''); const p = x.lastIndexOf('.'), v = x.lastIndexOf(',');
-  if (p >= 0 && v >= 0) x = p > v ? x.replace(/,/g, '') : x.replace(/\./g, '').replace(',', '.'); // les deux : le dernier est la décimale
+  if (p >= 0 && v >= 0) x = p > v ? x.replace(/,/g, '') : x.replace(/\./g, '').replace(',', '.'); // both: the last one is the decimal separator
   else if (v >= 0) x = x.split(',').length > 2 || (LANGUE === 'en' && /^-?\d{1,3},\d{3}$/.test(x)) ? x.replace(/,/g, '') : x.replace(',', '.'); else if (x.split('.').length > 2) x = x.replace(/\./g, '');
   return /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(x) ? Number(x) : NaN;
 }
 const JMA = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?:[ T].*)?$/;
-// Jour ou mois d'abord ? Une seule date comme 25/12 tranche pour toute la colonne ; sinon, l'usage de la langue.
+// Day or month first? A single date such as 25/12 settles it for the whole column; otherwise, the custom of the language.
 export const jourDAbord = (valeurs) => { let jour = false, mois = false; for (const v of valeurs) { const m = JMA.exec(v); if (m) { if (m[1] > 12) jour = true; if (m[2] > 12) mois = true; } } return jour === mois ? LANGUE !== 'en' : jour; };
 export function lireDate(s, jourAvant) {
   const m = JMA.exec(s), iso = m ? `${m[3].length === 2 ? `20${m[3]}` : m[3]}-${m[jourAvant ? 2 : 1].padStart(2, '0')}-${m[jourAvant ? 1 : 2].padStart(2, '0')}` : /^\d{4}-\d\d-\d\d/.exec(s)?.[0], d = iso && new Date(`${iso}T00:00:00Z`);
   return d && !Number.isNaN(+d) && d.toISOString().slice(0, 10) === iso ? iso : null;
 }
-// Rend une fonction qui convertit une cellule : { v } si elle convient, { e } avec l'explication sinon.
+// Returns a function that converts a cell: { v } if it fits, { e } with the explanation otherwise.
 function convertisseur(c, choix, colonne) {
   const court = (b) => String(b).slice(0, 40);
   if (c.type === 'nombre') return (b) => { const v = typeof b === 'number' ? b : lireNombre(b); return Number.isFinite(v) ? { v } : { e: T`« ${court(b)} » n’est pas un nombre.` }; };
@@ -79,7 +79,7 @@ function convertisseur(c, choix, colonne) {
 
 /* ---------- import ---------- */
 const PAR_ENVOI = 100, reperable = (c) => ['texte', 'nombre', 'date', 'choix', 'fiche'].includes(c.type), repere = (v) => String(v).trim().toLowerCase();
-// ctx : { table, champs, tous, lignes(), choix(c), lieu, prod, traite, poster(corps), modele(), fini(ids, message, erreur) }
+// ctx: { table, champs, tous, lignes(), choix(c), lieu, prod, traite, poster(corps), modele(), fini(ids, message, erreur) }
 export function importer(ctx) {
   const { champs } = ctx, d = dialogue(''); d.classList.add('import-d'); let lu = null, feuille = 0, titres = true, place = [], cle = '', occupe = false, arret = false;
   const titre = `<h2>${T`Importer des lignes dans « ${esc(ctx.table.nom)} »`}</h2>`;
@@ -100,7 +100,7 @@ export function importer(ctx) {
     const pris = new Set(), tete = brutes()[0].v; cle = '';
     place = Array.from({ length: largeur() }, (_, i) => { const n = simple(tete[i] ?? ''), c = titres ? n && champs.find((x) => !pris.has(x.id) && (simple(x.nom) === n || simple(x.id) === n)) : champs[i]; if (!c) return ''; pris.add(c.id); return c.id; });
   }
-  // Tout est recalculé à chaque réglage : ce qui est affiché est exactement ce qui sera écrit.
+  // Everything is computed again on each setting: what is shown is exactly what will be written.
   function calculer() {
     const cols = place.map((id, i) => ({ i, c: champs.find((x) => x.id === id) })).filter((x) => x.c), rangs = corps(), r = { cols, ajouts: [], maj: [], pareilles: 0, soucis: [], manques: new Map(), double: null };
     if (!cols.length) return r; for (const x of cols) x.lire = convertisseur(x.c, ['choix', 'fiche'].includes(x.c.type) ? ctx.choix(x.c) : [], rangs.map((l) => l.v[x.i] ?? ''));
@@ -116,7 +116,7 @@ export function importer(ctx) {
       if (deja) { const change = Object.fromEntries(Object.entries(valeurs).filter(([k, v]) => (vide(v) ? !vide(deja[k]) : typeof v === 'boolean' ? v !== !!deja[k] : v !== deja[k]))); if (Object.keys(change).length) r.maj.push({ id: deja.id, valeurs: change }); else r.pareilles++; } else r.ajouts.push(valeurs);
       for (const { c } of cols) if (c.requis && vide(valeurs[c.id])) r.manques.set(c.nom, (r.manques.get(c.nom) || 0) + 1);
     }
-    // Un champ qui distingue chaque ligne et dont des valeurs sont déjà dans la table : sans doute les mêmes lignes.
+    // A field that identifies each row and whose values are already in the table: most likely the same rows.
     if (!cle && ctx.lignes().length) for (const { c } of cols.filter((x) => reperable(x.c))) { const t = ctx.lignes().map((l) => l[c.id]).filter((v) => !vide(v)).map(repere), s = new Set(t); if (s.size < t.length || !s.size) continue; const f = r.ajouts.map((v) => v[c.id]).filter((v) => !vide(v)).map(repere); if (new Set(f).size < f.length) continue; const n = f.filter((v) => s.has(v)).length; if (n > (r.double?.n || 0)) r.double = { n, c }; }
     return r;
   }

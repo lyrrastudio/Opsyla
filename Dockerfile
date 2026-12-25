@@ -1,4 +1,4 @@
-# Opsyla sur un serveur. À utiliser avec compose.serveur.yml, qui ajoute l'adresse https : voir docs/serveur.md.
+# Opsyla on a server. To be used with compose.serveur.yml, which adds the https address: see docs/en/server.md.
 FROM node:22-alpine
 RUN apk add --no-cache git && mkdir /donnees && chown node:node /donnees
 WORKDIR /opsyla

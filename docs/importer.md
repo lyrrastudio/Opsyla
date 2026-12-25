@@ -1,6 +1,6 @@
 # Importer un processus existant
 
-[Retour à la présentation](../README.md)
+[Retour à la présentation](../README.md) | [English](en/import.md)
 
 Sur l'accueil, « Importer un processus existant » lit un ou plusieurs fichiers exportés et propose une application : formulaire, données, écrans, profils et processus.
 

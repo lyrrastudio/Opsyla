@@ -1,9 +1,9 @@
-// Dictée et écoute avec les moyens du navigateur. Les boutons n'apparaissent que là où elles existent.
+// Dictation and playback using the browser's own means. The buttons only appear where these exist.
 import { PAYS } from './langue.js';
 const Reco = () => globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 export const dictee = () => !!Reco(), ecoute = () => 'speechSynthesis' in globalThis;
 let encours = null;
-// Ajoute le texte dicté à la fin du champ. Un second appui arrête.
+// Appends the dictated text to the field. A second press stops it.
 export function dicter(champ, bouton, langue, dire) {
   if (encours) { encours.stop(); return; }
   const r = new (Reco())(), avant = champ.value.trim(); r.lang = PAYS[langue]; r.interimResults = true; r.continuous = true; encours = r;

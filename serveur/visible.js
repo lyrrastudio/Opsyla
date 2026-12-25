@@ -1,4 +1,4 @@
-// Ce qu'un compte a le droit de recevoir. Le tri est fait ici : ce qui n'est pas visible ne quitte pas le serveur.
+// What an account is allowed to receive. The sorting is done here: whatever is not visible does not leave the server.
 const ouverts = (app, roles) => app.ecrans.filter((e) => !e.roles.length || e.roles.some((r) => roles.includes(r)));
 
 function modeleVisible(app, roles) {
@@ -8,7 +8,7 @@ function modeleVisible(app, roles) {
   return { ...app, roles: app.roles.filter((r) => roles.includes(r)), ecrans: ecrans.map((e) => ({ ...e, roles: e.roles.filter((r) => roles.includes(r)) })), tables: app.tables.filter((t) => tables.has(t.id)) };
 }
 
-// Une ligne est entière si une liste la montre ou si une décision la concerne. Sinon, seulement les champs utiles à un total ou à une liste déroulante.
+// A row is complete if a list shows it or if a decision concerns it. Otherwise, only the fields useful to a total or a drop-down list.
 function donneesVisibles(app, d, roles, identifiant) {
   const blocs = ouverts(app, roles).flatMap((e) => e.blocs), taches = d.taches.filter((t) => roles.includes(t.role)), entieres = new Set(), tables = {};
   const sources = new Set(blocs.filter((b) => b.type === 'formulaire').flatMap((b) => app.tables.find((t) => t.id === b.table)?.champs.filter((c) => c.type === 'fiche' && (!b.champs.length || b.champs.includes(c.id))).map((c) => c.source) || []));

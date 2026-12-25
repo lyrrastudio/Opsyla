@@ -1,11 +1,11 @@
-// Entrée du studio : rattacher un n8n, se connecter avec son compte n8n, puis autoriser le studio. Trois étapes reliées, comme dans un processus.
+// Studio entrance: link an n8n, sign in with your n8n account, then authorize the studio. Three connected steps, as in a process.
 import { esc } from './rendu.js';
 import { LOGO } from './marque.js';
 import { T, $, api, dire, racine, session, menuLangue } from './commun.js';
 import { occuper, ecouter } from './pages.js';
 
 const hote = (u) => u.replace(/^https?:\/\//, '');
-// Retour vers une application en test, jamais vers une autre adresse.
+// Return to an application under test, never to any other address.
 const suite = () => { const s = new URLSearchParams(location.search).get('suite') || ''; return /^\/app\/[a-z][a-z0-9_]{0,29}\/?$/.test(s) ? s : ''; };
 
 export function pageEntree() {
@@ -19,7 +19,7 @@ export function pageEntree() {
     const deux = ici === 1 ? `<form data-etape="compte" novalidate>${double ? `<p>${T`Saisissez le code de votre application d’authentification.`}</p>${champ('code', T`Code`, 'type="text" inputmode="numeric" autocomplete="one-time-code"')}` : `${champ('email', T`Adresse e-mail`, `type="email" autocomplete="username" value="${esc(email)}"`)}${champ('motDePasse', T`Mot de passe`, 'type="password" autocomplete="current-password"')}`}${erreur}<button class="b fort">${T`Se connecter`}</button></form>`
       : ici > 1 ? `<p class="su">${esc(session.compte.email)}</p>` : `<p>${T`Le même que dans n8n.`}</p>`;
     const trois = ici < 2 ? `<p>${T`n8n vous demandera votre accord, une seule fois.`}</p>` : session.compte.gestion ? `<p>${T`Autorisez le studio à créer des workflows et des tables dans n8n. Vous reviendrez ici ensuite.`}</p><button class="b fort" data-entree="autoriser">${T`Ouvrir n8n`}</button>${erreur}` : `<p>${T`L’autorisation de n8n manque ou a expiré. Le propriétaire ou un administrateur de n8n doit se connecter ici pour la donner.`}</p><button class="b" data-entree="sortir">${T`Changer de compte`}</button>`;
-    // Studio déjà rattaché : la personne ne voit que ce qui la concerne.
+    // Studio already linked: people only see what concerns them.
     const tout = premiere || ici === 2;
     return [['dehors', T`Votre n8n`, un], ['personne', T`Votre compte n8n`, deux], ...(tout ? [['donnees', T`Autorisation`, trois]] : [])].map(([k, nom, corps], i) => `<li class="etape ${k} ${i < ici ? 'faite' : i === ici ? 'active' : 'attente'}"${i === ici ? ' aria-current="step"' : ''}><h2>${nom}</h2><div>${corps}</div></li>`).join('');
   };
@@ -28,7 +28,7 @@ export function pageEntree() {
     racine.innerHTML = `<main class="porte"><div class="coin"><span class="enseigne">${LOGO}</span>${menuLangue()}</div><h1>${premiere ? T`Reliez Opsyla à votre n8n` : session.compte ? T`Autorisez Opsyla dans n8n` : T`Connectez-vous à Opsyla`}</h1><ol>${etapes()}</ol></main>`;
     $('.active input')?.focus();
   };
-  const memoire = {}; // le mot de passe attend ici, le temps de saisir le code de double authentification
+  const memoire = {}; // the password waits here while the two-factor code is being typed
   dessiner();
   ecouter({
     submit: (ev) => {

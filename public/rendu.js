@@ -1,4 +1,4 @@
-// Dessine une application à partir de son modèle. Le même code sert à l'aperçu du studio et à l'application publiée.
+// Draws an application from its model. The same code serves the studio preview and the published application.
 import { traduire, PAYS } from './langue.js';
 import { dictee, ecoute, dicter, lire } from './voix.js';
 import { RICHES, avatar, composer, enDuo, filtrer, iconeEcran, initiales, modeleDe, ton } from './riche.js';
@@ -10,12 +10,12 @@ import { champsDe, etatRegles, derouler, memoriser, remplacer, aDesRegles, estOu
 const langueDe = (app) => (app.langue === 'en' ? 'en' : 'fr'), tr = (app) => traduire(langueDe(app));
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-/* ---------- couleurs lisibles quelle que soit la teinte choisie ---------- */
+/* ---------- colors that stay readable whatever the chosen hue ---------- */
 const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 const assombrir = (h, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
 const eclaircir = (h, k) => `#${[1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16); return Math.round(v + (255 - v) * k).toString(16).padStart(2, '0'); }).join('')}`;
-// Modèles visuels : nom et description montrés dans le studio. Les styles sont dans modeles.css.
+// Visual templates: name and description shown in the studio. The styles are in modeles.css.
 export const MODELES = {
   cockpit: ['Cockpit', 'Outil de pilotage : menu profond, grande feuille claire, chiffres et listes serrés. Pour suivre une activité au quotidien.'],
   concierge: ['Concierge', 'Portail de services : paysage en ouverture, accès en grandes cartes. Pour les demandes des salariés.'],
@@ -31,15 +31,15 @@ export const MODELES = {
   registre: ['Registre', 'Compact : onglets, tableaux quadrillés, petits caractères. Pour saisir et consulter beaucoup.'],
 };
 export function variables(couleur) {
-  // Pour le modèle sombre : même teinte, poussée au plus vif avant d'être éclaircie.
+  // For dark templates: same hue, pushed to its most vivid before being lightened.
   const rvb = [1, 3, 5].map((i) => parseInt(couleur.slice(i, i + 2), 16)), k = 255 / Math.max(...rvb, 1);
   let clair = `#${rvb.map((v) => Math.min(255, Math.round(v * k)).toString(16).padStart(2, '0')).join('')}`; while (contraste(clair, '#2a3040') < 5.5) clair = eclaircir(clair, 0.1);
   let fonce = couleur; while (contraste(fonce, '#ffffff') < 5.5) fonce = assombrir(fonce, 0.9);
   return `--c:${couleur};--ct:${contraste(couleur, '#ffffff') >= 4.5 ? '#ffffff' : '#14161c'};--cf:${fonce};--cl:${clair}`;
 }
 
-/* ---------- valeurs ---------- */
-// Nombres, dates et « Oui / Non » suivent la langue de l'application dessinée.
+/* ---------- values ---------- */
+// Numbers, dates and "Yes / No" follow the language of the application being drawn.
 let pays = PAYS.fr, nb = new Intl.NumberFormat(PAYS.fr, { maximumFractionDigits: 2 }), oui = 'Oui', non = 'Non', signe = 'Signé', compter = (n) => `${n} ligne${n > 1 ? 's' : ''}`;
 function parler(app) { const T = tr(app); pays = PAYS[langueDe(app)]; nb = new Intl.NumberFormat(pays, { maximumFractionDigits: 2 }); oui = T`Oui`; non = T`Non`; signe = T`Signé`; compter = (n) => (n > 1 ? T`${n} lignes` : T`${n} ligne`); }
 export const nombreCourt = (v) => nb.format(v), paysCourant = () => pays;
@@ -48,7 +48,7 @@ const jour = (v) => { const d = new Date(`${v}T12:00:00`); return Number.isNaN(+
 export const moment = (v) => { const d = new Date(v); return Number.isNaN(+d) ? '' : d.toLocaleString(pays, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
 const resumer = (c, v) => { const n = pleines(c, v).length, t = totalLignes(c, v); return n ? `${compter(n)}${t === null ? '' : ` (${nb.format(t)})`}` : ''; };
 export const valeur = (c, v) => (v === null || v === undefined || v === '' ? '' : c.type === 'lignes' ? resumer(c, v) : c.signature ? signe : c.type === 'nombre' ? (/ann[ée]e|exercice/i.test(c.nom) ? String(v) : nb.format(v)) : c.type === 'date' ? jour(v) : c.type === 'ouinon' ? (v ? oui : non) : c.type === 'fichier' ? String(v).replace(/^[^/]*\//, '') : String(v));
-// Choix d'un champ « fiche » : le premier champ de chaque ligne de sa table, précisé par le deuxième quand deux lignes portent le même nom.
+// Choices of a "fiche" field: the first field of each row of its table, completed by the second when two rows share the same name.
 export function choixFiche(app, c, tables) {
   parler(app); const t = app.tables.find((x) => x.id === c.source), lignes = tables?.[c.source] || []; if (!t?.champs.length) return [];
   const [a, b] = t.champs, nom = (l) => valeur(a, l[a.id]).trim(), compte = (x, f) => lignes.filter((l) => f(l) === x).length;
@@ -56,14 +56,14 @@ export function choixFiche(app, c, tables) {
   return [...new Set(lignes.map(precis).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'fr', { numeric: true }));
 }
 export const lignesDe = (b, t, e) => (e.donnees.tables[t.id] || []).filter((l) => (!b.filtre || l.statut === b.filtre) && (!b.miens || l.auteur === (e.compte?.identifiant || e.role))).sort((x, y) => y.id - x.id);
-// Un compte est montré par son nom, un profil par le sien.
+// An account is shown by its name, a profile by its own.
 export const qui = (e, x) => (Object.hasOwn(e.donnees.noms || {}, x) ? e.donnees.noms[x] : x);
 export const mesTaches = (e) => e.donnees.taches.filter((t) => t.statut === 'a_traiter' && t.role === e.role);
-// Échéance d'une décision, quand l'étape en a une.
+// Due date of a decision, when the step has one.
 export const limite = (app, k) => { const d = k.echeance && new Date(k.echeance); if (!d || Number.isNaN(+d)) return ''; const T = tr(app), passe = d < Date.now(); return `<p class="a-limite${passe ? ' passee' : ''}">${passe ? T`En retard, à traiter avant le ${moment(d)}` : T`À traiter avant le ${moment(d)}`}</p>`; };
 export const ecransVisibles = (app, role) => app.ecrans.filter((x) => !x.roles.length || x.roles.includes(role));
 
-/* ---------- blocs ---------- */
+/* ---------- blocks ---------- */
 export function saisie(b, c, v, app, e, regles, place = '') {
   const T = tr(app), id = `${b.id}-${c.id}`, ref = `${b.id}.${c.id}`, requis = regles.requis.has(ref), el = ` data-el="${esc(ref)}"${place}${regles.caches.has(ref) ? ' hidden' : ''}`;
   const a = `id="${esc(id)}" name="${esc(c.id)}"${requis ? ' required' : ''}${regles.bloques.has(ref) ? ' disabled' : ''}`;
@@ -79,20 +79,20 @@ export function saisie(b, c, v, app, e, regles, place = '') {
       : `<input ${a} type="${c.type === 'nombre' ? 'number' : c.type === 'date' ? 'date' : 'text'}"${c.type === 'nombre' ? ' step="any"' : ''} value="${esc(v)}">`;
   return `<div class="a-champ" data-type="${c.type}"${el}><label for="${esc(id)}">${esc(c.nom)} <span${requis ? ' hidden' : ''}>(${T`facultatif`})</span></label>${champ}${app.voix && dictee() && ['texte', 'long'].includes(c.type) ? `<button type="button" class="a-lien" data-dicter="${esc(id)}" aria-pressed="false">${T`Dicter`}</button>` : ''}</div>`;
 }
-// Les champs d'un formulaire, en lignes et colonnes quand la personne les a disposés.
+// The fields of a form, in rows and columns when the person has laid them out.
 export function champsPoses(b, t, app, e, regles) {
   const s = e.saisies?.[b.id] || {}, cs = champsDe(b, t), un = (c, place) => saisie(b, c, s[c.id], app, e, regles, place);
   return b.dispo?.length ? dessinerRangees(placesDe(b, cs), (p, place) => un(cs.find((c) => c.id === p.id), place)) : cs.map((c) => un(c)).join('');
 }
 export const statut = (s) => `<span class="a-statut${['Nouveau', 'New'].includes(s) ? ' neuf' : ''} ton-${ton(s)}">${esc(s)}</span>`;
 
-// Dernière proposition de l'agent IA pour un dossier, montrée à la personne qui décide.
+// Latest suggestion of the AI agent for a record, shown to the person who decides.
 export const proposition = (e, dossier, source) => e.donnees.journal.filter((j) => j.dossier_id === dossier && j.source === source && ['IA', 'AI'].includes(j.acteur)).at(-1);
 export const avis = (app, j) => (j ? `<div class="a-ia"><p><strong>${esc(j.action)}</strong> ${esc(j.detail)}</p>${app.voix && ecoute() ? `<button type="button" class="a-lien" data-lire="${esc(j.detail)}">${tr(app)`Écouter`}</button>` : ''}</div>` : '');
 
 export const libre = (T) => `<p class="a-libre">${T`Emplacement libre`}</p>`;
 export const imageSignee = (c, l, e) => `<img class="a-signee" src="${esc(e.fichiers + String(l[c.id]).split('/')[0])}" alt="${esc(c.nom)}">`;
-// « e » : role, ecran, donnees, saisies, commentaires, dossier, message. « edition » rend les blocs sélectionnables.
+// "e": role, ecran, donnees, saisies, commentaires, dossier, message. "edition" makes blocks selectable.
 export function dessiner(app, e, edition) {
   const T = tr(app); parler(app);
   const visibles = edition ? app.ecrans : ecransVisibles(app, e.role);
@@ -104,7 +104,7 @@ export function dessiner(app, e, edition) {
     <nav aria-label="${T`Écrans`}"${v ? ' inert' : ''}>${visibles.map((x, i) => `<button data-vers="${esc(x.id)}"${x === ecran ? ' aria-current="page"' : ''}>${iconeEcran(x, i)}<span>${esc(x.nom)}</span>${aTaches(x) && n ? `<span class="a-pastille">${n}</span>` : ''}</button>`).join('')}</nav>${v ? `<div class="a-voile"><div class="a-fenetre" role="alertdialog" aria-modal="true" aria-labelledby="a-fenetre-texte"><p id="a-fenetre-texte">${esc(v.texte)}</p><div class="a-choix"><button class="a-bouton" data-fenetre="oui">${v.confirmer ? T`Continuer` : T`J’ai compris`}</button>${v.confirmer ? `<button class="a-bouton second" data-fenetre="non">${T`Annuler`}</button>` : ''}</div></div></div>` : ''}</div>`;
 }
 const ecranDe = (app, e, edition) => { const l = edition ? app.ecrans : ecransVisibles(app, e.role); return l.find((x) => x.id === e.ecran) || l[0]; };
-// Applique l'état des règles sans redessiner : la personne garde sa place dans le champ qu'elle remplit.
+// Applies the state of the rules without redrawing: people keep their place in the field they are filling in.
 function ajuster(racine, app, e, edition) {
   const ecran = ecranDe(app, e, edition); if (!ecran?.regles?.length || e.dossier) return; const r = etatRegles(app, ecran, e);
   for (const el of racine.querySelectorAll('.a [data-el]')) {
@@ -112,7 +112,7 @@ function ajuster(racine, app, e, edition) {
     const c = el.querySelector('fieldset, input, select, textarea'), q = r.requis.has(ref), s = el.querySelector('label > span, legend > span'); if (!c) continue; c.disabled = r.bloques.has(ref); c.required = q; if (s && el.tagName !== 'LABEL') s.hidden = q;
   }
 }
-// Page de connexion, dans le style de l'application. Elle ne dit jamais quels comptes existent.
+// Sign-in page, in the application's style. It never says which accounts exist.
 export function dessinerConnexion(app, { provisoire, change, ferme, message, recu }) {
   const T = tr(app), champ = (nom, titre, type, auto, aide = '') => `<div class="a-champ"><label for="e-${nom}">${titre}</label><input id="e-${nom}" name="${nom}" type="${type}" autocomplete="${auto}" autocapitalize="off" spellcheck="false"${aide ? ` aria-describedby="e-${nom}-aide"` : ''}>${aide ? `<p class="a-detail" id="e-${nom}-aide">${aide}</p>` : ''}</div>`;
   const corps = ferme ? `<p class="a-texte">${esc(message)}</p><button type="button" class="a-bouton" data-compte="sortir">${T`Se déconnecter`}</button>`
@@ -120,7 +120,7 @@ export function dessinerConnexion(app, { provisoire, change, ferme, message, rec
       : `<h2>${T`Se connecter`}</h2>${champ('identifiant', T`Identifiant`, 'text', 'username')}${champ('motDePasse', T`Mot de passe`, 'password', 'current-password')}<p class="a-erreur" role="alert">${esc(message)}</p><button class="a-bouton">${T`Se connecter`}</button>`;
   return `<div class="a a-entree riche m-${modeleDe(app)}" style="${variables(app.couleur)}"><header><div class="a-image">${scene(RICHES[modeleDe(app)].scene, app.nom)}</div><i class="a-marque" aria-hidden="true">${esc(initiales(app.nom))}</i><h1>${esc(app.nom)}</h1>${app.description ? `<p>${esc(app.description)}</p>` : ''}</header><main><form data-entree novalidate>${corps}</form></main></div>`;
 }
-// Quand le menu défile, l'écran ouvert reste visible.
+// When the menu scrolls, the open screen stays visible.
 export function montrerOnglet(racine) { const n = racine.querySelector('.a > nav'), b = n?.querySelector('[aria-current]'); if (b) n.scrollLeft = b.offsetLeft - n.offsetLeft - (n.clientWidth - b.offsetWidth) / 2; }
 export function lireFormulaire(app, b, form, saisies, regles) {
   const t = app.tables.find((x) => x.id === b.table), r = {};
@@ -133,7 +133,7 @@ export function manque(app, b, d, regles) {
   return c && { champ: c.id, texte: tr(app)`Remplissez « ${c.nom} ».` };
 }
 
-// Un document choisi est lu tout de suite : il reste choisi même si l'écran se redessine.
+// A chosen document is read at once: it stays chosen even if the screen is redrawn.
 export const lireFichier = async (x) => ({ nom: x.name, type: x.type, contenu: await new Promise((ok, non) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = non; r.readAsDataURL(x); }) });
 function joindre({ app, e }, el) {
   const f = el.closest('[data-formulaire]'), s = ((e.saisies ||= {})[f.dataset.formulaire] ||= {}), x = el.files[0], erreur = f.querySelector('.a-erreur'); erreur.textContent = ''; delete s[el.name]; if (!x) return;
@@ -141,22 +141,22 @@ function joindre({ app, e }, el) {
   e.lecture = lireFichier(x).then((v) => { s[el.name] = v; }, () => { erreur.textContent = tr(app)`Ce document est illisible.`; });
 }
 
-// Branche les gestes communs. « agir » reçoit envoyer, decider, et pour le studio : edition, observer, trace. « redessiner » est appelé après chaque changement d'état.
-// Rend « arriver », à appeler après chaque dessin : c'est lui qui déroule les règles d'ouverture d'un écran.
+// Wires the shared interactions. "agir" receives envoyer, decider and, for the studio: edition, observer, trace. "redessiner" is called after each change of state.
+// Returns "arriver", to be called after each drawing: it runs the opening rules of a screen.
 export function brancher(racine, etat, redessiner, agir) {
   const ici = () => { const { app, e } = etat(); return { app, e, ecran: app && ecranDe(app, e, agir.edition) }; };
   const trouver = (ref) => { const { app, e } = etat(), [id, champ] = ref.split('.'), b = app.ecrans.flatMap((x) => x.blocs).find((x) => x.id === id), champs = app.tables.find((t) => t.id === b?.table)?.champs, c = champs?.find((x) => x.id === champ); return c && { b, c, champs, saisies: ((e.saisies ||= {})[id] ||= {}) }; };
   const compter2 = () => { const { app } = etat(); if (app) { parler(app); recompter(racine, trouver); } };
   const suivre = () => { const { app, e } = ici(); if (app) { ajuster(racine, app, e, agir.edition); compter2(); } agir.observer?.(); };
   const change = (ref) => enchainer(async () => { await new Promise((s) => setTimeout(s)); const r = await jouer('change', ref); if (r.vers) aller(r.vers); });
-  // Ajouter ou retirer une ligne ne redessine que ces lignes ; la main passe à la ligne utile.
+  // Adding or removing a line only redraws those lines; focus moves to the relevant line.
   function lignes(ref, ls, rang) {
     const x = trouver(ref), z = racine.querySelector(`[data-el="${CSS.escape(ref)}"] fieldset`); x.saisies[x.c.id] = ls; const l = z.querySelector('legend').outerHTML; parler(etat().app); z.innerHTML = l + saisieLignes(ref, x.c, ls, tr(etat().app));
     z.querySelector(`[data-saisie][data-rang="${Math.min(rang, Math.max(ls.length, 1) - 1)}"]`)?.focus(); suivre(); change(ref);
   }
   installerSignature(racine, (ref, v) => { const x = trouver(ref); if (!x) return; x.saisies[x.c.id] = v; suivre(); change(ref); });
   const formulaire = (id) => racine.querySelector(`[data-formulaire="${id}"]`);
-  // Une fenêtre se pose sur l'application, puis rend la main au champ quitté.
+  // A dialog sits on top of the application, then gives focus back to the field that was left.
   function fenetre(e, v) {
     const place = document.activeElement?.id; e.fenetres = (e.fenetres || 0) + 1;
     return new Promise((ok) => {
@@ -183,14 +183,14 @@ export function brancher(racine, etat, redessiner, agir) {
     if (ecrit && !r.vers) { ajuster(racine, app, e, agir.edition); compter2(); } agir.observer?.(); return r;
   }
   const enchainer = (fn) => { const { e } = etat(); e.file = (e.file || Promise.resolve()).then(fn).catch((err) => console.error(err)); return e.file; };
-  // L'écran affiché a changé : ses règles d'ouverture se déroulent une fois.
+  // The displayed screen has changed: its opening rules run once.
   function arriver() {
     remettreSignatures(racine, (ref) => trouver(ref)?.saisies[ref.split('.')[1]]);
     const { app, e, ecran } = ici(); if (!app || !ecran || e.dossier || e.fenetre) return; const cle = `${ecran.id}|${e.role}`; if (e.ouvert === cle) return;
     e.ouvert = cle; if (Object.keys(e.gestes || {}).length) { e.gestes = {}; ajuster(racine, app, e, agir.edition); }
     memoriser(app, ecran, e); if (aDesRegles(ecran, 'ouverture', '')) enchainer(async () => {
       const r = await jouer('ouverture', ''); if (!r.vers || r.vers === ecran.id) return;
-      // Dans le studio, on doit pouvoir rester sur l'écran pour le modifier.
+      // In the studio, it must be possible to stay on the screen in order to edit it.
       if (agir.edition) { e.message = tr(app)`Une règle ouvre ici l’écran « ${app.ecrans.find((x) => x.id === r.vers)?.nom || '?'} ».`; redessiner(); } else aller(r.vers);
     });
   }
@@ -204,7 +204,7 @@ export function brancher(racine, etat, redessiner, agir) {
     else if ('vers' in d) { e.ecran = d.vers; e.dossier = null; e.message = ''; redessiner(true); }
     else if ('dossier' in d) {
       e.dossier = { table: d.table, id: Number(d.dossier) }; e.message = '';
-      // Fiche à côté de la liste : la liste ne bouge pas.
+      // Record beside the list: the list does not move.
       const cote = enDuo(app, e, ecranDe(app, e, agir.edition)) && racine.querySelector('.a').clientWidth >= 720; redessiner(!cote); if (cote) racine.querySelector('.a-volet [data-fermer]')?.focus({ preventScroll: true });
     }
     else if ('filtre' in d || 'tri' in d) {
@@ -235,7 +235,7 @@ export function brancher(racine, etat, redessiner, agir) {
     if (el.dataset.saisie) { change(el.dataset.saisie); return; }
     if (!f || !el.name) return; const ref = `${f.dataset.formulaire}.${el.name}`;
     if (el.type === 'file') { joindre(etat(), el); await e.lecture; suivre(); }
-    // Un tour d'attente : le champ suivant a pris la main, on saura où revenir après une fenêtre.
+    // Wait one tick: the next field has taken focus, so we will know where to return after a dialog.
     enchainer(async () => { await new Promise((s) => setTimeout(s)); const r = await jouer('change', ref); if (r.vers) aller(r.vers); });
   });
   racine.addEventListener('submit', async (ev) => {
@@ -244,7 +244,7 @@ export function brancher(racine, etat, redessiner, agir) {
     const refuser = (texte, champ) => { const f = formulaire(id); if (!f) return; f.querySelector('.a-erreur').textContent = texte; if (champ) (f.elements[champ] || f.querySelector(`[data-el="${CSS.escape(`${id}.${champ}`)}"] input`))?.focus(); else f.querySelector('.a-erreur').scrollIntoView({ block: 'nearest' }); };
     e.envoi = true;
     try {
-      await e.lecture; await e.file; if (e.fenetre || (e.fenetres || 0) !== vues) return; // une règle vient de parler : la personne relit avant d'envoyer
+      await e.lecture; await e.file; if (e.fenetre || (e.fenetres || 0) !== vues) return; // a rule has just spoken: the person reads again before submitting
       const lireTout = () => { const r = etatRegles(app, ecran, e), d = lireFormulaire(app, b, formulaire(id), e.saisies?.[id], r); return { d, m: manque(app, b, d, r) }; };
       if (!formulaire(id)) return; let { d, m } = lireTout(); if (m) { refuser(m.texte, m.champ); return; }
       const r = await jouer('envoi', id); if (!formulaire(id)) return; if (r.arret) { refuser(r.texte); return; }

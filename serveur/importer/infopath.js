@@ -1,4 +1,4 @@
-// Formulaire InfoPath : le schéma donne les champs, la vue donne les libellés et les choix. Il n'a pas de processus.
+// InfoPath form: the schema gives the fields, the view gives the labels and choices. It has no process.
 const { T } = require('../langue');
 const { lireXml, enfants, tous, brut, espacer, decoder, Illisible } = require('./outils');
 const { Flux, court } = require('./flux');

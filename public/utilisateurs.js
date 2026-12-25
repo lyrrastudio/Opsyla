@@ -1,9 +1,9 @@
-// Utilisateurs d'une application, rangés par profil. Les comptes sont communs à toutes les branches.
+// Users of an application, grouped by profile. Accounts are shared by all branches.
 import { esc } from './rendu.js';
 import { T, LANGUE, $, api, dire, dialogue } from './commun.js';
 import { occuper } from './pages.js';
 
-// Se dessine dans « z », au centre de l'éditeur. « compter » reçoit le nombre de comptes à chaque lecture.
+// Drawn inside "z", at the center of the editor. "compter" receives the number of accounts on each read.
 export async function panneauUtilisateurs(z, id, compter) {
   let e = await api(`apps/${id}/utilisateurs`);
   const jour = (d) => new Date(d).toLocaleString(LANGUE === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

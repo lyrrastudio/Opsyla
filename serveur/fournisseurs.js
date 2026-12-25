@@ -1,4 +1,4 @@
-// Trois fournisseurs d'IA, une seule façon de leur parler. Les fonctions « …IA » sont autonomes : le compilateur les recopie telles quelles dans les nœuds Code de n8n.
+// Three AI providers, one way of talking to them. The "…IA" functions are self-contained: the compiler copies them as they are into n8n's Code nodes.
 
 const { T } = require('./langue');
 function corpsIA(f, modele, systeme, texte, documents, schema, max) {
@@ -6,7 +6,7 @@ function corpsIA(f, modele, systeme, texte, documents, schema, max) {
   if (f === 'anthropic') {
     const c = { model: modele, max_tokens: max, system: systeme, output_config: { format: { type: 'json_schema', schema } }, messages: [{ role: 'user', content: [
       ...docs.map((d) => ({ type: d.type === 'application/pdf' ? 'document' : 'image', source: { type: 'base64', media_type: d.type, data: d.contenu } })), { type: 'text', text: texte }] }] };
-    // Si le modèle décline à tort, Anthropic repose la question à un autre de ses modèles.
+    // If the model declines wrongly, Anthropic asks another of its models the question again.
     if (/^claude-(opus-5|sonnet-5-[56]|fable-5-[12])/.test(modele)) c.fallbacks = 'default';
     return c;
   }
@@ -20,7 +20,7 @@ function entetesIA(f, modele) {
   if (f !== 'anthropic') return {};
   return { 'anthropic-version': '2026-10-21', ...(/^claude-(opus-5|sonnet-5-[56]|fable-5-[12])/.test(modele) ? { 'anthropic-beta': 'server-side-fallback-2026-07-01' } : {}) };
 }
-// Rend { valeur } ou { erreur }, avec les tokens consommés dans les deux cas.
+// Returns { valeur } or { erreur }, with the tokens used in both cases.
 function lireIA(f, code, corps) {
   const c = corps && typeof corps === 'object' ? corps : {}, u = c.usage || {};
   const tokens = f === 'anthropic' ? { entree: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0), sortie: u.output_tokens || 0 } : { entree: u.prompt_tokens || 0, sortie: u.completion_tokens || 0 };
@@ -47,8 +47,8 @@ function lireIA(f, code, corps) {
   } catch { return non(T`La réponse de l’IA est illisible.`); }
 }
 
-/* ---------- réglages ---------- */
-// Tarifs en dollars par million de tokens, relevés le 24 décembre 2026 sur les pages officielles. Modifiables dans le studio.
+/* ---------- settings ---------- */
+// Prices in dollars per million tokens, taken on December 24, 2026 from the official pages. They can be changed in the studio.
 const DEFAUTS = {
   studio: { fournisseur: 'claude-code', modele: '' }, agents: { fournisseur: 'anthropic', modele: 'claude-opus-5-6' }, taux: 0,
   fournisseurs: {
@@ -74,19 +74,19 @@ function normaliserReglages(b = {}) {
   const choix = (c, d, permis) => { const q = permis.includes(c?.fournisseur) ? c.fournisseur : d.fournisseur; return { fournisseur: q, modele: q === 'claude-code' ? '' : f[q].modeles.some((m) => m.id === c?.modele) ? c.modele : f[q].modeles[0]?.id || '' }; };
   return { studio: choix(b.studio, DEFAUTS.studio, Object.keys(NOMS)), agents: choix(b.agents, DEFAUTS.agents, Object.keys(f)), taux: positif(b.taux, 10) || TAUX, fournisseurs: f };
 }
-const TAUX = 0.94; // euros pour un dollar (Banque centrale européenne, 23 décembre 2026), modifiable
+const TAUX = 0.94; // euros for one dollar (European Central Bank, December 23, 2026), can be changed
 
-// n8n tourne dans Docker : « localhost » y désigne n8n lui-même, pas cet ordinateur.
+// n8n runs in Docker: there, "localhost" means n8n itself, not this computer.
 const vuDeN8n = (a) => a.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)(?=[:/]|$)/, `$1${process.env.HOTE_VU_DE_N8N || 'host.docker.internal'}`);
 const adresse = (f, r) => (f === 'anthropic' ? 'https://api.anthropic.com/v1/messages' : `${f === 'openai' ? 'https://api.openai.com/v1' : vuDeN8n(r.fournisseurs.local.adresse)}/chat/completions`);
 
-// Le choix d'une application, sinon le choix par défaut des agents.
+// The choice made by an application, otherwise the default choice for agents.
 function resoudre(ia, r) {
   const f = r.fournisseurs[ia?.fournisseur] ? ia.fournisseur : r.agents.fournisseur, ms = r.fournisseurs[f].modeles;
   const m = ms.find((x) => x.id === ia?.modele) || (f === r.agents.fournisseur && ms.find((x) => x.id === r.agents.modele)) || ms[0];
   return { fournisseur: f, modele: m?.id || '', prix: { entree: m?.entree || 0, sortie: m?.sortie || 0 }, taux: r.taux, url: adresse(f, r), comportement: ia?.comportement || '', budget: ia?.budget || 0 };
 }
-// Nœud n8n qui appelle le fournisseur. La clé reste dans n8n : le studio n'en connaît que le nom.
+// n8n node that calls the provider. The key stays in n8n: the studio only knows its name.
 const noeudAppel = (f, url, acces, corps, entetes) => ({
   type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, ...(acces ? { credentials: { [TYPE_ACCES[f]]: acces } } : {}),
   parameters: {

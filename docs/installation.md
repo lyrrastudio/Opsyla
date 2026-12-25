@@ -1,6 +1,6 @@
 # Installation
 
-[Retour à la présentation](../README.md)
+[Retour à la présentation](../README.md) | [English](en/installation.md)
 
 ## Ce qu'il faut
 

@@ -1,6 +1,6 @@
 # Versions et environnements
 
-[Retour à la présentation](../README.md)
+[Retour à la présentation](../README.md) | [English](en/versions.md)
 
 Chaque application a son propre dépôt git, géré par le studio. Il est rangé dans `donnees/depots/<application>.git`.
 

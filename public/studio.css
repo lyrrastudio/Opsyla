@@ -1,4 +1,4 @@
-/* Studio : des panneaux clairs posés sur un fond lavande, un seul violet pour agir. Les cordons des schémas portent la couleur de la réponse. */
+/* Studio: light panels on a lavender background, a single purple for actions. The cords of the diagrams carry the color of the answer. */
 :root {
   --leve: light-dark(#fff, #453d74); --signe: light-dark(#5b3fe0, #a898ff); --reflet: light-dark(#fff, rgb(255 255 255 / .07));
   --encre: light-dark(#1d1a33, #f1effa); --second: light-dark(#5a5676, #b4afcf); --etabli: light-dark(#eceaf7, #17142a); --feuille: light-dark(#fff, #211e36); --trait: light-dark(#e4e0f2, #37325a); --bord: light-dark(#c9c3e0, #524b7d); --champ: light-dark(#8a84a9, #8a84a9);
@@ -8,7 +8,7 @@
   --ombre: 0 1px 2px rgb(45 34 99 / .05), 0 .6rem 1.8rem rgb(45 34 99 / .07);
   color-scheme: light; font: 400 .9063rem/1.45 "Avenir Next", "Segoe UI", "Noto Sans", sans-serif; color: var(--encre);
 }
-/* Mode sombre : le studio seulement. L'aperçu d'une application garde ses couleurs. */
+/* Dark mode: the studio only. The preview of an application keeps its colors. */
 :root[data-theme="sombre"] { color-scheme: dark; } :root[data-theme="auto"] { color-scheme: light dark; }
 .cadre, .mini { color-scheme: light; }
 @media print { :root:root { color-scheme: light; } }
@@ -37,7 +37,7 @@ button { cursor: pointer; }
 .rond-b:disabled { opacity: .4; cursor: default; }
 .mini-b { width: 1.9rem; height: 1.9rem; }
 
-/* Pages hors éditeur */
+/* Pages outside the editor */
 .accueil { max-width: 64rem; margin: 0 auto; padding: clamp(1.5rem, 6vh, 4.5rem) 1.5rem 4rem; }
 .accueil h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); line-height: 1.1; font-weight: 600; letter-spacing: -.025em; max-width: 20ch; text-wrap: balance; }
 .accueil .chapo { margin-top: .9rem; font-size: 1.0625rem; color: var(--second); max-width: 60ch; }
@@ -45,7 +45,7 @@ button { cursor: pointer; }
 .connexion { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-top: 1rem; padding: .9rem 1.1rem; border-radius: 18px; background: var(--feuille); box-shadow: var(--ombre); }
 .connexion p { max-width: 60ch; }
 
-/* Éditeur */
+/* Editor */
 .s { display: grid; grid-template: 3.5rem minmax(0, 1fr) / 16.5rem minmax(0, 1fr) 19.5rem; grid-template-areas: "haut haut haut" "gauche centre droite"; gap: .75rem; height: 100dvh; min-width: 64rem; padding: .75rem; }
 .haut, .gauche, .droite, .atelier { border-radius: 22px; background: light-dark(rgb(255 255 255 / .82), rgb(44 39 72 / .82)); box-shadow: inset 0 0 0 1px var(--reflet), var(--ombre); }
 .haut { grid-area: haut; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; padding: 0 .6rem; border-radius: 99px; }
@@ -127,7 +127,7 @@ dialog.fenetre-p { width: min(76rem, calc(100vw - 2rem)); max-height: calc(100dv
 .absent-p { display: grid; place-items: center; min-height: 12rem; border-radius: 10px; border: 1px dashed var(--bord); color: var(--second); }
 @media (max-width: 60rem) { .proposition { grid-template-columns: minmax(0, 1fr); } }
 
-/* Schémas : processus et règles */
+/* Diagrams: processes and rules */
 .atelier { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
 .tete-plan { position: relative; z-index: 3; display: flex; align-items: center; gap: .5rem; min-width: 0; padding: .55rem .6rem; }
 .onglets { display: flex; align-items: center; gap: .2rem; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -181,7 +181,7 @@ dialog.fenetre-p { width: min(76rem, calc(100vw - 2rem)); max-height: calc(100dv
 .vide-plan { padding: 1rem 1.2rem; color: var(--second); }
 .vide-plan .b { margin-top: .75rem; }
 
-/* Réglages */
+/* Settings */
 .droite h2 { margin-bottom: .9rem; }
 .droite h3 { margin: 1.4rem 0 .5rem; font-size: .9063rem; font-weight: 600; }
 .r { display: grid; gap: .25rem; margin-bottom: .8rem; }
@@ -215,7 +215,7 @@ dialog .b { font: inherit; font-weight: 500; }
 dialog .b.fort { font-weight: 600; }
 dialog .fin { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
 
-/* Choix du modèle visuel : les vignettes sont de vraies applications réduites */
+/* Choosing the visual template: the thumbnails are real applications, scaled down */
 dialog.galerie { width: min(68rem, calc(100vw - 3rem)); max-height: calc(100dvh - 3rem); box-sizing: border-box; overflow: auto; }
 .modeles { display: grid; grid-template-columns: repeat(auto-fill, 300px); justify-content: space-between; gap: 1.5rem 1rem; margin-bottom: 1.25rem; }
 .modeles.mobile { grid-template-columns: repeat(auto-fill, 150px); }
@@ -241,7 +241,7 @@ dialog.galerie h3 { margin: 0 0 .9rem; font-size: 1.0625rem; }
 #avis.erreur { background: var(--alerte); }
 @media (max-width: 64rem) { body:has(.s) { overflow-x: auto; } }
 
-/* Travaux de l'IA : un coin d'écran, le même sur toutes les pages */
+/* AI jobs: a corner of the screen, the same on every page */
 #travaux ul { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 19; display: grid; gap: .6rem; width: min(23rem, calc(100vw - 2.5rem)); max-height: 70dvh; overflow-y: auto; margin: 0; padding: .25rem; list-style: none; }
 .travail { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; gap: .75rem; align-items: start; padding: .85rem; border-radius: 18px; background: var(--feuille); box-shadow: 0 0 0 1px var(--trait), 0 .8rem 2rem rgb(45 34 99 / .18); }
 .travail strong { display: block; font-weight: 600; overflow-wrap: anywhere; }
@@ -261,7 +261,7 @@ dialog.galerie h3 { margin: 0 0 .9rem; font-size: 1.0625rem; }
 .travail .ferme:hover { background: var(--plan-2); }
 .travail .ferme .ico { width: .95rem; height: .95rem; }
 
-/* Règles d'un écran : l'aperçu au-dessus, les cartes reliées en dessous. Les couleurs des cartes se retrouvent autour des éléments de l'écran. */
+/* Rules of a screen: the preview above, the connected cards below. The colors of the cards are repeated around the elements of the screen. */
 .s.regles { grid-template-areas: "haut haut haut" "gauche centre centre"; }
 .s.regles .droite { display: none; }
 .s.regles .centre.deux { grid-template-rows: minmax(0, 1fr) minmax(0, 1.15fr); }
@@ -330,10 +330,10 @@ dialog.galerie h3 { margin: 0 0 .9rem; font-size: 1.0625rem; }
 .condition .ligne + .ligne, .action .ligne + .ligne { flex-wrap: wrap; }
 .condition .ligne + .ligne > :is(select, input), .action .ligne + .ligne > :is(select, input) { flex-basis: 7.5rem; }
 
-/* Leur sommaire reste visible sous la liste des écrans et des données */
+/* Their summary stays visible under the list of screens and data */
 .bas-arbre { flex: none; min-height: 0; padding-block: .5rem; border-top: 1px solid var(--trait); } .bas-arbre h2 { margin: .3rem 0; }
 
-/* Réglages de l'application : une page par sujet, au centre */
+/* Application settings: one page per topic, at the center */
 .fiche-app { display: none; min-width: 0; min-height: 0; overflow-y: auto; border-radius: 22px; background: light-dark(rgb(255 255 255 / .88), rgb(44 39 72 / .88)); box-shadow: inset 0 0 0 1px var(--reflet), var(--ombre); }
 .s.en-app { grid-template-areas: "haut haut haut" "gauche centre centre"; }
 .s.en-app .centre { grid-template-rows: minmax(0, 1fr); }
@@ -367,7 +367,7 @@ dialog.galerie h3 { margin: 0 0 .9rem; font-size: 1.0625rem; }
 .page-app .versions form > label { display: grid; gap: .35rem; } .page-app .versions .branches li[aria-current] { background: var(--plan); }
 .versions .ici { color: var(--second); } .page-app .versions section { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--trait); }
 .haut button[aria-current] { background: var(--doux); color: light-dark(#3f2aa8, #cdc3ff); }
-/* Écran étroit : les pages de réglages restent lisibles, leurs onglets défilent en haut. */
+/* Narrow screen: the settings pages stay readable, their tabs scroll at the top. */
 @media (max-width: 63.9rem) {
   .s.en-app { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "haut" "gauche" "centre"; min-width: 0; }
   .s.en-app :is(.vues, .assistant, .arbre:not(.bas-arbre), .bas-arbre h2) { display: none; }
@@ -376,7 +376,7 @@ dialog.galerie h3 { margin: 0 0 .9rem; font-size: 1.0625rem; }
   .s.en-app .page-app { padding: 1.5rem 1.1rem 2rem; } .s.en-app .page-app .r { grid-template-columns: minmax(0, 1fr); } .s.en-app .page-app .r > :not(:first-child) { grid-column: 1; }
 }
 
-/* Données : une grille au centre, à la place de l'aperçu et des réglages */
+/* Data: a grid at the center, in place of the preview and the settings */
 .tableur { display: none; position: relative; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden; border-radius: 22px; background: light-dark(rgb(255 255 255 / .88), rgb(44 39 72 / .88)); box-shadow: inset 0 0 0 1px var(--reflet), var(--ombre); }
 .s.en-table { grid-template-areas: "haut haut haut" "gauche centre centre"; }
 .s.en-table .centre { grid-template-rows: minmax(0, 1fr); }
@@ -450,7 +450,7 @@ dialog.galerie h3 { margin: 0 0 .9rem; font-size: 1.0625rem; }
 .bulle a.b { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
 .b.fort.rouge { background: var(--alerte); border-color: var(--alerte); }
 
-/* Import et export des lignes d'une table */
+/* Import and export of a table's rows */
 .bulle.exporter { width: 18rem; } .bulle.exporter .gestes-d { padding: 0; border: 0; }
 @media (max-width: 1400px) { .outils-d .court { padding-inline: .6rem; } .outils-d .court span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 dialog.import-d { width: min(54rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); box-sizing: border-box; overflow: auto; }
@@ -472,7 +472,7 @@ dialog.import-d { width: min(54rem, calc(100vw - 2rem)); max-height: calc(100dvh
 .droite .b + .aide { margin-top: .8rem; }
 dialog { background: var(--feuille); }
 
-/* Calcul, colonnes de lignes et jours, dans les réglages. */
+/* Calculation, line columns and days, in the settings. */
 .bulle.champ:has(.colonnes-l) { width: 25rem; } .bulle.lignes { width: 40rem; max-width: calc(100% - 16px); --r: 8px; --texte: var(--encre); --accent: var(--lien); }
 .bulle .souci { margin: 0; }
 .colonnes-l { display: grid; gap: .4rem; min-width: 0; margin: 0; padding: 0; border: 0; } .colonnes-l legend { margin-bottom: .35rem; } .colonnes-l > .b { justify-self: start; }
@@ -481,7 +481,7 @@ dialog { background: var(--feuille); }
 .jours { display: grid; grid-template-columns: 1fr 1fr; } .jours .coche::first-letter { text-transform: uppercase; }
 .page-app .equipe .inviter + .aide { margin-top: .85rem; }
 
-/* ---------- modifier ou essayer, lignes et colonnes ---------- */
+/* ---------- edit or try, rows and columns ---------- */
 .modes button { width: auto; padding: 0 .85rem; font: inherit; font-size: .875rem; font-weight: 600; }
 .cadre:not(.modifie) [data-bloc]:hover { outline: 0; } .cadre.modifie main [data-bloc], .cadre.modifie main [data-bloc] * { cursor: default; }
 .cadre.modifie form [data-el]:hover { outline: 2px dashed light-dark(#b3a6f2, #7768cf); outline-offset: 4px; border-radius: 4px; }

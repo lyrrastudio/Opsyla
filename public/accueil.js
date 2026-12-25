@@ -1,4 +1,4 @@
-// Accueil : la demande est branchée à ce qu'elle produit, et chaque application est montrée telle qu'elle est.
+// Home: the request is plugged into what it produces, and each application is shown as it really is.
 import { esc, dessiner, MODELES } from './rendu.js';
 import { EXEMPLE, donneesExemple } from './exemple.js';
 import { T, LANGUE, $, api, dire, racine, dialogue, MODES } from './commun.js';
@@ -22,7 +22,7 @@ function tuile(a) {
     <div class="pied"><span class="mode-${a.publiee && !a.archivee ? a.mode : 'brouillon'}">${a.archivee ? T`Archivée` : a.publiee ? MODES[a.mode] : T`Brouillon`}</span>${a.branches ? `<a href="#/versions/${esc(a.id)}">${a.branches === 1 ? T`1 autre branche` : T`${a.branches} autres branches`}</a>` : ''}${a.publiee && !a.archivee ? `<a href="/app/${esc(a.id)}" target="_blank" rel="noopener">${T`Ouvrir`}</a>` : ''}${a.publiee && a.droit !== 'consulter' ? `<a href="#/suivi/${esc(a.id)}">${T`Suivi`}</a>` : ''}${a.droit === 'gerer' ? `<a href="#/utilisateurs/${esc(a.id)}">${T`Utilisateurs`}</a>` : ''}</div></li>`;
 }
 
-// Vos applications : une recherche dès qu'il y en a plusieurs, et les archivées à part.
+// Your applications: a search as soon as there are several, with archived ones kept apart.
 export const rayon = (g) => `<section class="rayon"><div class="tete-rayon"><h2>${T`Vos applications`}</h2>${g.apps.length > 1 || g.apps.some((a) => a.archivee) ? `<label class="cherche-app">${ic('loupe')}<input type="search" id="cherche-app" aria-label="${T`Rechercher une application`}" placeholder="${T`Rechercher une application`}" value="${esc(cherche)}"></label><div class="filtres-app" role="group" aria-label="${T`Applications montrées`}"></div>` : ''}</div>${g.apps.length ? `<ul class="tuiles">${g.apps.map(tuile).join('')}</ul><p class="aucune" role="status"></p>` : `<p>${T`Aucune pour le moment. Décrivez la première ci-dessus, ou prenez un exemple.`}</p>`}</section>`;
 function filtrer(g) {
   const mots = sansAccent(cherche).split(/\s+/).filter(Boolean), va = (a) => { const t = sansAccent(`${a.nom} ${a.description}`); return mots.every((m) => t.includes(m)); };

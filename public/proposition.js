@@ -1,4 +1,4 @@
-// Ce que l'IA propose de changer, à lire avant de l'accepter : la liste des changements, et chaque écran avant et après.
+// What the AI suggests changing, to be read before accepting: the list of changes, and each screen before and after.
 import { dessiner, esc } from './rendu.js';
 import { donneesExemple } from './exemple.js';
 import { T, $, api, dialogue } from './commun.js';
@@ -6,7 +6,7 @@ import { T, $, api, dialogue } from './commun.js';
 const pareil = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const tablesDe = (app, e) => app.tables.filter((t) => e.blocs.some((b) => b.table === t.id));
 
-// Rend « appliquer », « refuser » ou null si la fenêtre est simplement fermée.
+// Returns "appliquer", "refuser" or null if the dialog is simply closed.
 export async function montrerProposition(t) {
   const { avant, apres, ecarts, garde } = await api(`ia/travaux/${t.id}/proposition`), general = ['modele', 'couleur', 'format', 'nom', 'langue', 'theme'].some((k) => !pareil(avant[k], apres[k]));
   const ecrans = [...apres.ecrans.filter((e) => { const v = avant.ecrans.find((x) => x.id === e.id); return !v || general || !pareil(v, e) || !pareil(tablesDe(avant, v), tablesDe(apres, e)); }), ...avant.ecrans.filter((e) => !apres.ecrans.some((x) => x.id === e.id))];

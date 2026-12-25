@@ -1,6 +1,6 @@
 # Dépannage
 
-[Retour à la présentation](../README.md)
+[Retour à la présentation](../README.md) | [English](en/troubleshooting.md)
 
 ## Démarrer et se connecter
 

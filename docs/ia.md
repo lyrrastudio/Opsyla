@@ -1,6 +1,6 @@
 # IA et agents
 
-[Retour à la présentation](../README.md)
+[Retour à la présentation](../README.md) | [English](en/ai.md)
 
 L'IA intervient à deux endroits, réglés séparément dans « Réglages de l'IA » :
 

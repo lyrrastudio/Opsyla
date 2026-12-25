@@ -1,10 +1,10 @@
-// Graphiques des applications : barres, parts d'un tout, évolution. Dessinés à partir des dossiers réels, sans bibliothèque.
+// Application charts: bars, shares of a whole, trend. Drawn from the real records, without any library.
 import { esc, valeur, nombreCourt, paysCourant } from './rendu.js';
 import { traduire } from './langue.js';
 
 const mesure = (b, ls) => { if (b.calcul === 'nombre') return ls.length; const vs = ls.map((l) => Number(l[b.champ]) || 0), s = vs.reduce((x, y) => x + y, 0); return b.calcul === 'moyenne' ? (vs.length ? s / vs.length : 0) : s; };
 
-// Dossiers rangés par jour sur deux semaines, par semaine sur quatre mois, par mois au-delà. Une semaine compte sept jours pleins, la dernière finit au dernier dossier.
+// Records grouped by day over two weeks, by week over four months, by month beyond that. A week is seven full days, and the last one ends on the last record.
 export function parPeriode(ls, compter) {
   const ds = ls.map((l) => [new Date(l.createdAt), l]).filter(([d]) => !Number.isNaN(+d)); if (!ds.length) return [];
   const midi = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12), debut = midi(new Date(Math.min(...ds.map(([d]) => +d)))), fin = midi(new Date(Math.max(...ds.map(([d]) => +d)))), jours = Math.round((fin - debut) / 864e5) + 1, pays = paysCourant();
@@ -19,13 +19,13 @@ export function parPeriode(ls, compter) {
 function parValeur(b, t, ls, autres, T) {
   const c = t.champs.find((x) => x.id === b.groupe), dire = (l) => (c ? valeur(c, l[c.id]) : l.statut) || T`Non renseigné`, g = new Map();
   for (const l of ls) { const k = String(dire(l)); g.set(k, [...(g.get(k) || []), l]); }
-  // La couleur suit la valeur, pas son rang : elle ne change pas quand les quantités changent.
+  // Color follows the value, not its rank: it does not change when quantities change.
   const ordre = c?.type === 'choix' ? c.options : [...g.keys()].sort((x, y) => x.localeCompare(y)), tout = [...g].map(([nom, x]) => ({ nom, v: mesure(b, x), i: ordre.indexOf(nom) })).sort((x, y) => y.v - x.v);
   if (tout.length <= autres) return tout; const reste = new Set(tout.slice(autres - 1).map((x) => x.nom));
   return [...tout.slice(0, autres - 1), { nom: T`Autres`, v: mesure(b, ls.filter((l) => reste.has(String(dire(l))))), i: 7 }];
 }
 
-// Chemin d'une courbe, points répartis sur la largeur. Sert aussi aux petites tendances des chiffres.
+// Path of a line, with points spread across the width. Also used for the small trends under figures.
 export function trace(vs, w, h, marge = 3) {
   const max = Math.max(...vs, 1e-9), min = Math.min(...vs, 0), x = (i) => (vs.length < 2 ? w / 2 : (i / (vs.length - 1)) * w), y = (v) => h - marge - ((v - min) / (max - min || 1)) * (h - 2 * marge);
   const p = vs.map((v, i) => [+x(i).toFixed(1), +y(v).toFixed(1)]); return { p, ligne: `M${p.map((q) => q.join(' ')).join('L')}`, aire: `M${p[0][0]} ${h}L${p.map((q) => q.join(' ')).join('L')}L${p.at(-1)[0]} ${h}Z` };

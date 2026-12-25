@@ -1,5 +1,5 @@
-// Versions et environnements. Chaque application a son dépôt git ; chaque branche ouverte est un environnement :
-// une fiche à part, avec son propre identifiant, donc ses propres tables, workflows et adresse dans n8n.
+// Versions and environments. Each application has its git repository; each open branch is an environment:
+// a separate record, with its own identifier, hence its own tables, workflows and address in n8n.
 const { T, langue } = require('./langue'), { traduire } = require('../public/langue.js');
 const path = require('path'), crypto = require('crypto');
 const { normaliser, ident } = require('./modele'), { fusionner, ecarts } = require('./fusion'), depot = require('./depot');
@@ -8,12 +8,12 @@ module.exports = function versions({ dossier, Erreur, lire, ecrire, existe, fich
   const PRINCIPALE = 'main', refus = (m, code = 409) => new Erreur(code, m);
   const racineDe = (f) => f.racine || f.brouillon.id, principaleDe = (r) => r.git?.principale || PRINCIPALE, brancheDe = (f) => (f.racine ? f.branche : principaleDe(f));
   const depotDe = (racine) => depot(path.join(dossier, `${racine}.git`));
-  // Ce qui est écrit dans git ne dépend pas de l'environnement.
+  // What is written to git does not depend on the environment.
   const contenu = (f) => normaliser(f.brouillon, racineDe(f));
   const environnements = (racine) => fiches().filter((f) => racineDe(f) === racine);
   const message = (l) => (l.length === 1 ? l[0] : l.length ? `${T`${l.length} changements`}\n\n${l.map((x) => `- ${x}`).join('\n')}` : T`Nouvelle version`);
 
-  // Une opération git à la fois par application.
+  // One git operation at a time per application.
   const files = new Map();
   const chacunSonTour = (racine, fn) => { const p = (files.get(racine) || Promise.resolve()).then(fn, fn); files.set(racine, p.catch(() => {})); return p; };
 
@@ -63,7 +63,7 @@ module.exports = function versions({ dossier, Erreur, lire, ecrire, existe, fich
     try { await c.d.poser(n, c.tete); } catch { throw refus(T`Ce nom de branche entre en conflit avec une autre branche.`); }
     return { id: ouvrirEnvironnement(c.racine, n, await lireVersion(c.d, c.tete, c.racine)) };
   }
-  // Une branche venue du dépôt distant devient un environnement quand on l'ouvre.
+  // A branch coming from the remote repository becomes an environment when it is opened.
   async function ouvrir(id, nom) {
     const c = await contexte(id); let t = await c.d.tete(`refs/heads/${nom}`);
     if (!t) { t = await c.d.tete(`refs/remotes/origin/${nom}`); if (!t) throw refus(T`Cette branche n’existe plus.`, 404); if (!await c.d.lire(t)) throw refus(T`Cette branche ne contient pas d’application du studio.`); await c.d.poser(nom, t); }
@@ -78,7 +78,7 @@ module.exports = function versions({ dossier, Erreur, lire, ecrire, existe, fich
     if (env) await retirer(env); await c.d.supprimer(nom); return { id: c.racine };
   }
 
-  // Fusionne un commit dans la branche de l'environnement. Rend les conflits à trancher, ou la nouvelle application.
+  // Merges a commit into the environment's branch. Returns the conflicts to settle, or the new application.
   async function integrer(c, eux, choix, texte) {
     const { avance, retard } = await c.d.ecart(c.tete, eux); if (!retard) return { rien: true };
     const app = await lireVersion(c.d, eux, c.racine), nous = await lireVersion(c.d, c.tete, c.racine);
@@ -101,7 +101,7 @@ module.exports = function versions({ dossier, Erreur, lire, ecrire, existe, fich
     const a = await c.d.tete(commit) && await lireVersion(c.d, commit, c.racine); if (!a) throw refus(T`Cette version n’existe pas.`, 404);
     appliquer(id, a); return etat(id);
   }
-  // Git local (adresse vide) ou dépôt distant. L'accès au dépôt distant est celui de git sur cet ordinateur : aucun mot de passe ici.
+  // Local git (empty address) or remote repository. Access to the remote repository is that of git on this computer: no password here.
   async function regler(id, adresse) {
     const c = await contexte(id), url = String(adresse || '').trim(); let principale = c.principale;
     if (url) {
@@ -118,10 +118,10 @@ module.exports = function versions({ dossier, Erreur, lire, ecrire, existe, fich
     const envoyees = t ? (await c.d.ecart(c.tete, t)).avance : null; if (envoyees !== 0) await c.d.envoyer(c.url, c.branche);
     return { recus: r.changements || [], envoyees: envoyees === null ? -1 : envoyees };
   }
-  // Publier garde toujours une trace de ce qui part dans n8n.
+  // Publishing always keeps a trace of what goes to n8n.
   async function tracer(id) { const c = await contexte(id), l = await enAttente(c); return l.length ? c.d.ecrire(c.branche, contenu(c.f), message(l), [c.tete]) : c.tete; }
 
-  // Hors production, les e-mails et les appels web ne partent pas : ils sont notés dans le suivi.
+  // Outside production, emails and web calls are not sent: they are recorded in the history.
   function pourPublier(f) {
     if (!f.racine) return f.brouillon; const W = traduire(f.brouillon.langue), app = structuredClone(f.brouillon); app.nom = `${app.nom} [${f.branche}]`.slice(0, 90);
     if (!reelDe(f)) for (const p of app.processus) p.noeuds = p.noeuds.map((n) => (n.prevenir ? { ...n, prevenir: undefined, expediteur: undefined } : n.type === 'email' ? { id: n.id, x: n.x, y: n.y, type: 'journal', message: W`E-mail non envoyé (environnement de test), pour ${n.a} : ${n.objet}` } : n.type === 'http' ? { id: n.id, x: n.x, y: n.y, type: 'journal', message: W`Appel web non effectué (environnement de test) : ${n.methode} ${n.url}` } : n));
@@ -130,7 +130,7 @@ module.exports = function versions({ dossier, Erreur, lire, ecrire, existe, fich
   const seul = (fn) => (id, ...a) => chacunSonTour(racineDe(lire(id)), () => fn(id, ...a));
   return {
     etat: seul(etat), enregistrer: seul(enregistrer), creerBranche: seul(creerBranche), ouvrir: seul(ouvrir), supprimer: seul(supprimer), fusion: seul(fusion), revenir: seul(revenir), regler: seul(regler), synchroniser: seul(synchroniser), tracer: seul(tracer), pourPublier,
-    // Léger, sans appeler git : pour l'en-tête de l'éditeur et la liste des applications.
+    // Lightweight, without calling git: for the editor's header and the list of applications.
     resume: (f) => { const racine = racineDe(f); return { branche: brancheDe(f), racine, branches: environnements(racine).map((x) => ({ nom: brancheDe(x), id: x.brouillon.id, mode: modeDe(x) })).sort((a, b) => (b.id === racine) - (a.id === racine) || a.nom.localeCompare(b.nom)) }; },
   };
 };

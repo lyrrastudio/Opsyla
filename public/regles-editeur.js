@@ -1,4 +1,4 @@
-// Éditeur de règles : quand, si, alors, sinon, sous forme de cartes reliées. L'aperçu reste utilisable au-dessus, pour essayer chaque règle.
+// Rules editor: when, if, then, else, as connected cards. The preview stays usable above it, to try each rule.
 import { esc } from './rendu.js';
 import { T, LANGUE, $, dialogue } from './commun.js';
 import { PAYS } from './langue.js';
@@ -16,8 +16,8 @@ const nomAction = (k, type) => (k === 'arreter' && type === 'clic' ? T`Ne pas al
 const comparaisons = (type) => (type === 'ouinon' ? ['egal'] : ['fichier', 'lignes'].includes(type) ? ['rempli', 'vide'] : type === 'profil' ? ['egal', 'different'] : ['nombre', 'date'].includes(type) ? ['superieur', 'au_moins', 'inferieur', 'au_plus', 'egal', 'different', 'vide', 'rempli'] : ['egal', 'different', 'contient', 'vide', 'rempli']);
 const sansValeur = (o) => ['vide', 'rempli'].includes(o);
 
-let C; // ce que l'éditeur principal fournit : app, ecran, sel, essai, problemes, changer, choisir, apercu, nomBloc
-let vise = null; // choix d'un élément directement dans l'aperçu : { accepte, poser }
+let C; // what the main editor provides: app, ecran, sel, essai, problemes, changer, choisir, apercu, nomBloc
+let vise = null; // picking an element directly in the preview: { accepte, poser }
 export function installer(contexte) {
   C = contexte;
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && vise) { ev.stopPropagation(); finViser(); } }, true);
@@ -31,7 +31,7 @@ const nomEcran = (id) => C.app().ecrans.find((x) => x.id === id)?.nom || '…';
 const typeDe = (sujet) => (sujet === 'profil' ? 'profil' : saisiesDe(C.app(), C.ecran())[sujet]?.champ.type);
 const montrerValeur = (type, v) => (v === '' ? '…' : type === 'nombre' && Number.isFinite(Number(v)) ? new Intl.NumberFormat(PAYS[LANGUE]).format(v) : type === 'ouinon' ? (estOui(v) ? T`Oui` : T`Non`) : type === 'date' ? new Date(`${v}T12:00:00`).toLocaleDateString(PAYS[LANGUE]) : v);
 
-/* ---------- la règle en une phrase ---------- */
+/* ---------- the rule as one sentence ---------- */
 const direSi = (c) => { const t = typeDe(c.sujet); return `${c.sujet ? nomRef(c.sujet) : '…'} ${COMPARER[c.operateur]}${sansValeur(c.operateur) ? '' : ` ${c.autre ? nomRef(c.autre) : montrerValeur(t, c.valeur)}`}`; };
 const direAction = (a, type) => (a.type === 'naviguer' ? T`aller vers « ${nomEcran(a.ecran)} »` : 'texte' in a ? `${nomAction(a.type, type).replace(/^./, (x) => x.toLowerCase())}` : `${ACTIONS[a.type].replace(/^./, (x) => x.toLowerCase())} ${T`« ${a.cible ? nomRef(a.cible) : '…'} »`}`);
 export function phrase(r) {
@@ -40,10 +40,10 @@ export function phrase(r) {
   const s = [debut || (!si && el ? T`Quand « ${el} » change` : ''), si, alors, sinon].filter(Boolean).join(', '); return s.replace(/^./, (x) => x.toUpperCase()).replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»');
 }
 
-/* ---------- éléments à choisir ---------- */
+/* ---------- elements to choose from ---------- */
 const opt = (v, t, choisi) => `<option value="${esc(v)}"${v === choisi ? ' selected' : ''}>${esc(t)}</option>`;
 const groupe = (nom, l) => (l ? `<optgroup label="${esc(nom)}">${l}</optgroup>` : '');
-// « quoi » : champs, blocs, boutons, formulaires. « garde » limite les champs proposés.
+// "quoi": fields, blocks, buttons, forms. "garde" limits the fields offered.
 function elements(quoi, choisi, garde = () => true) {
   const e = C.ecran(), s = Object.entries(saisiesDe(C.app(), e)); let h = '';
   if (quoi.includes('champs')) for (const b of e.blocs.filter((x) => x.type === 'formulaire')) h += groupe(T`Champs de « ${C.nomBloc(b)} »`, s.filter(([k, x]) => x.bloc === b && garde(x.champ, k)).map(([k, x]) => opt(k, x.champ.nom, choisi)).join(''));
@@ -59,7 +59,7 @@ const mire = (chemin, quoi) => `<button type="button" class="mire" data-mire="${
 const oter = (chemin, titre) => `<button type="button" class="oter" data-oter="${chemin}" title="${titre}" aria-label="${titre}">×</button>`;
 const lireChemin = (o, chemin) => chemin.split('.').reduce((x, k) => x?.[k], o);
 
-/* ---------- cartes ---------- */
+/* ---------- cards ---------- */
 function carteQuand(r) {
   const q = r.quand, el = { change: () => menu('quand.element', elements('champs', q.element), q.element, T`Champ`, T`n’importe quel champ`) + mire('quand.element', 'champs'), clic: () => menu('quand.element', elements('boutons', q.element), q.element, T`Bouton`, T`Choisir le bouton`) + mire('quand.element', 'boutons'), envoi: () => menu('quand.element', elements('formulaires', q.element), q.element, T`Formulaire`, T`n’importe quel formulaire`), enregistre: () => menu('quand.element', elements('formulaires', q.element), q.element, T`Formulaire`, T`n’importe quel formulaire`), ouverture: () => '' }[q.type]();
   return `<section class="carte depart pion" data-carte="quand"><h3>${T`Quand`}</h3><div class="corps">${menu('quand.type', Object.entries(QUAND).map(([k, t]) => opt(k, t, q.type)).join(''), q.type, T`Déclencheur`)}${el ? `<div class="ligne">${el}</div>` : ''}</div></section>`;
@@ -100,12 +100,12 @@ function carteActions(r, cote) {
   return `<section class="carte ${cote === 'alors' ? 'donnees' : 'personne'} pion" data-carte="${cote}"><h3>${cote === 'alors' ? T`Alors` : T`Sinon`}</h3><div class="corps">${r[cote].map(ligne).join('')}<button type="button" class="plus" data-plus-action="${cote}">${T`Ajouter une action`}</button></div></section>`;
 }
 
-/* ---------- dessin de l'atelier ---------- */
+/* ---------- drawing the workspace ---------- */
 const soucis = (r) => C.problemes().filter((p) => p.ecran === C.ecran().id && p.regle === r.id);
 const listeHtml = () => { const s = regle(); return C.ecran().regles.map((r) => `<li><button type="button" data-regle="${esc(r.id)}" class="${r === s ? 'choisi' : ''}${r.active ? '' : ' arret'}"${r === s ? ' aria-current="true"' : ''}><strong>${esc(r.nom || phrase(r))}</strong>${r.nom ? `<span>${esc(phrase(r))}</span>` : ''}${r.active ? '' : `<em>${T`Désactivée`}</em>`}${soucis(r).length ? `<b class="pb">${T`À compléter`}</b>` : ''}</button></li>`).join(''); };
 export function dessinerRegles(z) {
   const e = C.ecran(), r = regle(), actif = document.activeElement;
-  // Pendant la frappe, seules la liste et les remarques changent.
+  // While typing, only the list and the remarks change.
   if (r && z.dataset.regle === `${e.id}/${r.id}` && actif && z.contains(actif) && /^(INPUT|TEXTAREA)$/.test(actif.tagName) && $('.ouvrage', z)) { $('.regles-liste ul', z).innerHTML = listeHtml(); $('.remarques', z).innerHTML = remarques(r); cordons(); voyants(); return; }
   const autre = z.dataset.regle !== (r ? `${e.id}/${r.id}` : ''), id = z.contains(actif) ? actif.id : '', gauche = $('.regles-liste', z)?.scrollTop || 0; z.dataset.regle = r ? `${e.id}/${r.id}` : '';
   z.innerHTML = `<div class="tete-plan regles-tete"><h2>${T`Règles de l’écran « ${esc(e.nom)} »`}</h2><button type="button" class="b petit nu" data-regles-fin>${T`Revenir aux processus`}</button><button type="button" class="b petit" data-regle-plus>${ic('plus')}${T`Ajouter une règle`}</button>${r ? outils() : ''}</div>
@@ -116,24 +116,24 @@ export function dessinerRegles(z) {
   cordons(); voyants();
 }
 const remarques = (r) => soucis(r).map((p) => `<p>${esc(p.quoi)}</p>`).join('');
-// On peut écarter les cartes par leur titre. Leur place est gardée dans ce navigateur seulement : elle ne change rien à la règle.
+// Cards can be moved by their title. Their position is kept in this browser only: it changes nothing in the rule.
 const cleCartes = () => `cartes/${C.app().id}/${C.ecran().id}/${regle()?.id}`;
 const ecarts = () => { try { return JSON.parse(localStorage.getItem(cleCartes())) || {}; } catch { return {}; } };
 let tenues = null;
 function placer(e = ecarts()) { document.querySelectorAll('.circuit [data-carte]').forEach((c) => { const [x, y] = e[c.dataset.carte] || [0, 0]; c.style.translate = x || y ? `${x}px ${y}px` : ''; }); }
 export function bougerCarte(el, dx, dy, fin) {
   tenues ||= ecarts(); const k = el.dataset.carte, [x, y] = tenues[k] || [0, 0]; tenues[k] = [x + dx, y + dy]; placer(tenues); cordons();
-  if (fin) { try { localStorage.setItem(cleCartes(), JSON.stringify(tenues)); } catch { /* mémoire refusée : la place dure le temps de la page */ } tenues = null; }
+  if (fin) { try { localStorage.setItem(cleCartes(), JSON.stringify(tenues)); } catch { /* storage refused: the position lasts as long as the page */ } tenues = null; }
 }
-export function rangerCartes() { try { localStorage.removeItem(cleCartes()); } catch { /* rien à oublier */ } placer({}); cordons(); }
-// Les cordons suivent la place réelle des cartes.
+export function rangerCartes() { try { localStorage.removeItem(cleCartes()); } catch { /* nothing to forget */ } placer({}); cordons(); }
+// The cords follow the real position of the cards.
 function cordons() {
   const c = $('.circuit'); if (!c || !C?.regles()) return; const e = echelle(), o = c.getBoundingClientRect(), k = (n) => { const b = c.querySelector(`[data-carte="${n}"]`)?.getBoundingClientRect(); return b && { left: (b.left - o.left) / e, right: (b.right - o.left) / e, top: (b.top - o.top) / e }; };
   const trait = (a, b, cl, h = 22) => { const x1 = a.right, y1 = a.top + h, x2 = b.left, y2 = b.top + 22, d = Math.max(30, Math.abs(x2 - x1) / 2); return `<path class="cordon ${cl}" d="M${x1} ${y1}C${x1 + d} ${y1} ${x2 - d} ${y2} ${x2} ${y2}"/>`; };
   const q = k('quand'), s = k('si'), a = k('alors'), n = k('sinon'); if (!q || !s || !a || !n) { $('svg', c).innerHTML = ''; return; }
   $('svg', c).innerHTML = trait(q, s, 'suite') + trait(s, a, 'oui') + trait(s, n, 'non', 34);
 }
-// Pendant l'essai, chaque condition dit si elle est vraie en ce moment, et l'écran montre les éléments de la règle ouverte.
+// During a trial, each condition says whether it is true right now, and the screen shows the elements of the open rule.
 export function voyants() {
   if (!C?.regles()) return; const e = C.ecran(), r = regle(), cadre = $('.cadre'); if (!r || !cadre) return;
   const { vraies, x } = etatRegles(C.app(), { ...e, regles: e.regles.map((q) => ({ ...q, active: true })) }, C.essai()), ok = vraies.has(r.id);
@@ -148,7 +148,7 @@ export function eclair(id, ok) {
   c.classList.remove('joue-oui', 'joue-non'); void c.offsetWidth; c.classList.add(ok ? 'joue-oui' : 'joue-non');
 }
 
-/* ---------- montrer un élément dans l'aperçu ---------- */
+/* ---------- showing an element in the preview ---------- */
 function viser(chemin, quoi) {
   finViser(); const cadre = $('.cadre');
   const accepte = (el) => { const ref = el?.dataset.el; if (!ref) return false; const b = C.ecran().blocs.find((x) => x.id === ref); return ref.includes('.') ? quoi.includes('champs') : (quoi.includes('blocs') && b?.type !== 'vide') || (quoi.includes('boutons') && b?.type === 'bouton'); };
@@ -156,20 +156,20 @@ function viser(chemin, quoi) {
   cadre.querySelectorAll('[data-el]').forEach((el) => { if (accepte(el)) el.setAttribute('data-visable', ''); });
 }
 function finViser() { if (!vise) return; vise = null; $('.scene')?.classList.remove('viser'); document.querySelectorAll('.mire.active').forEach((x) => x.classList.remove('active')); document.querySelectorAll('[data-visable]').forEach((x) => x.removeAttribute('data-visable')); }
-// Appelé par l'aperçu avant tout autre geste. Rend vrai si le clic a servi à désigner un élément.
+// Called by the preview before any other interaction. Returns true if the click was used to point at an element.
 export function designer(ev) {
   if (!vise) return false; ev.preventDefault(); ev.stopPropagation(); if (ev.type !== 'click') return true;
   let el = ev.target.closest('[data-el]'); while (el && !vise.accepte(el)) el = el.parentElement?.closest('[data-el]'); if (el) vise.poser(el.dataset.el); return true;
 }
 
-/* ---------- gestes ---------- */
+/* ---------- interactions ---------- */
 const VIERGE = { message: () => ({ texte: '' }), confirmer: () => ({ texte: '' }), arreter: () => ({ texte: '' }), naviguer: () => ({ ecran: '' }), remplir: (a) => ({ cible: a?.cible || '', valeur: '', depuis: '' }) };
 const nouvelleAction = (type, a) => ({ type, ...(VIERGE[type]?.(a) || { cible: a?.cible || '' }) });
 function poser(chemin, v) {
   C.changer(() => {
     const r = regle(), ks = chemin.split('.'), cle = ks.pop(), o = lireChemin(r, ks.join('.')) || r, avant = o[cle]; o[cle] = v;
     if (chemin === 'quand.type') r.quand.element = '';
-    // La règle écoutait le champ de sa condition : elle suit le nouveau.
+    // The rule was listening to the field of its condition: it follows the new one.
     if (cle === 'sujet' && r.quand.type === 'change' && r.quand.element && r.quand.element === avant) r.quand.element = v === 'profil' ? '' : v;
     if (cle === 'sujet') { o.operateur = comparaisons(typeDe(v))[0]; o.valeur = ''; o.autre = ''; }
     if (cle === 'type' && ks[0] !== 'quand') r[ks[0]][ks[1]] = nouvelleAction(v, o);
@@ -204,7 +204,7 @@ function clic(ev) {
   else if ('regleCopie' in d) { const id = C.libre('regle', l.map((x) => x.id)); C.changer(() => { l.splice(i + 1, 0, { ...JSON.parse(JSON.stringify(r)), id, nom: r.nom ? T`${r.nom} (copie)` : '' }); C.sel().regle = id; }); }
   else if ('regleOter' in d) C.changer(() => { l.splice(i, 1); C.sel().regle = l[Math.max(i - 1, 0)]?.id || null; });
 }
-// Une règle déclenchée par « ref » : un bouton, un formulaire ou un champ.
+// A rule triggered by "ref": a button, a form or a field.
 function ajouter(ref, modele) {
   const e = C.ecran(), id = C.libre('regle', e.regles.map((x) => x.id)), bloc = e.blocs.find((b) => b.id === ref);
   const r = { id, nom: '', active: true, quand: { type: bloc?.type === 'bouton' ? 'clic' : 'change', element: bloc?.type === 'formulaire' || (bloc && bloc.type !== 'bouton') ? '' : ref || '' }, logique: 'toutes', si: [], alors: [], sinon: [], ...modele };
@@ -212,7 +212,7 @@ function ajouter(ref, modele) {
   if (!modele) r.alors.push(bloc?.type === 'bouton' ? { type: 'message', texte: '' } : { type: 'afficher', cible: bloc && bloc.type !== 'formulaire' ? ref : '' });
   C.changer(() => { e.regles.push(r); }); C.ouvrir(id);
 }
-// Points de départ : la règle arrive presque remplie, avec les éléments de cet écran.
+// Starting points: the rule arrives almost complete, with the elements of this screen.
 function proposer() {
   const e = C.ecran(), s = Object.entries(saisiesDe(C.app(), e)), nb = s.find(([, x]) => x.champ.type === 'nombre'), premier = nb || s.find(([, x]) => ['choix', 'ouinon'].includes(x.champ.type)) || s[0], bouton = e.blocs.find((b) => b.type === 'bouton'), form = e.blocs.find((b) => b.type === 'formulaire'), k = premier?.[0], cible = s.find(([q, x]) => q !== k && x.champ.type === 'long')?.[0] || s.filter(([q]) => q !== k).at(-1)?.[0] || '';
   const si = k ? [{ sujet: k, operateur: comparaisons(premier[1].champ.type)[0], valeur: '', autre: '' }] : [], n = premier?.[1].champ.nom;
@@ -228,7 +228,7 @@ function proposer() {
   const d = dialogue(`<h2>${T`Ajouter une règle`}</h2><p>${T`Choisissez un point de départ. Tout se modifie ensuite.`}</p><ul class="departs">${M.map(([t, x], i) => `<li><button type="button" data-i="${i}"><strong>${t}</strong><span>${esc(x)}</span></button></li>`).join('')}</ul>${form ? '' : `<p>${T`Cet écran n’a pas de formulaire : ses règles ne peuvent pas porter sur des champs.`}</p>`}<div class="fin"><button class="b" data-fin>${T`Annuler`}</button><button class="b" data-i="x">${T`Partir de zéro`}</button></div>`);
   d.addEventListener('click', (ev) => { const b = ev.target.closest('[data-i]'); if (!b) return; d.close(); ajouter('', M[b.dataset.i]?.[2] || { si: [], alors: [] }); });
 }
-// Dans les réglages d'un bloc ou d'un champ : les règles qui en parlent, et le bouton pour en ajouter une.
+// In the settings of a block or a field: the rules that mention it, and the button to add one.
 export function reglesDe(ref, titre) {
   const l = C.ecran().regles.filter((r) => concerne(r, ref));
   return `<h3>${titre}</h3>${l.length ? `<ul class="renvois">${l.map((r) => `<li><button type="button" data-regle-ouvrir="${esc(r.id)}">${esc(r.nom || phrase(r))}</button></li>`).join('')}</ul>` : ''}<button type="button" class="b" data-regle-nouvelle="${esc(ref)}">${T`Ajouter une règle`}</button>`;

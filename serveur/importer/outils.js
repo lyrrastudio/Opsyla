@@ -1,10 +1,10 @@
-// Lecture des fichiers déposés : octets, XML, ZIP, CAB. Ils viennent d'ailleurs : tout est borné, rien n'est exécuté.
+// Reading dropped files: bytes, XML, ZIP, CAB. They come from elsewhere: everything is bounded, nothing is executed.
 const zlib = require('zlib');
 const { T } = require('../langue');
 const MAX = 40e6, MAX_FICHIERS = 3000;
 class Illisible extends Error {}
 
-// Nintex écrit en UTF-16, d'autres outils réenregistrent en UTF-8 ou en Windows-1252.
+// Nintex writes UTF-16, other tools save again as UTF-8 or Windows-1252.
 function decoder(o) {
   const lire = (e, b, strict) => new TextDecoder(e, { fatal: !!strict }).decode(b).replace(/^\uFEFF/, '');
   if (o[0] === 0xff && o[1] === 0xfe) return lire('utf-16le', o);
@@ -22,7 +22,7 @@ const entites = (s) => (s.includes('&') ? s.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{
   const c = h ? parseInt(h, 16) : Number(d); return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : '';
 }) : s);
 
-// Un élément : n (nom sans préfixe), a (attributs sans préfixe), e (enfants), t (texte). Une DTD est ignorée, donc aucune entité externe.
+// An element: n (name without prefix), a (attributes without prefix), e (children), t (text). DTDs are ignored, hence no external entity.
 function lireXml(s) {
   const racine = { n: '', a: {}, e: [], t: '' }, pile = [racine];
   const haut = () => pile[pile.length - 1], local = (x) => x.slice(x.indexOf(':') + 1);
@@ -68,7 +68,7 @@ const enfant = (el, ...chemin) => chemin.reduce((x, n) => x && x.e.find((y) => y
 const contenu = (el, ...chemin) => (enfant(el, ...chemin)?.t || '').trim();
 function tous(el, n, sortie = []) { const pile = el ? [...el.e].reverse() : []; while (pile.length) { const x = pile.pop(); if (x.n === n) sortie.push(x); for (let i = x.e.length - 1; i >= 0; i--) pile.push(x.e[i]); } return sortie; }
 
-// Archive ZIP : lecture par le répertoire central, sans rien écrire sur le disque.
+// ZIP archive: read through the central directory, without writing anything to disk.
 function lireZip(o) {
   const mal = () => new Illisible(T`Cette archive est abîmée ou protégée par un mot de passe.`);
   let f = -1; for (let i = o.length - 22; i >= Math.max(0, o.length - 65600); i--) if (o.readUInt32LE(i) === 0x06054b50) { f = i; break; }
@@ -92,7 +92,7 @@ function lireZip(o) {
   return sortie;
 }
 
-// Archive CAB : le format des modèles InfoPath (.xsn).
+// CAB archive: the format of InfoPath templates (.xsn).
 function lireCab(o) {
   const mal = () => new Illisible(T`Cette archive est abîmée ou protégée par un mot de passe.`);
   try {
@@ -122,9 +122,9 @@ function lireCab(o) {
   } catch (e) { throw e instanceof Illisible ? e : mal(); }
 }
 
-// Un message mis en forme devient un texte lisible.
+// A formatted message becomes readable text.
 const brut = (h) => { const s = String(h ?? ''); return entites((/<[a-z!/][^>]*>/i.test(s) ? s.replace(/<(style|script|head)\b[\s\S]*?<\/\1>/gi, '').replace(/\s*\n\s*/g, ' ').replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d)>/gi, '\n').replace(/<[^>]*>/g, '') : s)).replace(/[\u200b\ufeff\r]/g, '').replace(/[ \t\u00a0]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim(); };
-// Noms internes de SharePoint : « Order_x0020_Number ».
+// SharePoint internal names: "Order_x0020_Number".
 const lisible = (v) => String(v ?? '').replace(/_x([0-9a-f]{4})_/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).trim();
 const espacer = (v) => { const s = lisible(v).replace(/[_]+/g, ' ').replace(/([a-zà-ÿ0-9])([A-ZÀ-Þ])/g, '$1 $2').replace(/\s+/g, ' ').trim(); return s && s[0].toUpperCase() + s.slice(1); };
 const SECRET = /pass(word|wd)?\b|mot.?de.?passe|secret|token|jeton|api.?key|client.?key|credential|authorization|connection.?string/i;

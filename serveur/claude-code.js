@@ -1,11 +1,11 @@
-// Claude Code, déjà connecté sur ce Mac : aucun outil, aucun accès à la machine, une question et une réponse en JSON.
+// Claude Code, already signed in on this computer: no tools, no access to the machine, one question and one JSON answer.
 const { T } = require('./langue');
 const { spawn } = require('child_process'), os = require('os');
 
 function interroger({ systeme, texte, schema, documents = [] }) {
   return new Promise((ok) => {
     const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^CLAUDE(CODE$|_CODE_ENTRYPOINT)/.test(k)));
-    const flux = documents.length > 0; // un document ne passe que par l'entrée en flux
+    const flux = documents.length > 0; // a document can only go through streamed input
     const p = spawn(process.env.CLAUDE_BIN || 'claude', ['-p', '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--no-session-persistence', ...(flux ? ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'] : ['--output-format', 'json']),
       '--model', process.env.STUDIO_MODELE || 'sonnet', '--system-prompt', systeme, '--json-schema', JSON.stringify(schema)], { env, cwd: os.tmpdir(), stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '', err = '';

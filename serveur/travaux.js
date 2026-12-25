@@ -1,15 +1,15 @@
-// Demandes faites à l'IA. Elles vivent dans le serveur : on peut changer de page, recharger ou fermer l'onglet, le travail continue.
-// Une création est enregistrée dès qu'elle est prête. Une modification attend que le studio la prenne : elle est alors fusionnée
-// avec ce que la personne a changé entre-temps, et ses changements à elle l'emportent.
+// Requests made to the AI. They live on the server: people can change pages, reload or close the tab, the work goes on.
+// A creation is saved as soon as it is ready. A change waits for the studio to take it: it is then merged
+// with whatever the person changed in the meantime, and the person's own changes win.
 const { T } = require('./langue');
 const fs = require('fs'), crypto = require('crypto');
 const { fusionner, ecarts } = require('./fusion');
 const SEMAINE = 7 * 24 * 3600e3, ENSEMBLE = 4, ACTIFS = ['en_cours', 'pret'];
 
 module.exports = function travaux({ fichier, Erreur, lire, ecrire, creer, vue, concevoir, normaliser }) {
-  let liste = []; try { liste = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch { /* première utilisation */ }
+  let liste = []; try { liste = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch { /* first use */ }
   const garder = () => { liste = liste.filter((t) => ACTIFS.includes(t.etat) || Date.now() - t.fin < SEMAINE).slice(-60); fs.writeFileSync(`${fichier}.tmp`, JSON.stringify(liste), { mode: 0o600 }); fs.renameSync(`${fichier}.tmp`, fichier); };
-  // Le studio s'est arrêté pendant le travail : la demande reste, il suffit de la relancer.
+  // The studio stopped during the work: the request remains, it only has to be run again.
   if (liste.some((t) => t.etat === 'en_cours')) { for (const t of liste) if (t.etat === 'en_cours') Object.assign(t, { etat: 'erreur', fin: Date.now(), coupe: true }); garder(); }
 
   const montrer = (t) => ({ id: t.id, genre: t.genre, app: t.app, nom: t.nom, demande: t.demande.slice(0, 300), etat: t.etat, resume: t.resume, garde: t.garde || 0, erreur: t.coupe ? T`Le studio s’est arrêté pendant ce travail.` : t.erreur, secondes: Math.round(((t.fin || Date.now()) - t.debut) / 1000) });
@@ -40,13 +40,13 @@ module.exports = function travaux({ fichier, Erreur, lire, ecrire, creer, vue, c
       liste.push(t); garder(); travailler(t); return montrer(t);
     },
     relancer(qui, id) { const t = trouver(id, qui); if (t.etat !== 'erreur') return montrer(t); verifierPlace(qui, t.genre === 'modifier' && t.app, t); Object.assign(t, { etat: 'en_cours', debut: Date.now(), fin: null, erreur: '', coupe: false, vu: false }); garder(); travailler(t); return montrer(t); },
-    // Rien n'est écrit : c'est l'aperçu de ce que « appliquer » ferait maintenant.
+    // Nothing is written: this is the preview of what "appliquer" would do now.
     proposition(qui, id) {
       const t = trouver(id, qui); if (t.etat !== 'pret') throw new Erreur(409, T`Cette proposition a déjà reçu une réponse.`); const f = lire(t.app), x = fusionner(t.base, f.brouillon, t.resultat), apres = normaliser(x.app, null, t.app);
       return { avant: f.brouillon, apres, ecarts: ecarts(f.brouillon, apres), garde: x.conflits.length };
     },
     refuser(qui, id) { const t = trouver(id, qui); if (t.etat === 'pret') { Object.assign(t, { etat: 'refuse', vu: true, base: undefined, resultat: undefined }); garder(); } return {}; },
-    // Rappelée par un autre onglet, elle rend simplement l'application telle qu'elle est.
+    // Called again by another tab, it simply returns the application as it is.
     appliquer(qui, id) {
       const t = trouver(id, qui); if (t.genre !== 'modifier' || !['pret', 'fini'].includes(t.etat)) throw new Erreur(409, T`Cette demande n’est pas prête.`);
       let f; try { f = lire(t.app); } catch (e) { Object.assign(t, { etat: 'erreur', erreur: e.message }); garder(); throw e; }

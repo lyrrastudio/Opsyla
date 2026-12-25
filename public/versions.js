@@ -1,4 +1,4 @@
-// Page « Versions » d'une application, dans ses réglages : versions enregistrées, branches, fusions, dépôt distant.
+// "Versions" page of an application, in its settings: saved versions, branches, merges, remote repository.
 import { esc } from './rendu.js';
 import { T, LANGUE, $, api, dire, dialogue, MODES } from './commun.js';
 import { occuper } from './pages.js';
@@ -6,7 +6,7 @@ import { occuper } from './pages.js';
 const quand = (d) => new Date(d).toLocaleString(LANGUE === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const pluriel = (n, un, des) => (n === 1 ? un : des);
 
-// « relire » : le brouillon ou les branches ont changé, l'éditeur se remet à jour. « page » : ouvrir un autre réglage de l'application.
+// "relire": the draft or the branches have changed, the editor refreshes. "page": open another setting of the application.
 export async function panneauVersions(z, id, { relire: editeur, page }) {
   let e = await api(`apps/${id}/git`);
   const appel = (quoi, corps = {}, ou = id) => api(`apps/${ou}/git/${quoi}`, corps);
@@ -31,11 +31,11 @@ export async function panneauVersions(z, id, { relire: editeur, page }) {
         <p class="aide" id="aide-depot"${e.url ? '' : ' hidden'}>${T`Créez d’abord un dépôt vide, par exemple sur GitHub. L’accès est celui de git sur cet ordinateur : n’écrivez ni mot de passe ni jeton ici.`}</p><p class="aide">${T`Emplacement sur cet ordinateur :`} <code>${esc(e.dossier)}</code></p></section>
       <section><h3>${T`Historique de ${esc(e.branche)}`}</h3><ol class="historique">${e.historique.map((h, i) => `<li><div><strong>${esc(h.sujet)}</strong>${h.detail ? `<details><summary>${T`Détail`}</summary><p>${esc(h.detail)}</p></details>` : ''}<p>${esc(h.qui)}, ${quand(h.date)}, <code>${h.commit.slice(0, 7)}</code></p></div>${i ? `<button class="b" data-v="revenir" data-commit="${h.commit}">${T`Reprendre cette version`}</button>` : ''}</li>`).join('')}</ol></section>`; brider();
   };
-  // Ce que le droit de la personne ne permet pas reste lisible, mais éteint.
+  // What the person's permission does not allow stays readable, but disabled.
   const brider = () => { const l = e.droit === 'gerer' ? [] : z.querySelectorAll(e.droit === 'consulter' ? 'section :is(button, input, select)' : '[data-mode], #reel, [name=ou], #url, #depot button:not([data-v])'); for (const x of l) x.disabled = true; if (l.length) $('.ici', z).insertAdjacentHTML('afterend', `<p class="aide">${e.droit === 'consulter' ? T`Vous pouvez consulter cette application, pas la modifier.` : T`Le mode des branches et le dépôt sont réglés par les personnes qui gèrent cette application.`}</p>`); };
   const relire = async () => { e = await api(`apps/${id}/git`); dessiner(); await editeur(); };
 
-  // Un conflit : deux personnes ont changé la même chose. On montre les deux valeurs et on demande laquelle garder.
+  // A conflict: two people changed the same thing. Both values are shown and the person chooses which to keep.
   function trancher(conflits, ici, labas) {
     return new Promise((ok) => {
       const d = dialogue(`<h2>${pluriel(conflits.length, T`Un point à trancher`, T`${conflits.length} points à trancher`)}</h2><p>${T`Les deux côtés ont changé la même chose. Choisissez ce qui est gardé.`}</p><p><button type="button" class="b" data-tout="nous">${T`Tout garder de ${esc(ici)}`}</button> <button type="button" class="b" data-tout="eux">${T`Tout prendre de ${esc(labas)}`}</button></p>

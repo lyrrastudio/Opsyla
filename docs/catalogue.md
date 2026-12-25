@@ -1,6 +1,6 @@
 # Catalogue d'applications
 
-[Retour à la présentation](../README.md)
+[Retour à la présentation](../README.md) | [English](en/catalogue.md)
 
 Le catalogue propose 22 applications prêtes à l'emploi, en français et en anglais. Chacune arrive avec ses écrans, ses données, ses règles, ses profils et son processus.
 

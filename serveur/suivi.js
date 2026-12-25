@@ -1,4 +1,4 @@
-// Où en est chaque dossier : ce qu'il attend, depuis quand, et l'étape qui a échoué. Lu dans les tables de l'application, sans ouvrir n8n.
+// Where each record stands: what it is waiting for, since when, and the step that failed. Read from the application's tables, without opening n8n.
 const { T } = require('./langue');
 const { valeur } = require('../public/rendu.js');
 
@@ -17,6 +17,6 @@ module.exports = ({ Erreur, lire, modeDe, ailleurs, donneesDe, noms, adresse }) 
     base.dossiers.push({ id: l.id, table: t.nom, titre: t.champs[0] ? valeur(t.champs[0], l[t.champs[0].id]) : '', statut: l.statut, auteur: nom(l.auteur), cree: l.createdAt, processus: p?.processus || '', etat, attend, rate, journal: lignes });
   }
   base.dossiers.sort((a, b) => Date.parse(b.cree) - Date.parse(a.cree)); base.total = base.dossiers.length; base.dossiers = base.dossiers.filter((x, i) => i < 500 || x.etat !== 'calme');
-  // Une application publiée avant cette fonction ne note pas encore ses échecs.
+  // An application published before this feature does not record its failures yet.
   base.ancienne = !d.passages; return base;
 };

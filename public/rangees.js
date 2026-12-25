@@ -1,10 +1,10 @@
-// Lignes et colonnes : les blocs d'un écran, et les champs d'un formulaire.
-// Deux éléments qui se suivent avec le même « rang » sont côte à côte. « largeur » se compte en douzièmes ; sans elle, la place se partage.
-// Sans « rang », un élément garde la mise en page du modèle choisi : une application d'avant ne change pas.
+// Rows and columns: the blocks of a screen, and the fields of a form.
+// Two consecutive elements with the same "rang" sit side by side. "largeur" is counted in twelfths; without it, the space is shared.
+// Without "rang", an element keeps the layout of the chosen template: existing applications do not change.
 export const LARGEURS = [2, 3, 4, 6, 8, 9, 12], PAR_LIGNE = 6;
 export const arrondir = (n) => { const v = Number(n); return v > 0 ? LARGEURS.reduce((a, k) => (Math.abs(k - v) < Math.abs(a - v) ? k : a)) : 0; };
 
-// Les éléments, groupés par ligne : [[a], [b, c]].
+// The elements, grouped by row: [[a], [b, c]].
 export function rangees(l) {
   const r = [];
   for (const x of l) { const d = r.at(-1); if (x.rang && d?.[0].rang === x.rang && d.length < PAR_LIGNE) d.push(x); else r.push([x]); }
@@ -12,7 +12,7 @@ export function rangees(l) {
 }
 export const ligneDe = (l, x) => rangees(l).find((g) => g.includes(x));
 
-// La largeur de chacun : celles qui sont choisies d'abord, le reste de la ligne est partagé entre les autres.
+// The width of each one: chosen widths first, then the rest of the row is shared between the others.
 export function partager(g) {
   const libres = g.filter((x) => !x.largeur).length, reste = Math.max(12 - g.reduce((s, x) => s + (x.largeur || 0), 0), libres * 2), par = Math.floor(reste / (libres || 1)); let plus = reste - par * libres;
   return g.map((x) => x.largeur || Math.min(par + (plus-- > 0 ? 1 : 0), 12));
@@ -21,10 +21,10 @@ export function dessinerRangees(l, un, seul = un) {
   return rangees(l).map((g) => { if (!g[0].rang) return seul(g[0]); const w = partager(g); return `<div class="a-rangee">${g.map((x, i) => un(x, ` style="--l:${w[i]}"`)).join('')}</div>`; }).join('');
 }
 const neuf = (l) => { let n = 1; while (l.some((x) => x.rang === `r${n}`)) n++; return `r${n}`; };
-// Quand la ligne déborde, les largeurs choisies sont oubliées et la place se partage de nouveau.
+// When a row overflows, chosen widths are dropped and the space is shared again.
 const tenir = (g) => { if (partager(g).reduce((s, n) => s + n, 0) > 12) for (const x of g) delete x.largeur; };
 const sortir = (x) => { delete x.rang; delete x.largeur; };
-// Une ligne qui ne contient plus qu'un élément sans largeur choisie n'en est plus une. Un même nom ne sert qu'à une ligne.
+// A row left with a single element and no chosen width is no longer a row. A given name is used by one row only.
 export function ranger(l) {
   const vus = new Set();
   for (const g of rangees(l)) {
@@ -35,8 +35,8 @@ export function ranger(l) {
   return l;
 }
 
-// Pose « x » près de « vers ». gauche, droite : dans la même ligne. haut, bas : sur sa propre ligne. avant, apres : dans l'ordre d'une liste.
-// dedans : à la place d'un emplacement libre. « avec » : les éléments que le modèle montre déjà sur la même ligne que « vers ».
+// Places "x" near "vers". gauche, droite: in the same row. haut, bas: on its own row. avant, apres: in the order of a list.
+// dedans: in place of a free slot. "avec": the elements the template already shows on the same row as "vers".
 export function poser(l, id, vers, cote, avec = []) {
   const x = l.find((k) => k.id === id), v = l.find((k) => k.id === vers); if (!x || !v || x === v) return false;
   if (cote === 'dedans') { l.splice(l.indexOf(x), 1); sortir(x); if (v.rang) x.rang = v.rang; if (v.largeur) x.largeur = v.largeur; l.splice(l.indexOf(v), 1, x); ranger(l); return true; }
@@ -52,21 +52,21 @@ export function poser(l, id, vers, cote, avec = []) {
   const i = l.indexOf(v) + (cote === 'apres' ? 1 : 0), a = l[i - 1], b = l[i]; sortir(x);
   if (a?.rang && a.rang === b?.rang && ligneDe(l, a).length < PAR_LIGNE) x.rang = a.rang; l.splice(i, 0, x); ranger(l); return true;
 }
-// Un cran dans l'ordre des lignes : dans sa ligne d'abord, puis par-dessus la ligne voisine.
+// One notch in row order: within its own row first, then over the neighboring row.
 export function avancer(l, x, d) {
   const gs = rangees(l), g = gs.find((k) => k.includes(x)), voisin = g[g.indexOf(x) + d]; if (voisin) return poser(l, x.id, voisin.id, d < 0 ? 'gauche' : 'droite');
   const autre = gs[gs.indexOf(g) + d]; if (g.length > 1) return poser(l, x.id, g[0].id === x.id ? g[1].id : g[0].id, d < 0 ? 'haut' : 'bas');
   if (!autre) return false; const garde = { rang: x.rang, largeur: x.largeur }; l.splice(l.indexOf(x), 1); l.splice(d < 0 ? l.indexOf(autre[0]) : l.indexOf(autre.at(-1)) + 1, 0, x); if (garde.rang) Object.assign(x, garde); ranger(l); return true;
 }
-// Met « x » au bout de la ligne de l'élément précédent.
+// Puts "x" at the end of the previous element's row.
 export function rejoindre(l, x) { const p = l[l.indexOf(x) - 1]; return !!p && poser(l, x.id, p.id, 'droite'); }
 export function isoler(l, x) { const g = ligneDe(l, x); if (g.length < 2) { sortir(x); return; } poser(l, x.id, g.find((k) => k !== x).id, g[0] === x ? 'haut' : 'bas'); }
-// Un emplacement libre de plus, à droite de « x ».
+// One more free slot, to the right of "x".
 export function ajouterColonne(l, x, vide) { const g = ligneDe(l, x); if (g.length >= PAR_LIGNE) return false; x.rang ||= neuf(l); l.splice(l.indexOf(x) + 1, 0, { ...vide, rang: x.rang }); tenir(ligneDe(l, x)); return true; }
 export function ajouterLigne(l, vides) { const r = neuf(l); l.push(...vides.map((v) => ({ ...v, rang: r }))); }
-// Les champs d'un formulaire, dans l'ordre, avec leur place.
+// The fields of a form, in order, with their position.
 export const placesDe = (b, champs) => champs.map((c) => ({ ...(b.dispo?.find((d) => d.id === c.id) || { id: c.id }) }));
-// « n » champs par ligne. Un champ qui a besoin de toute la largeur reste seul.
+// "n" fields per row. A field that needs the full width stays alone.
 export function enColonnes(champs, n) {
   const l = []; let de = [], r = 0; const vider = () => { if (de.length > 1) { r++; for (const x of de) x.rang = `r${r}`; } de = []; };
   champs.forEach((c, i) => { const x = { id: c.id }; l.push(x); if (n < 2 || ['long', 'fichier', 'lignes'].includes(c.type) || (n === 2 && !i && c.type === 'texte')) { vider(); return; } de.push(x); if (de.length === n) vider(); });

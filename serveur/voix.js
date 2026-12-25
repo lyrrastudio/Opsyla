@@ -1,8 +1,8 @@
-// Clips audio avec les voix françaises et anglaises du Mac : rien ne sort de l'ordinateur, aucun coût.
+// Audio clips with the Mac's French and English voices: nothing leaves the computer, no cost.
 const { T } = require('./langue');
 const { execFile } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const lancer = (cmd, args) => new Promise((ok, non) => { execFile(cmd, args, { timeout: 60000, maxBuffer: 5e6 }, (e, out) => (e ? non(e) : ok(out))); });
-// Le Mac propose aussi des voix fantaisie en anglais : on ne garde que les voix naturelles.
+// The Mac also offers novelty voices in English: only the natural ones are kept.
 const ANGLAISES = /^(Daniel|Kate|Samantha|Eddy|Flo|Reed|Sandy|Shelley)\b/;
 let connues;
 async function voix() {

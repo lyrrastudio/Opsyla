@@ -1,6 +1,6 @@
-/* En-tête commun, accueil et entrée du studio. Même vocabulaire que les schémas de l’éditeur : fond clair, cartes arrondies, cordons. */
+/* Shared header, home page and studio entrance. Same vocabulary as the editor's diagrams: light background, rounded cards, cords. */
 .tete { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.75rem; position: sticky; top: 0; z-index: 20; margin: -.6rem 0 clamp(1rem, 4vh, 2.4rem); padding: .6rem 0; }
-/* Fond de l'en-tête sur toute la largeur, seulement quand la page a défilé. */
+/* Full-width header background, only once the page has scrolled. */
 .tete::before { content: ""; position: absolute; inset: 0; z-index: -1; background: light-dark(#eeebf9, #17142a); box-shadow: 0 0 0 100vmax light-dark(#eeebf9, #17142a); clip-path: inset(0 -100vmax); opacity: 0; transition: opacity .15s; }
 .descendu .tete::before { opacity: 1; }
 html:has(.tete) { scroll-padding-top: 5.5rem; }
@@ -10,7 +10,7 @@ html:has(.tete) { scroll-padding-top: 5.5rem; }
 .tete nav a { padding: .35rem 1rem; border-radius: 99px; color: var(--second); font-weight: 500; text-decoration: none; }
 .tete nav a:hover { color: var(--encre); }
 .tete nav [aria-current] { background: var(--leve); color: var(--encre); font-weight: 600; box-shadow: 0 1px 4px rgb(45 34 99 / .16); }
-/* Menu du compte */
+/* Account menu */
 .moi { position: relative; margin-left: auto; }
 .moi summary { display: flex; align-items: center; gap: .55rem; min-height: 2.75rem; padding: .25rem .75rem .25rem .3rem; border-radius: 99px; background: light-dark(rgb(255 255 255 / .6), rgb(44 39 72 / .6)); cursor: pointer; font-weight: 500; list-style: none; }
 .moi summary::-webkit-details-marker { display: none; }
@@ -35,7 +35,7 @@ html:has(.tete) { scroll-padding-top: 5.5rem; }
 .langues input:focus-visible + span { outline: 3px solid var(--lien); outline-offset: 1px; }
 @media (max-width: 40rem) { .moi .mon-nom { display: none; } .moi summary { padding-right: .55rem; } }
 
-/* Accueil */
+/* Home */
 .maison :is(h1, h2, h3, p, ul, b) { margin: 0; padding: 0; }
 .maison ul { list-style: none; }
 .maison :is(button, textarea) { font: inherit; color: inherit; }
@@ -62,7 +62,7 @@ html:has(.tete) { scroll-padding-top: 5.5rem; }
 .produits li::before { content: ""; position: absolute; left: -7px; top: 50%; translate: 0 -50%; width: 8px; height: 8px; border: 3px solid var(--suite); border-radius: 50%; background: var(--feuille); }
 .produits b { display: block; padding: .4rem 1rem !important; border-radius: 18px 18px 0 0; background: var(--f); font-weight: 600; }
 .produits span { display: block; padding: .55rem 1rem .75rem; line-height: 1.35; }
-/* Pendant la création, les cordons travaillent. */
+/* While an application is being created, the cords are at work. */
 .montage.actif .cordons path { stroke: var(--action); stroke-dasharray: 10 8; animation: courant .7s linear infinite; }
 @keyframes courant { to { stroke-dashoffset: -18; } }
 @media (prefers-reduced-motion: reduce) { .montage.actif .cordons path { animation: none; } }
@@ -85,7 +85,7 @@ html:has(.tete) { scroll-padding-top: 5.5rem; }
 .plus-app > div { position: absolute; right: 0; top: calc(100% + .3rem); display: grid; width: 13rem; padding: .4rem; border-radius: 18px; background: var(--feuille); box-shadow: 0 0 0 1px var(--trait), 0 1rem 2.5rem rgb(28 36 71 / .24); }
 .plus-app :is(button, div a) { display: flex; align-items: center; gap: .7rem; min-height: 2.6rem; padding: 0 .75rem; border: 0; border-radius: 12px; background: none; text-align: left; font-weight: 500; } .plus-app a { color: inherit; text-decoration: none; } .plus-app :is(button, div a):hover { background: var(--plan-2); }
 .plus-app .ico { color: var(--signe); } .plus-app summary .ico { color: inherit; } .plus-app .danger, .plus-app .danger .ico { color: var(--alerte); }
-/* Une fois des applications créées, la demande prend moins de place et vos applications remontent. */
+/* Once applications exist, the request takes less room and your applications move up. */
 .connue .tete { margin-bottom: clamp(1rem, 3vh, 1.75rem); } .connue .etabli { padding-bottom: 0; } .connue .etabli h1 { max-width: none; font-size: clamp(1.6rem, 2.6vw, 2.1rem); letter-spacing: -.025em; }
 .connue .montage { display: block; margin-top: 1rem; } .connue :is(.cordons, .produits, .montage form > label) { display: none; }
 .connue .montage form { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; grid-template-rows: 1fr auto auto; } .connue .idees { align-items: baseline; }
@@ -114,7 +114,7 @@ html:has(.tete) { scroll-padding-top: 5.5rem; }
 .pied span { padding: .1rem .7rem; border-radius: 99px; font-weight: 500; }
 .mode-brouillon { background: var(--feuille); } .mode-test { background: light-dark(#ffe9a6, #554516); } .mode-integration { background: light-dark(#ddd4ff, #3e3470); } .mode-production { background: light-dark(#c6f1da, #1d4a36); }
 
-/* Entrée : rattacher, se connecter, autoriser */
+/* Entrance: link, sign in, authorize */
 .porte { min-height: 100dvh; padding: 1.1rem max(1.5rem, (100vw - 72rem) / 2) 3rem; }
 .coin { display: flex; align-items: center; justify-content: space-between; }
 .coin select { min-height: 2.25rem; padding: 0 .5rem; border: 1px solid var(--bord); border-radius: 99px; background: var(--feuille); color: inherit; font: inherit; }
@@ -138,12 +138,12 @@ html:has(.tete) { scroll-padding-top: 5.5rem; }
 .faute:empty { display: none; }
 .etape.attente { background: light-dark(rgb(255 255 255 / .5), rgb(44 39 72 / .5)); color: var(--second); box-shadow: inset 0 0 0 1px var(--plan-trait); }
 .etape.attente h2 { background: none; padding-bottom: 0; }
-/* Le cordon qui relie une étape à la suivante, à la hauteur des titres. */
+/* The cord joining one step to the next, level with the headings. */
 .etape + .etape::before { content: ""; position: absolute; right: 100%; top: 1.05rem; width: clamp(2.5rem, 5vw, 4.5rem); height: 3px; background: var(--suite); }
 .etape.attente::before { background: repeating-linear-gradient(90deg, var(--plan-trait) 0 7px, transparent 7px 13px) !important; }
 .etape + .etape::after { content: ""; position: absolute; left: -7px; top: calc(1.05rem - 5.5px); width: 8px; height: 8px; border: 3px solid var(--suite); border-radius: 50%; background: var(--feuille); }
 
-/* Utilisateurs */
+/* Users */
 .gens .titre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
 .gens .branches > li > p { flex: 0 1 15rem; }
 .gens .eteint strong { color: var(--second); }
@@ -171,14 +171,14 @@ dialog a.b { display: inline-grid; place-items: center; color: inherit; text-dec
   .etape + .etape::before { right: auto; left: 1.5rem; top: auto; bottom: 100%; width: 3px; height: 1.75rem; }
   .etape.attente::before { background: var(--plan-trait) !important; }
   .etape + .etape::after { left: calc(1.5rem - 5.5px); top: -7px; }
-  /* Écran étroit : au défilement, la ligne des pages reste ; la ligne du logo s'en va. */
+  /* Narrow screen: on scroll, the row of pages stays and the logo row leaves. */
   .tete { top: -3.2rem; }
   .tete nav { order: 1; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .tete nav a { flex: 1 0 auto; padding-inline: .4rem; font-size: .875rem; text-align: center; white-space: nowrap; }
 }
 
 .gens .chapo a, .retour a { color: var(--lien); }
 
-/* Importer depuis un autre système */
+/* Import from another system */
 .ailleurs { display: flex; align-items: center; gap: .8rem; padding: .85rem 1.25rem; border-top: 1px solid var(--trait); color: var(--second); text-decoration: none; }
 .ailleurs:last-child { border-radius: 0 0 24px 24px; }
 .ailleurs .ico { color: var(--signe); } .ailleurs b { display: block; color: var(--encre); font-weight: 600; }
@@ -236,7 +236,7 @@ dialog a.b { display: inline-grid; place-items: center; color: inherit; text-dec
 @media (max-width: 64rem) { .obtenu, .trois { grid-template-columns: minmax(0, 1fr); } .finir { position: static; } }
 @media (max-width: 40rem) { .systemes > div { grid-template-columns: minmax(0, 1fr); } .systemes .ext { text-align: left; } }
 
-/* Catalogue */
+/* Catalog */
 .rayonnage { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr); gap: 2.5rem; align-items: start; margin-top: 2rem; }
 .rayonnage > nav { position: sticky; top: 5rem; max-height: calc(100dvh - 6.2rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; display: grid; gap: .9rem; padding: .8rem; border-radius: 24px; background: var(--feuille); box-shadow: var(--ombre); }
 .rayonnage nav h2 { margin: 0 0 .4rem; padding: 0 .7rem; font-size: 1rem; font-weight: 600; }

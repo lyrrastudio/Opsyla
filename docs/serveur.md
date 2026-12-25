@@ -1,6 +1,6 @@
 # Installer Opsyla sur un serveur
 
-[Retour à la présentation](../README.md)
+[Retour à la présentation](../README.md) | [English](en/server.md)
 
 Par défaut, Opsyla n'est joignable que depuis l'ordinateur où il tourne. Pour ouvrir le studio et ses applications à une équipe, installez-le sur un serveur, derrière une adresse https.
 

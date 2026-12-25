@@ -1,4 +1,4 @@
-// Joue un processus dans l'aperçu, sans n8n : les étapes s'allument, rien n'est envoyé à l'extérieur.
+// Plays a process in the preview, without n8n: the steps light up, nothing is sent outside.
 import { traduire } from './langue.js';
 import { completer, dependants } from './calculs.js';
 export const donneesVides = () => ({ tables: {}, taches: [], journal: [] });
@@ -10,7 +10,7 @@ function test(n, l, champ) {
   const egal = num ? Number(v ?? 0) === nombre(a) : champ?.type === 'ouinon' ? Boolean(v) === oui(a) : t === a;
   return { egal, different: !egal, superieur: num ? Number(v ?? 0) > nombre(a) : t > a, inferieur: num ? Number(v ?? 0) < nombre(a) : t < a, contient: t.includes(a), vide: t === '', rempli: t !== '' }[n.operateur];
 }
-let num = 100; // les lignes d'exemple portent les premiers numéros
+let num = 100; // sample rows carry the first numbers
 export function simulateur(donnees, trace) {
   const noter = (l, source, acteur, action, detail = '') => donnees.journal.push({ id: ++num, dossier_id: l.id, source, acteur, action, detail, createdAt: new Date().toISOString() });
   function suivre(p, id, sortie, ctx) {
@@ -38,9 +38,9 @@ export function simulateur(donnees, trace) {
     suivre(p, n.id, 'suite', ctx);
   }
   return {
-    // Une décision d'exemple par processus, pour que l'écran des décisions ne soit pas vide.
+    // One sample decision per process, so that the decisions screen is not empty.
     exemples(app) { const T = traduire(app.langue); for (const p of app.processus) { const t = app.tables.find((x) => x.id === p.table), n = p.noeuds.find((x) => x.type === 'tache'), l = donnees.tables[p.table]?.[4]; if (t && n && l) executer(p, n, { l, t, T, pas: 0 }); } },
-    // Un passage à heure fixe, joué tout de suite.
+    // A scheduled run, played right away.
     lancer(app, p) {
       const T = traduire(app.langue), t = app.tables.find((x) => x.id === p.table), depart = p.noeuds.find((n) => n.type === 'depart'); if (!t) return 0; let ls = (donnees.tables[t.id] ||= []);
       if (depart.sur === 'nouveau') { const l = { id: ++num, statut: T`Nouveau`, auteur: T`Processus`, createdAt: new Date().toISOString() }; ls.push(l); ls = [l]; } else ls = ls.filter((l) => !depart.filtre || l.statut === depart.filtre);
@@ -57,7 +57,7 @@ export function simulateur(donnees, trace) {
     decider(id, decision, commentaire, role) {
       const k = donnees.taches.find((x) => x.id === id); if (!k) return; k.statut = decision;
       noter(k.ctx.l, k.source, role, decision === 'approuvee' ? k.ctx.T`${k.titre} : accord` : k.ctx.T`${k.titre} : refus`, commentaire); trace(k.p.id, k.n.id);
-      // Plusieurs réponses attendues : la suite ne part que lorsque la décision est acquise.
+      // Several answers expected: what follows only starts once the decision is settled.
       const dit = (s) => k.lot.filter((x) => x.statut === s).length, un = k.n.accord === 'un', reste = dit('a_traiter');
       if (reste && !(un ? dit('approuvee') : dit('refusee'))) return;
       for (const x of k.lot) if (x.statut === 'a_traiter') x.statut = 'sans_objet';

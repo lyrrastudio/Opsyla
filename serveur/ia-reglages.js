@@ -1,4 +1,4 @@
-// Réglages d'IA du studio : fournisseur, modèles, accès n8n, et passerelles par lesquelles le studio pose ses propres questions.
+// The studio's AI settings: provider, models, n8n credentials, and the gateways through which the studio asks its own questions.
 const { T } = require('./langue');
 const fs = require('fs'), crypto = require('crypto');
 const { corpsIA, entetesIA, lireIA, normaliserReglages, resoudre, adresse, NOMS, TYPE_ACCES } = require('./fournisseurs');
@@ -10,7 +10,7 @@ module.exports = function reglagesIA({ fichier, mcp, adresseN8n }) {
   const garder = () => { fs.writeFileSync(`${fichier}.tmp`, JSON.stringify(etat, null, 1), { mode: 0o600 }); fs.renameSync(`${fichier}.tmp`, fichier); };
   const lire = () => etat.reglages;
 
-  // Les accès enregistrés dans n8n : leur nom et leur identifiant, jamais la clé.
+  // Credentials saved in n8n: their name and identifier, never the key.
   async function acces() {
     const r = { anthropic: [], openai: [], local: [] }; if (!mcp.connecte()) return r;
     for (const [f, type] of Object.entries(TYPE_ACCES)) r[f] = ((await mcp.appeler('list_credentials', { type })).data || []).filter((c) => c.type === type).map(({ id, name }) => ({ id, name }));
@@ -21,7 +21,7 @@ module.exports = function reglagesIA({ fichier, mcp, adresseN8n }) {
     if (!a && (f !== 'local' || voulu)) throw new Error(T`n8n n’a pas encore d’accès ${NOMS[f]}. Ajoutez-le depuis les réglages de l’IA du studio, puis recommencez.`);
     return a || null;
   }
-  // Tout ce qu'il faut pour publier les agents d'une application.
+  // Everything needed to publish an application's agents.
   async function pour(app) {
     const r = resoudre(app.ia, etat.reglages); if (!r.modele) throw new Error(T`Aucun modèle n’est indiqué pour ${NOMS[r.fournisseur]}. Ouvrez les réglages de l’IA.`);
     return { ...r, acces: await accesDe(r.fournisseur) };
@@ -42,7 +42,7 @@ module.exports = function reglagesIA({ fichier, mcp, adresseN8n }) {
     } catch { throw new Error(T`La passerelle IA de n8n ne répond pas. Vérifiez que n8n est démarré, puis recommencez.`); }
     return lireIA(f, j.code, j.corps);
   }
-  // Pose une question et rend { valeur, entree, sortie } ou lève une erreur lisible.
+  // Asks a question and returns { valeur, entree, sortie } or throws a readable error.
   async function demander({ fournisseur, modele, systeme, texte, schema, documents = [], max = 8000 }) {
     const f = fournisseur || etat.reglages.studio.fournisseur, m = modele || (fournisseur && fournisseur !== etat.reglages.studio.fournisseur ? etat.reglages.fournisseurs[f]?.modeles[0]?.id : etat.reglages.studio.modele);
     const r = f === 'claude-code' ? await claude.interroger({ systeme, texte, schema, documents }) : m ? await parPasserelle(f, m, systeme, texte, documents, schema, max) : { erreur: T`Aucun modèle n’est indiqué pour ${NOMS[f]}.` };
@@ -54,7 +54,7 @@ module.exports = function reglagesIA({ fichier, mcp, adresseN8n }) {
     try { const j = await (await fetch(`${u}/models`, { signal: AbortSignal.timeout(5000) })).json(); return (j.data || []).map((m) => String(m.id)).slice(0, 30); } catch { throw new Error(T`Aucune IA locale ne répond à ${u}. Démarrez-la, ou corrigez l’adresse.`); }
   }
   const enregistrer = (r) => { etat.reglages = normaliserReglages(r); garder(); return etat.reglages; };
-  // Les passerelles et les accès appartiennent à un n8n précis.
+  // Gateways and credentials belong to one specific n8n.
   const oublier = () => { etat.passerelles = {}; etat.dossier = undefined; for (const x of Object.values(etat.reglages.fournisseurs)) x.acces = ''; garder(); };
   return { oublier, lire, enregistrer, acces, pour, demander, modelesLocaux, resoudre: (app) => resoudre(app.ia, etat.reglages) };
 };

@@ -1,4 +1,4 @@
-// Traduit une application en tables et en workflows n8n (nœuds et liens). Aucune IA ici : le même dessin donne toujours le même workflow.
+// Translates an application into n8n tables and workflows (nodes and links). No AI here: the same design always gives the same workflow.
 const { traduire } = require('../public/langue.js');
 const { lireFormule, dependants } = require('../public/calculs.js');
 const { processusDirects } = require('./modele'), { noeudAppel } = require('./fournisseurs'), { configurer, codePreparer, codeConclure } = require('./agent');
@@ -17,11 +17,11 @@ const tables = (app) => [
   ...(avecIA(app) ? [{ name: nomTable(app, 'ia__'), columns: cols({ dossier_id: 'number', processus: S, fournisseur: S, modele: S, entree: 'number', sortie: 'number', cout: 'number', mois: S, resultat: S }) }] : []),
 ];
 
-/* ---------- écriture des expressions n8n ---------- */
-// Chaîne JavaScript sans accolades : n8n ferme une expression au premier « }} », même entre guillemets.
+/* ---------- writing n8n expressions ---------- */
+// JavaScript string without braces: n8n closes an expression at the first "}}", even inside quotes.
 const js = (s) => JSON.stringify(String(s)).replace(/[{}]/g, (c) => (c === '{' ? '\\u007b' : '\\u007d')).replace(/[\u2028\u2029]/g, ' ');
 const ref = (source, champ) => `$('${source}').first().json.${champ}`;
-// « Bonjour {{nom}} » devient une concaténation. Seuls les noms de champs sont remplacés, le reste est du texte.
+// "Bonjour {{nom}}" becomes a concatenation. Only field names are replaced, the rest is text.
 function concat(modele, source, enrober = (x) => `String(${x} ?? '')`, lignes = new Set()) {
   const parts = []; let i = 0;
   for (const m of modele.matchAll(/\{\{\s*([a-z][a-z0-9_]*)\s*\}\}/g)) {
@@ -31,9 +31,9 @@ function concat(modele, source, enrober = (x) => `String(${x} ?? '')`, lignes = 
   if (i < modele.length || !parts.length) parts.push(js(modele.slice(i)));
   return parts.join(' + ');
 }
-// Des lignes multiples se lisent une par rang dans un message ou un titre.
+// Line items are read one per row in a message or a title.
 const enLignes = (x) => `JSON.parse(${x} || '[]').map((l) => Object.values(l).filter((v) => v !== null && v !== '').join(', ')).join(${JSON.stringify('\n')})`;
-// Une formule devient une expression n8n : elle suit les champs qu'une étape vient de changer (« neufs » : identifiant vers code).
+// A formula becomes an n8n expression: it follows the fields a step has just changed ("neufs": identifier to code).
 function enCode(champs, c, source, neufs) {
   const lire = (id) => { const k = champs.find((x) => x.id === id), r = ref(source, id); return neufs[id] ? `(Number(${neufs[id]}) || 0)` : k.formule ? arbre(lireFormule(k.formule)) : k.type === 'lignes' ? `JSON.parse(${r} || '[]').reduce((s, l) => s + (Number(l.${k.total}) || 0), 0)` : `(Number(${r}) || 0)`; };
   const arbre = (x) => (x.champ ? lire(x.champ) : x.op ? `(${arbre(x.a)} ${x.op} ${arbre(x.b)})` : String(x.n));
@@ -41,7 +41,7 @@ function enCode(champs, c, source, neufs) {
 }
 const expr = (code) => `={{ ${code} }}`;
 
-/* ---------- nœuds communs ---------- */
+/* ---------- shared nodes ---------- */
 const colonnes = (valeurs, types = {}) => ({ mappingMode: 'defineBelow', value: valeurs, schema: Object.keys(valeurs).map((k) => ({ id: k, displayName: k, type: types[k] || S, display: true })) });
 const filtreId = (code) => ({ matchType: 'allConditions', filters: { conditions: [{ keyName: 'id', condition: 'eq', keyValue: expr(code) }] } });
 const table = (operation, nom, reste) => ({ type: 'n8n-nodes-base.dataTable', typeVersion: 1.1, parameters: { resource: 'row', operation, dataTableId: { __rl: true, mode: 'name', value: nom }, ...reste } });
@@ -61,7 +61,7 @@ function test(n, r, type) {
 }
 const convertir = (code, type) => (type === 'number' ? `(Number(String(${code}).replace(',', '.')) || 0)` : type === 'boolean' ? `['oui', 'yes', 'true', '1'].includes(String(${code}).trim().toLowerCase())` : code);
 
-/* ---------- un processus dessiné = un workflow ---------- */
+/* ---------- one drawn process = one workflow ---------- */
 const PAS = 220;
 function processus(app, p, ctx) {
   const T = traduire(app.langue), DOSSIER = p.noeuds.some((n) => n.chaque && n.sur === 'dossiers') ? T`Lire le dossier` : T`Enregistrer le dossier`, t = app.tables.find((x) => x.id === p.table);
@@ -73,24 +73,24 @@ function processus(app, p, ctx) {
     while (noms.has(name)) name = `${b} (${i++})`;
     noms.add(name); noeuds.push({ name, position: [0, Math.round(y)], ...def }); return name;
   };
-  // « retour » : lien qui remonte (relances, plusieurs réponses attendues). Il ne compte pas dans la mise en page.
+  // "retour": a link going back up (reminders, several expected answers). It does not count in the layout.
   const lier = (source, target, sourceIndex = 0, retour = false) => liens.push({ source, target, sourceIndex, ...(retour ? { retour } : {}) });
   const idDossier = ref(DOSSIER, 'id');
   const journal = (acteur, action, detail) => table('insert', nomJournal, { columns: colonnes({ dossier_id: expr(idDossier), source: t.id, acteur: expr(acteur), action: expr(action), detail: expr(detail) }, types) });
 
-  // Départ : formulaire de l'application, enregistrement, accusé de réception.
+  // Start: the application's form, saving, acknowledgment.
   const dep = p.noeuds.find((n) => n.type === 'depart'), fixe = !!dep.chaque, recu = fixe ? null : poser(T`Formulaire reçu`, 0, webhook(`studio/${app.id}/${p.id}`, ctx.cle));
   const valeurs = Object.fromEntries(t.champs.map((c) => [c.id, expr(`$json.body.donnees.${c.id} ?? null`)]));
   const enr = fixe ? departFixe({ T, t, dep, nomT, poser, lier, DOSSIER, types }) : poser(DOSSIER, 0, table('insert', nomT, { columns: colonnes({ ...valeurs, statut: p.direct ? T`Enregistré` : T`Nouveau`, auteur: expr("$json.body.auteur || ''") }, types) }));
   let acc = enr; if (!fixe) { acc = poser(T`Accuser réception`, 0, repondre('JSON.stringify({ ok: true, id: $json.id })')); lier(recu, enr); lier(enr, acc); }
-  // Chaque passage est noté. Si une étape échoue, n8n lance lui-même la branche du bas, qui dit laquelle et pourquoi.
+  // Each pass is recorded. If a step fails, n8n itself runs the bottom branch, which says which one and why.
   const nomPassages = nomTable(app, 'passages__'), bas = Math.max(...p.noeuds.map((n) => (n.y - dep.y) * 1.6)) + 600;
   const debut = poser(T`Noter le passage`, 0, table('insert', nomPassages, { columns: colonnes({ dossier_id: expr(idDossier), source: t.id, processus: p.nom, execution: expr('String($execution.id)'), etat: '', etape: '', message: '' }, types) })); lier(acc, debut);
   const echec = poser(T`Une étape a échoué`, bas, { type: 'n8n-nodes-base.errorTrigger', typeVersion: 1, parameters: {} });
   lier(echec, poser(T`Noter l’échec`, bas, table('update', nomPassages, { matchType: 'allConditions', filters: { conditions: [{ keyName: 'execution', condition: 'eq', keyValue: expr("String($json.execution?.id || '')") }] }, columns: colonnes({ etat: 'echec', etape: expr("String($json.execution?.lastNodeExecuted || '')"), message: expr("String($json.execution?.error?.message || '').slice(0, 500)") }) })));
   groupes.push({ name: T`Départ`, nodeNames: [...new Set([enr, acc, debut])] });
 
-  // Une étape qui lit le dossier après une modification le relit d'abord, sinon elle verrait les valeurs de départ.
+  // A step reading the record after a change reads it again first, otherwise it would see the starting values.
   const parId = Object.fromEntries(p.noeuds.map((n) => [n.id, n])), depart = p.noeuds.find((n) => n.type === 'depart');
   const amont = (id, vus = new Set()) => { for (const l of p.liens) if (l.vers === id && !vus.has(l.de)) { vus.add(l.de); amont(l.de, vus); } return vus; };
   const modifie = (n) => ['statut', 'modifier'].includes(n.type) || (n.type === 'ia' && n.champs.length) || (n.type === 'http' && n.champ);
@@ -103,7 +103,7 @@ function processus(app, p, ctx) {
     let source = DOSSIER, entree = null, dernier = null;
     const y = (n.y - depart.y) * 1.6, sorties = {}, etape = [];
     const chainer = (nom, def) => { const r = poser(nom, y, def); if (dernier) lier(dernier, r); else entree = r; dernier = r; etape.push(r); return r; };
-    // Les champs calculés suivent les valeurs qu'une étape vient d'écrire.
+    // Calculated fields follow the values a step has just written.
     const suivants = (neufs) => ({ ...neufs, ...Object.fromEntries(lies(Object.keys(neufs)).map((k) => [k.id, enCode(t.champs, k, source, neufs)])) });
     const maj = (nom, champ, code) => chainer(nom, table('update', nomT, { ...filtreId(idDossier), columns: colonnes(Object.fromEntries(Object.entries(suivants({ [champ]: code })).map(([k, x]) => [k, expr(x)])), types) }));
     if (lit(n) && [...avant].some((id) => modifie(parId[id]))) source = chainer(T`Relire le dossier`, table('get', nomT, { ...filtreId(idDossier), returnAll: false, limit: 1 }));
@@ -164,8 +164,8 @@ function processus(app, p, ctx) {
   return { cle: p.id, nom: `${app.nom} - ${p.nom}`, noeuds, liens, groupes, ...(fixe ? { reglages: { timezone: dep.fuseau || Intl.DateTimeFormat().resolvedOptions().timeZone } } : {}) };
 }
 
-// Départ à heure fixe : un nouveau dossier, ou un passage pour chaque dossier déjà enregistré. Chaque passage est une exécution
-// à part (le workflow s'appelle lui-même), pour qu'une attente ou un échec sur un dossier n'arrête pas les autres.
+// Scheduled start: a new record, or one run for each record already saved. Each run is a separate
+// execution (the workflow calls itself), so that a wait or a failure on one record does not stop the others.
 function departFixe({ T, t, dep, nomT, poser, lier, DOSSIER, types }) {
   const [h, m] = dep.heure.split(':').map(Number), regle = { field: { jour: 'days', semaine: 'weeks', mois: 'months' }[dep.chaque], triggerAtHour: h, triggerAtMinute: m, ...(dep.jours ? { triggerAtDay: dep.jours.map((x) => x % 7) } : {}), ...(dep.jour ? { triggerAtDayOfMonth: dep.jour } : {}) };
   const heure = poser(T`À heure fixe`, 0, { type: 'n8n-nodes-base.scheduleTrigger', typeVersion: 1.4, parameters: { rule: { interval: [regle] } } });
@@ -175,13 +175,13 @@ function departFixe({ T, t, dep, nomT, poser, lier, DOSSIER, types }) {
   const un = poser(T`Dossier à suivre`, 200, { type: 'n8n-nodes-base.executeWorkflowTrigger', typeVersion: 1.1, parameters: { inputSource: 'passthrough' } }), n = poser(DOSSIER, 200, table('get', nomT, { ...filtreId('$json.id'), returnAll: false, limit: 1 })); lier(un, n); return n;
 }
 
-// Tâche avec échéance, relances, remplaçant, e-mail ou plusieurs réponses attendues. Une ligne par profil à qui l'on demande,
-// puis une seule attente, reprise à chaque réponse et à chaque échéance, jusqu'à ce que la décision soit acquise.
+// Task with a due date, reminders, substitute, email or several expected answers. One row per profile asked,
+// then a single wait, resumed at each answer and each due date, until the decision is settled.
 function tacheSuivie({ T, n, t, p, c, ctx, chainer, poser, lier, types, nomTaches, nomJournal, idDossier, recu, journal }) {
   const etape = expr(`$execution.id + ${js(`/${n.id}`)}`), roles = [n.role, ...(n.autres || [])], str = JSON.stringify;
   const deCetteEtape = (...plus) => ({ matchType: 'allConditions', filters: { conditions: [{ keyName: 'etape', condition: 'eq', keyValue: etape }, ...plus] } });
   const suite = n.delai ? `$now.plus({ ${n.unite}: ${n.delai} }).toUTC().toISO()` : "''";
-  // Un e-mail refusé par le serveur n'arrête pas le dossier : le suivi le dit, et la tâche reste visible dans l'application.
+  // An email refused by the server does not stop the record: the history says so, and the task stays visible in the application.
   const avertir = (suffixe, objet, suivant, lignes) => {
     const qui = suivant(T`Personnes à prévenir${suffixe}`, code(`const recus = ${recu ? `$('${recu}').first().json.body?.destinataires || ` : ''}${str(ctx.destinataires || {})};\nreturn ${lignes ? `$('${lignes}').all()` : '$input.all()'}.map((l) => ({ json: { titre: l.json.titre, role: l.json.role, a: (recus[l.json.role] || []).join(', ') } }));`));
     const texte = `${js(T`Une décision vous attend :`)} + ' ' + $json.titre${ctx.lien ? ` + ${js(`\n\n${ctx.lien}`)}` : ''}`, ligne = `$('${qui}').all()[$itemIndex].json`;
@@ -200,7 +200,7 @@ function tacheSuivie({ T, n, t, p, c, ctx, chainer, poser, lier, types, nomTache
 return [{ json: { fini: !reste.length || ${acquis}, accord: ${n.accord === 'un' ? 'oui > 0' : 'non === 0'}, prochaine: reste.map((x) => x.echeance).filter(Boolean).sort()[0] || '2099-01-01T00:00:00.000Z' } }];`));
   const fini = chainer(T`Décision acquise ?`, vrai('$json.fini'));
 
-  // En attente : une réponse, ou l'échéance.
+  // Waiting: an answer, or the due date.
   let attente = poser(T`Attendre la décision`, 200, attendre({ resume: 'webhook', httpMethod: 'POST', responseMode: 'onReceived', ...(n.delai ? { limitWaitTime: true, limitType: 'atSpecifiedTime', maxDateAndTime: expr('$json.prochaine') } : {}), options: {} })); lier(fini, attente, 1);
   if (n.delai) { const si = poser(T`Réponse reçue ?`, 200, vrai('Boolean($json.body)')); lier(attente, si); attente = si; }
   const branche = (de, port, dy) => { let d = de, i = port; const suivant = (nom, def) => { const r = poser(nom, dy, def); lier(d, r, i); d = r; i = 0; return r; }; suivant.fin = () => lier(d, etat, 0, true); return suivant; };
@@ -221,12 +221,12 @@ return (dus.length ? dus : l).map((x) => {
     if (n.prevenir) avertir(T` (relance)`, T`Rappel, à décider : `, retard, du);
     retard.fin();
   }
-  // Les réponses devenues inutiles sont retirées des listes.
+  // Answers no longer needed are removed from the lists.
   if (n.autres) chainer(T`Retirer les tâches restantes`, { ...table('update', nomTaches, { ...deCetteEtape({ keyName: 'statut', condition: 'eq', keyValue: 'a_traiter' }), columns: colonnes({ statut: 'sans_objet' }) }), settings: { alwaysOutputData: true, executeOnce: true } });
   return chainer(T`Accord ?`, vrai(`$('${point}').first().json.accord`));
 }
 
-// Colonne = plus long chemin depuis le départ. Deux nœuds ne se recouvrent jamais.
+// Column = longest path from the start. Two nodes never overlap.
 function ranger(noeuds, liens) {
   const rang = Object.fromEntries(noeuds.map((n) => [n.name, 0])), pris = new Set();
   for (let bouge = true, tour = 0; bouge && tour < noeuds.length; tour++) {
@@ -240,7 +240,7 @@ function ranger(noeuds, liens) {
   }
 }
 
-// Un workflow de lecture par application : l'application n'accède jamais directement à la base de n8n.
+// One read workflow per application: the application never accesses n8n's database directly.
 function lecture(app, ctx) {
   const T = traduire(app.langue);
   const noeuds = [{ name: T`Lecture demandée`, position: [0, 0], ...webhook(`studio/${app.id}/lire__`, ctx.cle) }], morceaux = [];
@@ -253,14 +253,14 @@ function lecture(app, ctx) {
   return { cle: 'lire__', nom: T`${app.nom} - Données`, noeuds, liens: noeuds.slice(1).map((n, i) => ({ source: noeuds[i].name, target: n.name, sourceIndex: 0 })) };
 }
 const compiler = (app, ctx) => ({ tables: tables(app), workflows: [lecture(app, ctx), ...[...app.processus, ...processusDirects(app)].map((p) => processus(app, p, ctx))] });
-// Passerelle : le studio y fait passer ses propres demandes, pour que les clés restent dans n8n.
+// Gateway: the studio sends its own requests through it, so that keys stay in n8n.
 function passerelle(f, url, acces, cle, nom) {
   const noeuds = [{ name: 'Demande du studio', position: [0, 0], ...webhook(`studio/passerelle__/${f}`, cle) },
     { name: 'Demander à l’IA', position: [PAS, 0], ...noeudAppel(f, url, acces, expr('JSON.stringify($json.body.corps)'), expr('JSON.stringify($json.body.entetes)')) },
     { name: 'Rendre la réponse', position: [2 * PAS, 0], ...repondre('JSON.stringify({ ok: true, code: $json.statusCode || 0, corps: $json.body || null })') }];
   return { cle: f, nom, noeuds, liens: [{ source: noeuds[0].name, target: noeuds[1].name, sourceIndex: 0 }, { source: noeuds[1].name, target: noeuds[2].name, sourceIndex: 0 }] };
 }
-// Écriture depuis la grille de l'éditeur : un seul workflow par application, installé à la première modification. La table et les valeurs arrivent déjà vérifiées par le studio.
+// Writing from the editor's grid: a single workflow per application, installed on the first change. The table and the values arrive already checked by the studio.
 function grille(app, cle) {
   const T = traduire(app.langue), RECU = T`Modification demandée`, corps = `$('${RECU}').first().json.body`, noeuds = [{ name: RECU, position: [0, 0], ...webhook(`studio/${app.id}/grille__`, cle) }], liens = [];
   const nom = expr(`'studio_${app.id}__' + String(${corps}.table).replace(/[^a-z0-9_]/g, '')`), auto = { columns: { mappingMode: 'autoMapInputData', value: {}, schema: [] } };

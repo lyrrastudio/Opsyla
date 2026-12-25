@@ -1,5 +1,5 @@
-// Plan de travail du schéma des processus et des règles : on le déplace, on zoome, on recentre.
-// Un plan est un élément « .plan[data-toile] » dont l'unique enfant porte les étapes ou les cartes (.pion).
+// Workspace for the process and rules diagrams: it can be panned, zoomed and centered.
+// A canvas is a ".plan[data-toile]" element whose only child holds the steps or cards (.pion).
 import { T, LANGUE, $, racine } from './commun.js';
 import { PAYS } from './langue.js';
 import { ic } from './icones.js';
@@ -16,25 +16,25 @@ function appliquer(plan, v) {
   plan.style.backgroundPosition = `${v.x}px ${v.y}px`; plan.style.backgroundSize = `${22 * v.k * (v.k < 0.5 ? 2 : 1)}px ${22 * v.k * (v.k < 0.5 ? 2 : 1)}px`;
   const t = $('.outils-plan .taux'); if (t) t.textContent = new Intl.NumberFormat(PAYS[LANGUE], { style: 'percent' }).format(v.k);
 }
-// Place occupée par les étapes, dans les mesures du plan et non de l'écran.
+// Space taken by the steps, in canvas units rather than screen units.
 function etendue(plan) {
   const o = plan.firstElementChild.getBoundingClientRect(), k = vues.get(plan.dataset.toile)?.k || 1, l = [...plan.querySelectorAll('.pion')].map((x) => x.getBoundingClientRect()); if (!l.length) return null;
   const x = (Math.min(...l.map((r) => r.left)) - o.left) / k, y = (Math.min(...l.map((r) => r.top)) - o.top) / k;
   return { x, y, l: (Math.max(...l.map((r) => r.right)) - o.left) / k - x, h: (Math.max(...l.map((r) => r.bottom)) - o.top) / k - y };
 }
-// « lisible » : à l'ouverture, un long processus reste lisible et montre son début. Le bouton Recentrer, lui, montre tout.
+// "lisible": on opening, a long process stays readable and shows its beginning. The Recentre button shows everything.
 export function cadrerPlan(lisible) {
   const plan = planDe(), e = plan && plan.clientWidth && etendue(plan); if (!e) return; const M = 28, L = plan.clientWidth, H = plan.clientHeight;
   const tout = Math.min((L - M * 2) / e.l, (H - M * 2) / e.h, 1), k = borner(lisible ? Math.max(tout, LISIBLE) : tout), poser = (vu, place, debut) => (vu * k > place - M * 2 + 1 ? M - debut * k : (place - vu * k) / 2 - debut * k);
   const v = { x: poser(e.l, L, e.x), y: poser(e.h, H, e.y), k, libre: false }; vues.set(plan.dataset.toile, v); appliquer(plan, v);
 }
-// Après chaque dessin : on retrouve la vue qu'on avait, ou on en choisit une.
+// After each drawing: restore the previous view, or choose one.
 export function poserPlan() { const plan = planDe(); if (!plan) return; const v = vues.get(plan.dataset.toile); if (!v) { appliquer(plan, { x: 0, y: 0, k: 1 }); cadrerPlan(true); } else appliquer(plan, v); veille?.disconnect(); let large = plan.clientWidth, haut = plan.clientHeight; veille = new ResizeObserver(() => { if (plan.clientWidth === large && plan.clientHeight === haut) return; large = plan.clientWidth; haut = plan.clientHeight; if (!vues.get(plan.dataset.toile)?.libre) cadrerPlan(true); }); veille.observe(plan); }
 function zoomer(facteur, cx, cy) {
   const plan = planDe(), v = plan && vues.get(plan.dataset.toile); if (!v) return; const r = plan.getBoundingClientRect(), x = (cx ?? r.left + r.width / 2) - r.left, y = (cy ?? r.top + r.height / 2) - r.top, k = borner(v.k * facteur);
   v.x = x - ((x - v.x) * k) / v.k; v.y = y - ((y - v.y) * k) / v.k; v.k = k; v.libre = true; appliquer(plan, v);
 }
-// Amène une étape dans la partie visible, sans bouger si elle y est déjà.
+// Brings a step into the visible part, without moving if it is already there.
 export function montrerPion(el) {
   const plan = planDe(), v = plan && vues.get(plan.dataset.toile); if (!v || !el) return; const p = plan.getBoundingClientRect(), r = el.getBoundingClientRect(), M = 20;
   const d = (a, b, c, e) => (a < c + M ? c + M - a : b > e - M ? Math.max(e - M - b, c + M - a) : 0); const dx = d(r.left, r.right, p.left, p.right), dy = d(r.top, r.bottom, p.top, p.bottom); if (!dx && !dy) return; v.x += dx; v.y += dy; v.libre = true; appliquer(plan, v);
@@ -46,7 +46,7 @@ export function installerPlan(gestes) {
     const g = ev.target.closest('[data-plan]')?.dataset.plan; if (!g) return;
     if (g === 'plus') zoomer(1.25); else if (g === 'moins') zoomer(0.8); else if (g === 'cent') zoomer(1 / echelle()); else if (g === 'recentrer') cadrerPlan(); else ranger();
   });
-  // Deux doigts ou la molette déplacent le plan ; pincer, ou Ctrl et la molette, zoome.
+  // Two fingers or the wheel pan the canvas; pinching, or Ctrl and the wheel, zooms.
   racine.addEventListener('wheel', (ev) => {
     const plan = ev.target.closest('.plan[data-toile]'), v = plan && vues.get(plan.dataset.toile); if (!v) return; ev.preventDefault(); const u = ev.deltaMode === 1 ? 16 : 1;
     if (ev.ctrlKey || ev.metaKey) zoomer(Math.exp(-ev.deltaY * u * (Math.abs(ev.deltaY) > 40 ? 0.002 : 0.01)), ev.clientX, ev.clientY);
@@ -62,7 +62,7 @@ export function installerPlan(gestes) {
     if (glisse.pion) { bouger(glisse.pion, dx / glisse.v.k, dy / glisse.v.k); return; } glisse.v.x += dx; glisse.v.y += dy; glisse.v.libre = true; if (glisse.plan.isConnected) appliquer(glisse.plan, glisse.v);
   });
   for (const e of ['pointerup', 'pointercancel']) window.addEventListener(e, () => { if (glisse) { glisse.plan.classList.remove('tenu'); if (glisse.pion) bouger(glisse.pion, 0, 0, true); } glisse = null; });
-  // Au clavier, le navigateur ferait défiler le cadre : c'est le plan qui bouge.
+  // On the keyboard, the browser would scroll the frame: the canvas moves instead.
   racine.addEventListener('focusin', (ev) => { const plan = ev.target.closest('.plan[data-toile]'); if (!plan) return; plan.scrollTo(0, 0); if (ev.target.matches(':focus-visible')) montrerPion(ev.target.closest('.noeud') || ev.target); });
   racine.addEventListener('scroll', (ev) => { if (ev.target.matches?.('.plan[data-toile]')) ev.target.scrollTo(0, 0); }, true);
 }

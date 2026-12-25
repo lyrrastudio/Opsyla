@@ -1,4 +1,4 @@
-// Applications prêtes à l'emploi. Chaque texte est écrit « français|anglais » ; construire() en tire un dessin complet dans la langue voulue.
+// Ready-made applications. Each text is written "French|English"; construire() turns it into a complete design in the requested language.
 import { disposer } from './disposition.js';
 
 export const SECTEURS = [
@@ -15,10 +15,10 @@ export const DOMAINES = [
 const ia = (consigne, champs, plus = {}) => ({ type: 'ia', consigne, champs, ...plus }), tache = (titre, role) => ({ type: 'tache', titre, role }), si = (champ, operateur, valeur, alors) => ({ type: 'condition', champ, operateur, valeur, alors });
 const statut = (valeur) => ({ type: 'statut', valeur }), note = (message) => ({ type: 'journal', message }), attendre = (duree, unite) => ({ type: 'attente', duree, unite }), mail = (objet, message, a = '') => ({ type: 'email', objet, message, a });
 
-// champs : « identifiant type Nom fr|Nom en|choix fr/choix en,… ». * obligatoire ; ! rempli par l'agent, donc absent du formulaire quand il y en a un.
-// echelle : ordre de grandeur des montants montrés dans l'aperçu.
-// accueil : n nombre, s somme, m moyenne, b barres, p parts, c évolution, l derniers dossiers.
-// regles : [champ, comparaison, valeur, action, champ visé ou message]. « montrer » affiche le champ et le rend obligatoire.
+// champs: "identifier type French name|English name|choice fr/choice en,…". * required; ! filled in by the agent, so left out of the form when there is one.
+// echelle: order of magnitude of the amounts shown in the preview.
+// accueil: n count, s sum, m average, b bars, p shares, c trend, l latest records.
+// regles: [field, comparison, value, action, target field or message]. "montrer" shows the field and makes it required.
 export const APPLICATIONS = [
   { id: 'evolutions', dans: ['saas', 'projet'], nom: 'Demandes d’évolution|Feature requests', description: 'Recueillir les demandes des clients, les classer et décider de ce qui entre dans le produit.|Collect customer requests, sort them and decide what goes into the product.', couleur: '#4a4fc4', modele: 'flux',
     roles: ['Support|Support', 'Responsable produit|Product manager', 'Équipe technique|Engineering'], table: 'demandes Demandes|Requests', nouveau: 'Nouvelle demande|New request', titre: 'Ce que demandent nos clients|What our customers ask for',
@@ -204,7 +204,7 @@ const cote = (langue) => (s) => { const [fr, en] = s.split('|'); return langue =
 export const lire = (s, langue) => cote(langue)(s);
 export const avecAgent = (m) => m.etapes.some((e) => e.type === 'ia'), mailDe = (m) => m.etapes.find((e) => e.type === 'email');
 
-// options : { langue, agent, expediteur }. Sans agent, ses champs se remplissent à la main ; sans expéditeur, l'e-mail n'est pas ajouté.
+// options: { langue, agent, expediteur }. Without an agent, its fields are filled in by hand; without a sender, the email step is not added.
 export function construire(m, { langue = 'fr', agent = true, expediteur = '' } = {}) {
   const L = cote(langue), roles = m.roles.map(L), D = (fr, en) => (langue === 'en' ? en : fr);
   const couper = (s) => { const i = s.indexOf(' '); return [s.slice(0, i), s.slice(i + 1)]; };
@@ -233,7 +233,7 @@ export function construire(m, { langue = 'fr', agent = true, expediteur = '' } =
     ecran('a_traiter', D('À traiter', 'To do'), [{ id: 'decisions', type: 'taches', texte: D('Ce qui vous attend', 'Waiting for you') }], [], roles.filter((_, i) => quiDecide.includes(i))),
     ...(annexe ? [ecran(annexe.id, annexe.nom, [{ id: 'fiches', type: 'liste', texte: annexe.nom, table: annexe.id, champs: annexe.champs.slice(0, 4).map((c) => c.id), vue: 'tableau', filtre: '', miens: false }, { id: 'ajout', type: 'formulaire', texte: D('Ajouter', 'Add'), table: annexe.id, processus: '', champs: annexe.champs.map((c) => c.id), action: D('Ajouter', 'Add') }])] : []),
   ];
-  // Les étapes se suivent : « bouts » garde les sorties encore libres, reliées à l'étape suivante.
+  // Steps follow one another: "bouts" keeps the outputs that are still free, to be joined to the next step.
   const noeuds = [{ id: 'depart', type: 'depart' }], liens = [], refus = []; let bouts = [['depart', 'suite']];
   const poser = (n) => { noeuds.push(n); for (const [de, sortie] of bouts) liens.push({ de, sortie, vers: n.id }); };
   const suivre = (etapes) => {

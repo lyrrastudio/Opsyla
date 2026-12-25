@@ -1,30 +1,30 @@
-// Droits des comptes du studio, application par application. Ils sont écrits dans la fiche principale et valent pour toutes ses branches.
-// Un propriétaire ou un administrateur de n8n gère tout : personne ne peut s'enfermer dehors.
+// Permissions of the studio's accounts, application by application. They are written in the main record and apply to all its branches.
+// An n8n owner or administrator manages everything: nobody can lock themselves out.
 const { T } = require('./langue');
 const fs = require('fs');
 const NIVEAUX = ['consulter', 'modifier', 'gerer'], rang = (d) => NIVEAUX.indexOf(d) + 1;
 
-// Ce que demande chaque adresse de /api/apps/:id. Une adresse oubliée ici demande « modifier », jamais moins.
+// What each /api/apps/:id address requires. An address forgotten here requires "modifier", never less.
 const CONSULTER = new Set(['GET ', 'GET /git', 'GET /mesures', 'GET /droits', 'POST /dupliquer']);
 const GERER = /^(GET|POST|PUT) \/(utilisateurs(\/.*)?|droits)$|^POST \/(mode|archiver|remettre|supprimer|git\/depot|git\/reel)$/;
 const demande = (methode, reste) => { const k = `${methode} ${reste}`; return CONSULTER.has(k) ? 'consulter' : GERER.test(k) ? 'gerer' : 'modifier'; };
 
 module.exports = function droits({ fichier, Erreur, lire, ecrire }) {
-  // Les comptes déjà venus dans le studio : de quoi proposer un nom au lieu d'une adresse à taper.
-  let equipe = {}; try { equipe = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch { /* première utilisation */ }
+  // Accounts that have already visited the studio: enough to offer a name instead of an address to type.
+  let equipe = {}; try { equipe = JSON.parse(fs.readFileSync(fichier, 'utf8')); } catch { /* first use */ }
   const cle = (email) => String(email || '').trim().toLowerCase();
   const garder = () => { fs.writeFileSync(`${fichier}.tmp`, JSON.stringify(equipe), { mode: 0o600 }); fs.renameSync(`${fichier}.tmp`, fichier); };
   const noter = (c) => { const k = cle(c.email), x = { prenom: c.prenom, gestion: !!c.gestion }; if (JSON.stringify(equipe[k]) !== JSON.stringify(x)) { equipe[k] = x; garder(); } };
 
   const principale = (f) => (f.racine ? lire(f.racine) : f);
-  // Une application née avant les droits reste ouverte à toute l'équipe, comme avant.
+  // An application created before permissions existed stays open to the whole team, as before.
   const accesDe = (f) => ({ proprietaire: '', tous: 'gerer', membres: {}, ...principale(f).acces });
   function droitDe(f, compte) {
     if (!compte) return ''; if (compte.gestion) return 'gerer';
     const a = accesDe(f), k = cle(compte.email); if (k && a.proprietaire === k) return 'gerer';
     const m = Object.hasOwn(a.membres, k) ? a.membres[k] : ''; return rang(m) > rang(a.tous) ? m : a.tous;
   }
-  // Sans aucun droit, l'application n'existe pas pour cette personne.
+  // Without any permission, the application does not exist for this person.
   function exiger(id, compte, niveau) {
     const f = lire(id), d = droitDe(f, compte); if (!d) throw new Erreur(404, T`Application introuvable.`);
     if (rang(d) < rang(niveau)) throw new Erreur(403, niveau === 'gerer' ? T`Ce geste est réservé aux personnes qui gèrent cette application.` : T`Vous pouvez consulter cette application, pas la modifier.`, { droit: d });

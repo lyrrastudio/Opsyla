@@ -6,7 +6,7 @@ Opsyla is a studio for building internal applications. You describe the applicat
 
 ![The editor: the application on top, its process below](docs/images/editeur.webp)
 
-The interface is available in French and English. The screenshots show the French interface with made-up applications and people. The [detailed guides](README.md#documentation-détaillée) are in French; this page covers every feature in English.
+The interface is available in French and English. The screenshots show the French interface with made-up applications and people. This page covers every feature; the [detailed guides](#detailed-documentation) go further.
 
 ## Contents
 
@@ -19,6 +19,7 @@ The interface is available in French and English. The screenshots show the Frenc
 - [Running on a server](#running-on-a-server)
 - [Importing an existing process](#importing-an-existing-process)
 - [How it works](#how-it-works)
+- [Detailed documentation](#detailed-documentation)
 - [Limits](#limits)
 - [License](#license)
 
@@ -60,7 +61,7 @@ The catalogue holds 22 applications in English and French, sorted by industry (S
 
 ### Screens
 
-Eight blocks: title, text, form, record list, figure, chart, pending decisions and button. In Modify mode, a click in the preview opens the settings of an element; in Try mode, the preview behaves like the application, and nothing is written to n8n. Drag a block or a field to the edge of another to put them side by side, or add a row of 2, 3 or 4 columns; on a phone, everything stacks. Lists can also be shown as columns by status or as a calendar. Forms accept calculated fields such as `{{quantity}} * {{price}}`, repeating rows with a total, and a drawn or typed signature.
+Eight blocks: title, text, form, record list, figure, chart, pending decisions and button. In Edit mode, a click in the preview opens the settings of an element; in Try mode, the preview behaves like the application, and nothing is written to n8n. Drag a block or a field to the edge of another to put them side by side, or add a row of 2, 3 or 4 columns; on a phone, everything stacks. Lists can also be shown as columns by status or as a calendar. Forms accept calculated fields such as `{{quantity}} * {{price}}`, repeating rows with a total, and a drawn or typed signature.
 
 When you ask the AI for a change, it shows each screen before and after. Nothing changes until you accept.
 
@@ -177,6 +178,22 @@ Files are read on your computer, without AI, and are not kept. You see the resul
 An application is a single design: tables, screens, rules and processes. The server normalizes and checks it, translates it into standard n8n nodes and sends it through n8n's MCP server. A human task puts the workflow on hold, and the decision made in the application resumes it. Publishing again replaces the nodes of the same workflows, so manual changes made to them in n8n are lost.
 
 Your data lives in n8n. The `donnees/` folder holds the designs, versions, user accounts, uploaded documents and the n8n connection. It is excluded from git: back it up, and never publish it.
+
+## Detailed documentation
+
+| Guide | Content |
+| --- | --- |
+| [Installation](docs/en/installation.md) | Prepare n8n, start, sign in, choose the AI, update, back up |
+| [Building an application](docs/en/guide.md) | Screens, blocks, processes, rules, appearance, profiles and publishing |
+| [Teamwork](docs/en/team.md) | Access per application, due dates, reminders and request tracking |
+| [Installing on a server](docs/en/server.md) | Docker, https address, protection, backup |
+| [Catalogue](docs/en/catalogue.md) | The 22 ready-made applications, by industry and area of use |
+| [Data](docs/en/data.md) | Grid, keyboard shortcuts, import and export |
+| [AI and agents](docs/en/ai.md) | Providers, keys, budget, agents, savings and tools |
+| [Versions and environments](docs/en/versions.md) | Branches, merging, modes, users and remote repository |
+| [Importing a process](docs/en/import.md) | Supported systems, report, what is not carried over |
+| [How it works and code](docs/en/architecture.md) | What is created in n8n, security, files, contributing |
+| [Troubleshooting](docs/en/troubleshooting.md) | Common messages and solutions |
 
 ## Limits
 

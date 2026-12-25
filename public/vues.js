@@ -1,16 +1,16 @@
-// Calendrier, lignes multiples et signature : dessin et gestes. Partagé par les modèles simples, les modèles élaborés et l'éditeur.
+// Calendar, line items and signature: drawing and interactions. Shared by the visual templates and the editor.
 import { esc, valeur, paysCourant, nombreCourt } from './rendu.js';
 import { cellule, lignesDeValeur, pleines, resultat, totalLignes } from './calculs.js';
 import { traduire } from './langue.js';
 
-/* ---------- calendrier ---------- */
+/* ---------- calendar ---------- */
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const estJour = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
 export function calendrier(b, t, lignes, app, e, { ton, titre }) {
   const T = traduire(app.langue), v = e.vues?.[b.id] || {}, cs = b.champs.length ? b.champs.map((id) => t.champs.find((c) => c.id === id)).filter(Boolean) : t.champs, nom = cs.find((c) => c.id !== b.date) || cs[0], ici = iso(new Date());
   if (!b.date || !t.champs.some((c) => c.id === b.date && c.type === 'date')) return `${titre}<p class="a-vide">${T`Choisissez le champ qui donne la date.`}</p>`;
   const dates = lignes.filter((l) => estJour(l[b.date])), sans = lignes.length - dates.length, mois = dates.map((l) => l[b.date].slice(0, 7)), ce = ici.slice(0, 7);
-  // Sans choix, le mois en cours ; s'il est vide, le mois rempli le plus proche.
+  // With nothing chosen, the current month; if it is empty, the closest month with content.
   const montre = v.mois || (!mois.length || mois.includes(ce) ? ce : mois.sort((x, y) => Math.abs(new Date(x) - new Date(ce)) - Math.abs(new Date(y) - new Date(ce)))[0]);
   const [an, m] = montre.split('-').map(Number), un = new Date(an, m - 1, 1, 12), debut = new Date(an, m - 1, 1 - ((un.getDay() + 6) % 7), 12), nb = Math.ceil((((un.getDay() + 6) % 7) + new Date(an, m, 0).getDate()) / 7) * 7;
   const pas = (d) => iso(new Date(an, m - 1 + d, 1, 12)).slice(0, 7), bouton = (d, texte, signe) => `<button type="button" data-mois="${esc(b.id)}" data-vers-mois="${d}" aria-label="${texte}">${signe}</button>`;
@@ -23,7 +23,7 @@ export function calendrier(b, t, lignes, app, e, { ton, titre }) {
     ${dates.some((l) => l[b.date].startsWith(montre)) ? '' : `<p class="a-vide">${T`Rien ce mois-ci.`}</p>`}${sans ? `<p class="a-detail">${sans > 1 ? T`${sans} dossiers n’ont pas de date.` : T`Un dossier n’a pas de date.`}</p>` : ''}</div>`;
 }
 
-/* ---------- lignes multiples ---------- */
+/* ---------- line items ---------- */
 const montrer = (k, v) => (k.type === 'nombre' ? (v === null || v === undefined || v === '' ? '' : nombreCourt(Number(String(v).replace(',', '.')))) : valeur(k, v));
 export function saisieLignes(ref, c, v, T) {
   const ls = lignesDeValeur(v), rangs = ls.length ? ls : [{}], total = c.colonnes.find((k) => k.id === c.total);
@@ -34,7 +34,7 @@ export function tableLignes(c, v, T) {
   const ls = pleines(c, v), total = c.colonnes.find((k) => k.id === c.total), n = (k) => (k.type === 'nombre' ? ' class="n"' : ''); if (!ls.length) return '';
   return `<div class="a-defile a-recap"><table><thead><tr>${c.colonnes.map((k) => `<th${n(k)}>${esc(k.nom)}</th>`).join('')}</tr></thead><tbody>${ls.map((l) => `<tr>${c.colonnes.map((k) => `<td${n(k)}>${esc(montrer(k, cellule(c, k, l)))}</td>`).join('')}</tr>`).join('')}</tbody>${total && ls.length > 1 ? `<tfoot><tr>${c.colonnes.map((k, i) => `<td${n(k)}>${k === total ? esc(montrer(k, totalLignes(c, v))) : i ? '' : T`Total`}</td>`).join('')}</tr></tfoot>` : ''}</table></div>`;
 }
-// Remet à jour les résultats affichés, sans redessiner. « trouver » rend { champs, c, saisies } pour une référence bloc.champ.
+// Updates the displayed results without redrawing. "trouver" returns { champs, c, saisies } for a bloc.champ reference.
 export function recompter(racine, trouver) {
   for (const o of racine.querySelectorAll('output[data-calcul], output[data-cellule], output[data-total]')) {
     const d = o.dataset, x = trouver(d.calcul || d.cellule || d.total); if (!x) continue; const { champs, c, saisies } = x;
@@ -42,7 +42,7 @@ export function recompter(racine, trouver) {
     const texte = v === null ? '' : montrer({ type: 'nombre', nom: '' }, v); if (o.textContent !== texte) o.textContent = texte;
   }
 }
-// Gestes d'une saisie de lignes : ajouter, retirer, écrire. Rend la nouvelle liste, ou rien.
+// Interactions of a line input: add, remove, write. Returns the new list, or nothing.
 export function gesteLignes(el, type, v) {
   const d = el.dataset, ls = lignesDeValeur(v); if (!ls.length) ls.push({});
   if (type === 'input' && d.saisie) { (ls[d.rang] ||= {})[d.colonne] = el.value; return ls; }
@@ -63,7 +63,7 @@ export function installerSignature(racine, ecrire) {
   const point = (c, ev) => { const r = c.getBoundingClientRect(); return [((ev.clientX - r.left) / r.width) * c.width, ((ev.clientY - r.top) / r.height) * c.height]; };
   racine.addEventListener('pointerdown', (ev) => {
     const c = ev.target.closest?.('canvas[data-signature]'); if (!c || ev.button || c.closest('fieldset')?.disabled) return; ev.preventDefault(); ev.stopPropagation(); const x = c.getContext('2d'), p = point(c, ev);
-    Object.assign(x, { strokeStyle: ENCRE, fillStyle: ENCRE, lineWidth: 3.2, lineCap: 'round', lineJoin: 'round' }); x.beginPath(); x.arc(...p, 1.6, 0, 7); x.fill(); trait = { c, x, p }; try { c.setPointerCapture(ev.pointerId); } catch { /* geste simulé */ }
+    Object.assign(x, { strokeStyle: ENCRE, fillStyle: ENCRE, lineWidth: 3.2, lineCap: 'round', lineJoin: 'round' }); x.beginPath(); x.arc(...p, 1.6, 0, 7); x.fill(); trait = { c, x, p }; try { c.setPointerCapture(ev.pointerId); } catch { /* simulated gesture */ }
   });
   racine.addEventListener('pointermove', (ev) => { if (!trait) return; for (const y of ev.getCoalescedEvents?.() || [ev]) { const p = point(trait.c, y); trait.x.beginPath(); trait.x.moveTo(...trait.p); trait.x.lineTo(...p); trait.x.stroke(); trait.p = p; } });
   const finir = () => { if (!trait) return; const { c } = trait; trait = null; ecrire(c.dataset.signature, image(c)); }; racine.addEventListener('pointerup', finir); racine.addEventListener('pointercancel', finir);

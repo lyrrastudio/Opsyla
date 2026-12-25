@@ -1,6 +1,6 @@
 # Données
 
-[Retour à la présentation](../README.md)
+[Retour à la présentation](../README.md) | [English](en/data.md)
 
 Cliquez sur une table dans la colonne de gauche : elle s'ouvre au centre, en grille.
 

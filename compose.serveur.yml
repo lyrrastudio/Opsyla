@@ -1,13 +1,13 @@
-# Opsyla derrière une adresse https. Seul Caddy est joignable de l'extérieur ; il obtient et renouvelle le certificat.
-#   DOMAINE=studio.exemple.fr N8N_URL=https://n8n.exemple.fr docker compose -f compose.serveur.yml up -d --build
+# Opsyla behind an https address. Only Caddy can be reached from outside; it obtains and renews the certificate.
+#   DOMAINE=studio.example.com N8N_URL=https://n8n.example.com docker compose -f compose.serveur.yml up -d --build
 services:
   opsyla:
     build: .
     restart: unless-stopped
     init: true
     environment:
-      ADRESSE_PUBLIQUE: https://${DOMAINE:?Indiquez DOMAINE, par exemple studio.exemple.fr}
-      N8N_URL: ${N8N_URL:?Indiquez N8N_URL, par exemple https://n8n.exemple.fr}
+      ADRESSE_PUBLIQUE: https://${DOMAINE:?Set DOMAINE, for example studio.example.com}
+      N8N_URL: ${N8N_URL:?Set N8N_URL, for example https://n8n.example.com}
     volumes:
       - donnees:/donnees
     read_only: true

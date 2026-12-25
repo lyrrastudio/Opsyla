@@ -1,4 +1,4 @@
-// Page « Suivi des dossiers », dans les réglages de l'application : où en est chaque dossier, ce qu'il attend, et les étapes qui ont échoué. Elle se relit seule.
+// "Record tracking" page, in the application's settings: where each record stands, what it is waiting for, and the steps that failed. It refreshes itself.
 import { esc } from './rendu.js';
 import { aplatir } from './riche.js';
 import { T, LANGUE, $, api } from './commun.js';
@@ -30,5 +30,5 @@ export async function panneauSuivi(z, id) {
   z.addEventListener('click', (ev) => { const b = ev.target.closest('[data-etat]'); if (b) { filtre = b.dataset.etat; poser(); } });
   z.addEventListener('input', (ev) => { if (ev.target.closest('.cherche-d')) { cherche = ev.target.value; poser(); } });
   if (!d.publiee) return;
-  const relire = setInterval(async () => { if (!z.isConnected) { clearInterval(relire); return; } if (document.hidden) return; try { const x = await api(`apps/${id}/suivi`), s = JSON.stringify(x); if (s !== vu && z.isConnected) { vu = s; d = x; poser(); } } catch { /* au prochain tour */ } }, 8000);
+  const relire = setInterval(async () => { if (!z.isConnected) { clearInterval(relire); return; } if (document.hidden) return; try { const x = await api(`apps/${id}/suivi`), s = JSON.stringify(x); if (s !== vu && z.isConnected) { vu = s; d = x; poser(); } } catch { /* on the next round */ } }, 8000);
 }

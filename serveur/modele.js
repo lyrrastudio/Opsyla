@@ -1,4 +1,4 @@
-// Modèle d'une application : tables, écrans, processus. Tout ce qui entre (éditeur ou IA) passe par normaliser().
+// Model of an application: tables, screens, processes. Everything coming in (editor or AI) goes through normaliser().
 const { disposer } = require('../public/disposition.js');
 const { ETATS, COMPARAISONS, PERMIS, saisiesDe, nombre } = require('../public/regles.js');
 const { lireFormule, champsFormule, dependants } = require('../public/calculs.js');
@@ -67,7 +67,7 @@ function normaliser(brut, id) {
   return app;
 }
 
-// Un calcul est un nombre avec une formule, une signature est un document dessiné : le reste du studio n'a pas à les distinguer.
+// A calculation is a number with a formula, a signature is a drawn document: the rest of the studio does not need to tell them apart.
 function genre(c) {
   const formule = texte(c.formule, 300).trim();
   if ((c.type === 'nombre' || c.type === 'calcul') && formule) return { type: 'nombre', plus: { formule } }; if (c.type === 'calcul') return { type: 'nombre', plus: {} };
@@ -100,7 +100,7 @@ function processus(p, uProc) {
   return proc;
 }
 
-// La place dans une ligne. Rien n'est écrit quand rien n'est choisi : une application d'avant garde exactement le même dessin.
+// Position in a row. Nothing is written when nothing is chosen: an existing application keeps exactly the same design.
 const place = (x) => { const rang = ident(x.rang, ''), largeur = arrondir(x.largeur); return { ...(rang && { rang }), ...(rang && largeur && { largeur }) }; };
 function bloc(b, u) {
   const r = { id: u(ident(b.id, b.type)), type: b.type, texte: texte(b.texte, b.type === 'texte' ? 1000 : 120) };
@@ -116,7 +116,7 @@ function bloc(b, u) {
   return Object.assign(r, place(b));
 }
 
-// Règle d'un écran : quand, si, alors, sinon. « noms » suit les blocs renommés parce que leur identifiant était déjà pris.
+// Rule of a screen: when, if, then, else. "noms" follows blocks renamed because their identifier was already taken.
 function regle(r, u, noms) {
   const ref = (v) => { const [b, c] = texte(v, 70).split('.'), i = ident(b, ''); return i ? [noms[i] || i, ...(c ? [ident(c, '')] : [])].join('.') : ''; };
   const action = (a) => {
@@ -149,18 +149,18 @@ function parametres(n) {
   }
 }
 
-// Un départ à heure fixe : quand, et sur quoi. Sans « chaque », le processus part à l'envoi d'un formulaire.
+// A scheduled start: when, and on what. Without "chaque", the process starts when a form is submitted.
 function horaire(n) {
   if (!['jour', 'semaine', 'mois'].includes(n.chaque)) return {}; const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(n.heure || '');
   const r = { chaque: n.chaque, heure: m ? `${m[1].padStart(2, '0')}:${m[2]}` : '08:00' };
   if (n.chaque === 'semaine') { r.jours = [...new Set((Array.isArray(n.jours) ? n.jours : []).map(Number))].filter((x) => x >= 1 && x <= 7 && Number.isInteger(x)).sort(); if (!r.jours.length) r.jours = [1]; }
   if (n.chaque === 'mois') r.jour = Math.min(Math.max(Math.round(Number(n.jour)) || 1, 1), 28);
   r.sur = n.sur === 'nouveau' ? 'nouveau' : 'dossiers'; if (r.sur === 'dossiers') r.filtre = texte(n.filtre, 60).trim();
-  if (n.fuseau) try { r.fuseau = new Intl.DateTimeFormat('fr', { timeZone: texte(n.fuseau, 60) }).resolvedOptions().timeZone; } catch { /* fuseau inconnu : celui du studio */ }
+  if (n.fuseau) try { r.fuseau = new Intl.DateTimeFormat('fr', { timeZone: texte(n.fuseau, 60) }).resolvedOptions().timeZone; } catch { /* unknown time zone: use the studio's */ }
   return r;
 }
 
-// Réglages facultatifs d'une tâche. Ceux qui ne servent pas ne sont pas écrits : une application d'avant garde exactement le même dessin.
+// Optional settings of a task. Unused ones are not written: an existing application keeps exactly the same design.
 function suiviDe(n) {
   const r = {}, delai = Math.round(borne(n.delai, 365)), autres = mots(n.autres, 8, 40).filter((x) => x !== n.role), remplacant = texte(n.remplacant, 40);
   if (autres.length) { r.autres = autres; if (n.accord === 'un') r.accord = 'un'; }
@@ -171,7 +171,7 @@ function suiviDe(n) {
 
 const reperes = (s) => [...String(s || '').matchAll(/\{\{\s*([^{}]*?)\s*\}\}/g)].map((m) => m[1]);
 
-// Liste de ce qui empêche la publication. Vide = publiable.
+// List of what prevents publication. Empty = publishable.
 function verifier(app) {
   const pb = []; const dire = (ou, quoi, cible) => pb.push({ ou, quoi, ...cible });
   const table = (id) => app.tables.find((t) => t.id === id);
@@ -191,7 +191,7 @@ function verifier(app) {
     if (b.champs?.some((c) => !table(b.table).champs.some((x) => x.id === c))) dire(e.nom, T`Le bloc « ${nom} » utilise un champ supprimé.`, cible);
     if (b.type === 'formulaire') {
       const p = app.processus.find((x) => x.id === b.processus);
-      // Sans processus, un formulaire enregistre simplement sa réponse : voir processusDirects.
+      // Without a process, a form simply saves its answer: see processusDirects.
       if (!p) { if (b.processus) dire(e.nom, T`Le formulaire « ${nom} » lance un processus supprimé. Choisissez-en un autre, ou « Enregistrer seulement ».`, cible); }
       else if (p.noeuds.some((n) => n.chaque)) dire(e.nom, T`Le formulaire « ${nom} » est relié à un processus qui part à heure fixe. Choisissez-en un autre, ou « Enregistrer seulement ».`, cible);
       else if (p.table !== b.table) dire(e.nom, T`Le formulaire « ${nom} » et son processus n’utilisent pas la même table.`, cible);
@@ -273,7 +273,7 @@ function boucle(p) {
   };
   return p.noeuds.some((n) => visite(n.id));
 }
-// Un formulaire sans processus passe quand même par n8n : un workflow par table enregistre la réponse, sans autre étape.
+// A form without a process still goes through n8n: one workflow per table saves the answer, with no other step.
 const cleDirecte = (table) => `enregistrer__${table}`;
 function processusDirects(app) {
   const ids = new Set(app.ecrans.flatMap((e) => e.blocs).filter((b) => b.type === 'formulaire' && !b.processus).map((b) => b.table));

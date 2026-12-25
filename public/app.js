@@ -1,8 +1,8 @@
-// Application publiée : les données et les décisions passent par n8n. En intégration et en production, il faut un compte de l'application.
+// Published application: data and decisions go through n8n. In integration and production, an application account is required.
 import { dessiner, dessinerConnexion, brancher, montrerOnglet, mesTaches } from './rendu.js';
 import { traduire } from './langue.js';
 const base = `${location.pathname.replace(/\/$/, '')}/api`, racine = document.getElementById('app');
-let app = null, entree = null, arriver = null, minuterie; // « entree » : page de connexion affichée
+let app = null, entree = null, arriver = null, minuterie; // "entree": the sign-in page is showing
 const T = (m, ...v) => traduire((app || entree?.vitrine)?.langue || (navigator.language.startsWith('fr') ? 'fr' : 'en'))(m, ...v);
 async function api(chemin, corps) {
   let r, j;
@@ -19,7 +19,7 @@ function redessiner(haut) {
   const m = racine.querySelector('main'); if (haut) m.focus({ preventScroll: true }); else m.scrollTop = y;
   arriver?.();
 }
-// Session terminée, compte modifié ou mode de la branche changé : on repasse par l'entrée.
+// Session over, account changed or branch mode changed: go back through the entrance.
 function perdu(err) {
   if (err.connexion) { quitter(); connexion({ ...err, message: err.ferme ? err.message : '' }); return true; }
   if (err.studio) { location.href = `/?suite=${encodeURIComponent(location.pathname)}`; return true; }
@@ -29,13 +29,13 @@ async function rafraichir() {
   if (!app) return; let d; try { d = await api('donnees'); } catch (err) { if (perdu(err)) return; throw err; }
   if (!app) return; const t = JSON.stringify(d); if (t === donneesVues && !enRetard) return;
   const avant = donneesVues && new Set(mesTaches(e).map((k) => k.id)); donneesVues = t; e.donnees = d; enRetard = true;
-  // Une décision qui arrive pendant que l'application est ouverte est annoncée, et le nombre à traiter se lit sur l'onglet du navigateur.
+  // A decision arriving while the application is open is announced, and the number waiting shows on the browser tab.
   if (avant && !e.message && mesTaches(e).some((k) => !avant.has(k.id))) e.message = T`Une nouvelle décision vous attend.`;
-  // On ne redessine pas sous les doigts de quelqu'un qui remplit un champ, ni quand son menu est ouvert.
+  // Never redraw under the hands of someone filling in a field, nor while their menu is open.
   if (e.fenetre || e.envoi || racine.querySelector('.a-compte[open]')) return;
   if (!racine.querySelector('main')?.contains(document.activeElement) || document.activeElement.tagName === 'MAIN') { enRetard = false; redessiner(); }
 }
-// Le processus continue dans n8n après la réponse : on relit plusieurs fois.
+// The process goes on in n8n after the response: read again several times.
 const suivre = async () => { for (const ms of [0, 500, 1500]) { await new Promise((s) => setTimeout(s, ms)); await rafraichir().catch(() => {}); } };
 const tenter = async (fn) => { try { return await fn(); } catch (err) { perdu(err); throw err; } };
 
@@ -46,7 +46,7 @@ function bandeau(m) {
 }
 function quitter() { clearInterval(minuterie); app = null; e = vierge(); donneesVues = ''; enRetard = false; document.querySelector('.bandeau-test')?.remove(); }
 
-/* ---------- connexion ---------- */
+/* ---------- sign-in ---------- */
 function connexion({ connexion: vitrine, provisoire, ferme, message }) { entree = { vitrine, provisoire, ferme, message }; montrerEntree(); }
 function montrerEntree() {
   const v = entree.vitrine; document.title = v.nom; document.documentElement.lang = v.langue; racine.className = v.format === 'mobile' ? 'etroit' : '';

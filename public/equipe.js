@@ -1,4 +1,4 @@
-// Qui travaille sur cette application dans le studio, et jusqu'où. Les droits valent pour toutes ses branches.
+// Who works on this application in the studio, and how far. Permissions apply to all of its branches.
 import { esc } from './rendu.js';
 import { T, $, api, dire, session } from './commun.js';
 

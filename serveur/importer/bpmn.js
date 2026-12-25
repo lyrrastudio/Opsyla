@@ -1,4 +1,4 @@
-// Diagramme BPMN 2.0 (Camunda, Bizagi, Signavio, bpmn.io, Visio…) : un processus du studio par processus du diagramme.
+// BPMN 2.0 diagram (Camunda, Bizagi, Signavio, bpmn.io, Visio…): one studio process per process of the diagram.
 const { T } = require('../langue');
 const { lireXml, enfant, enfants, contenu, tous, brut, Illisible } = require('./outils');
 const { Flux, avis, plat, court } = require('./flux'), { lire: formule } = require('./formules');
@@ -6,7 +6,7 @@ const { Flux, avis, plat, court } = require('./flux'), { lire: formule } = requi
 const reconnait = (s) => /<([\w-]+:)?definitions[\s>]/.test(s.slice(0, 6000)) && /omg\.org\/spec\/BPMN|<([\w-]+:)?process[\s>]/.test(s);
 const PASSERELLE = /Gateway$/, EVENEMENT = /Event$/, ACTIVITE = /(Task|^task|subProcess|callActivity|transaction|adHocSubProcess)$/i;
 const TYPES = { long: 'nombre', double: 'nombre', integer: 'nombre', number: 'nombre', date: 'date', boolean: 'ouinon', enum: 'choix', string: 'texte' };
-// Durée ISO 8601 en minutes : « P2DT4H ».
+// ISO 8601 duration in minutes: "P2DT4H".
 const minutes = (s) => { const m = /^P(?:(\d+)Y)?(?:(\d+)M)?(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?)?$/.exec(String(s).trim()); if (!m) return 0; const [, a, mo, se, j, h, mi, sec] = m.map((x) => Number(x) || 0); const t = ((a * 365 + mo * 30 + se * 7 + j) * 24 + h) * 60 + mi; return t || (sec ? 1 : 0); };
 const ACCORD = /valid|approuv|approv|accord|accept|conform|favorable|autoris|d.?accord|\bok\b/, REJET = /refus|rejet|reject|declin/;
 
@@ -53,7 +53,7 @@ function un(proc, nom, participant) {
       if (e.n === 'endEvent') { if (t && !enfant(e, 'messageEventDefinition')) bouts = f.statut(bouts, t); const but = enfant(e, 'terminateEventDefinition') ? f.noeud('stop') : fin; for (const [de, s] of bouts) f.lier(de, s, but); bouts = []; }
       sorties.set(e.a.id, bouts);
     }
-    // Événements de lien : une sortie nommée rejoint l'entrée du même nom.
+    // Link events: a named exit joins the entrance of the same name.
     for (const e of els) if (e.n === 'intermediateThrowEvent' && enfant(e, 'linkEventDefinition')) { const k = enfant(e, 'linkEventDefinition').a.name || e.a.name, c = els.find((x) => x.n === 'intermediateCatchEvent' && enfant(x, 'linkEventDefinition') && (enfant(x, 'linkEventDefinition').a.name || x.a.name) === k); if (c) { for (const [de, s] of sorties.get(e.a.id)) f.lier(de, s, entree.get(c.a.id)); sorties.set(e.a.id, []); } }
 
     for (const e of els) {
@@ -67,7 +67,7 @@ function un(proc, nom, participant) {
     function aiguiller(e, l, bouts, vers) {
       const nomC = titre(e), avant = flux.filter((x) => x.a.targetRef === e.a.id).map((x) => x.a.sourceRef), t = taches.get(e.a.id) || (avant.length === 1 && taches.get(avant[0]));
       const sensDe = (x) => { const n = plat(x.a.name), ex = plat(brut(contenu(x, 'conditionExpression'))); return avis(n) || (/==?\s*("|')?(true|approuv|approv|accept|accord|oui|yes|valid)/.test(ex) ? 'approuvee' : /==?\s*("|')?(false|refus|reject|rejet|no)/.test(ex) ? 'refusee' : ''); };
-      // Juste après une tâche, « Validée ? Oui / Non » est la réponse de cette tâche.
+      // Right after a task, "Approved? Yes / No" is the answer to that task.
       if (t && l.length === 2) {
         let [a, b] = l.map(sensDe); if (!a && b) a = b === 'approuvee' ? 'refusee' : 'approuvee'; if (!b && a) b = a === 'approuvee' ? 'refusee' : 'approuvee';
         const ouiNon = l.every((x) => !x.a.name || /^(oui|non|yes|no)$/.test(plat(x.a.name))), sujet = plat(nomC), exs = l.map((x) => plat(brut(contenu(x, 'conditionExpression')))).join(' ');
@@ -78,7 +78,7 @@ function un(proc, nom, participant) {
       if (l.every((x, i) => si[i] || x === defaut || (i === l.length - 1 && !contenu(x, 'conditionExpression')))) { f.aiguiller(bouts, '', l.map((x, i) => ({ x, si: si[i], defaut: i === l.length - 1 })), (c, b) => vers(c.x, b)); return; }
       const question = l.length === 2 && l.some((x) => /^(oui|yes|non|no)$/.test(plat(x.a.name)));
       if (question) { const c = formule(nomC, ref, { libre: true }) || { texte: nomC || T`Condition` }, r = f.brancher(bouts, c), oui = l.findIndex((x) => /^(oui|yes)$/.test(plat(x.a.name))), i = oui >= 0 ? oui : 1 - l.findIndex((x) => /^(non|no)$/.test(plat(x.a.name))); vers(l[i], r.oui); vers(l[1 - i], r.non); return; }
-      // Rien à calculer : la personne choisit elle-même le chemin, par son nom.
+      // Nothing to compute: the person picks the path, by its name.
       const options = l.map((x, i) => court(brut(x.a.name) || brut(parId.get(x.a.targetRef)?.a.name) || T`Chemin ${i + 1}`, 60)), cle = `choix ${nomC || options.join(' ')}`;
       f.champ(cle, { nom: nomC.replace(/\s*\?+\s*$/, '') || T`Suite à donner`, type: 'choix', options, saisie: true });
       f.dire('complete', T`Choix « ${nomC || options.join(' / ')} »`, T`Le diagramme ne dit pas sur quoi repose ce choix. Un champ le demande dans le formulaire : ${options.join(', ')}.`);

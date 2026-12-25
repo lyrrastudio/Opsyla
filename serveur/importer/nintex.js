@@ -1,4 +1,4 @@
-// Nintex Workflow for SharePoint (.nwf) : un XML qui contient, échappé, le vrai processus.
+// Nintex Workflow for SharePoint (.nwf): an XML file that contains, escaped, the real process.
 const { T } = require('../langue');
 const { lireXml, enfant, enfants, contenu, brut, lisible, espacer, Illisible, SECRET } = require('./outils');
 const { Flux, marque, cleDe, plat, AUTEUR, NUMERO } = require('./flux');
@@ -7,7 +7,7 @@ const { TYPES_SP, systemeSP } = require('./sharepoint-champs');
 const reconnait = (s) => /<ExportedWorkflow(WithListMetdata|WithListMetadata)?[\s>]/.test(s.slice(0, 3000));
 const TYPES_VAR = { Integer: 'nombre', Number: 'nombre', DateTime: 'date', Boolean: 'ouinon', Text: 'texte' };
 const OPS = { Equal: 'egal', NotEqual: 'different', GreaterThan: 'superieur', LessThan: 'inferieur', GreaterThanOrEqual: 'supegal', LessThanOrEqual: 'infegal', Contains: 'contient', ContainsNoCase: 'contient', NotContains: 'sanscontenir', IsEmpty: 'vide', IsNotEmpty: 'rempli', NotIsEmpty: 'rempli', BeginsWith: 'commence', BeginsWithNoCase: 'commence', EndsWith: 'finit', EndsWithNoCase: 'finit' };
-// Sans effet visible dans une application du studio : lectures, calculs, rangement SharePoint.
+// No visible effect in a studio application: lookups, calculations, SharePoint housekeeping.
 const SILENCE = /^(NWCommit|NWQueryList|NWCollection|NWCalculateDate|NWParseValue|NWRegularExpression|NWReadXml|NWReadDocument|NWRetrieveData|NWStoreData|SPCheckOutItemWithKey|SPUndoCheckOutItemWithKey|NWCheckInItemWithKey|SPDeleteDrafts|SPDeletePreviousVersions|NWSetItemPermissions|NWTaskReminder|NWCompleteNWTask|NWDelegateNWTask|NWGetMeetingSuggestions|NWWorkflowVariables)$/;
 const TACHES = /^(NWMultiOutcome|NWApprover|NWReview|NWCollectData|NWAssignTodoTask)$/;
 
@@ -30,7 +30,7 @@ function lireNintex(texte, fichier) {
   for (const v of enfants(enfant(reglages, 'WorkflowVariables'), 'Variable')) if (v.a.Name && !SECRET.test(v.a.Name) && TYPES_VAR[v.a.Type]) f.champ(v.a.Name, { type: TYPES_VAR[v.a.Type], saisie: v.a.Initiate === 'true' });
 
   const colonne = (n) => { const k = lisible(n); if (/^(Author|CreatedBy|Created By|Créé par)$/i.test(k)) return marque(AUTEUR); if (/^ID$/i.test(k)) return marque(NUMERO); return f.v(k); };
-  // « {ItemProperty:Montant} » devient un repère. Les liens vers SharePoint n'ont plus de sens ici.
+  // "{ItemProperty:Montant}" becomes a placeholder. Links to SharePoint no longer make sense here.
   const jetons = (s) => String(s ?? '').replace(/\{(ItemProperty|WorkflowVariable|Common|List|Task|Control|WorkflowConstant|Credential)[:.]([^{}]*)\}/g, (_, g, n) => {
     if (g === 'ItemProperty') return colonne(n); if (g === 'WorkflowVariable') return f.v(n);
     if (g === 'Common') return /^Initiator/i.test(n) ? marque(AUTEUR) : /^ContextItemDisplayName$/i.test(n) ? T`dossier n° ${marque(NUMERO)}` : '';
@@ -57,7 +57,7 @@ function lireNintex(texte, fichier) {
   const gens = (a) => enfants(enfant(a, 'Approvers'), 'Approver').flatMap((p) => f.personnes(jetons(p.a.User || p.a.DisplayName || '')));
   const machines = [];
 
-  // Un changement d'état attend la fin des étapes de l'état : la destination voyage avec le bout, en troisième place.
+  // A state change waits for the state's steps to end: the destination travels with the loose end, in third position.
   function sequence(bouts, liste) {
     for (let i = 0; i < liste.length && bouts.length; i++) {
       const groupes = new Map(); for (const b of bouts) { const k = b[2] ? `${b[2].machine}|${b[2].etat}` : ''; groupes.set(k, [...(groupes.get(k) || []), b]); }

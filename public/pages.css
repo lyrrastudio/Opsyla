@@ -1,4 +1,4 @@
-/* Pages du studio hors éditeur, et réglages des agents */
+/* Studio pages outside the editor, and agent settings */
 .pages { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1.4rem; margin-bottom: clamp(1.5rem, 5vh, 3rem); }
 .pages a { padding: .35rem 0; color: inherit; text-decoration: none; border-bottom: 2px solid transparent; }
 .pages a:hover { border-color: var(--champ); }
@@ -43,7 +43,7 @@
 @media (max-width: 48rem) { .qui { grid-template-columns: minmax(0, 1fr); } .fournisseur { overflow-x: auto; } }
 @media print { body { background: #fff; } .pages, .retour, .gestes, #avis { display: none !important; } .accueil { padding: 0; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 
-/* Agent dans le schéma et les réglages */
+/* Agent in the diagram and in the settings */
 .agent { --f: light-dark(#ffdabd, #573a22); }
 .cordon.echec { stroke: var(--non); }
 .prise.echec { background: var(--non); }
@@ -61,7 +61,7 @@ dialog dl > div { padding: .4rem 0; border-top: 1px solid var(--trait); }
 dialog dt { color: var(--second); }
 dialog dd { margin: 0; white-space: pre-line; }
 
-/* Versions, branches et dépôt */
+/* Versions, branches and repository */
 .haut [data-branche] { min-height: 2.35rem; max-width: 10.5rem; }
 .versions section { display: grid; gap: .8rem; margin-top: 2.75rem; }
 .page-app .versions section :is(h3, p, ul, ol) { margin: 0; }
@@ -87,7 +87,7 @@ dialog dd { margin: 0; white-space: pre-line; }
 @media (max-width: 40rem) { .conflit { grid-template-columns: minmax(0, 1fr); } }
 .conflit + .fin { margin-top: 1.25rem; }
 
-/* Suivi des dossiers */
+/* Record tracking */
 .cherche-d { position: relative; display: block; max-width: 26rem; margin: 0; }
 .cherche-d .ico { position: absolute; left: .75rem; top: 50%; translate: 0 -50%; width: 1.1rem; height: 1.1rem; pointer-events: none; }
 .cherche-d input { width: 100%; box-sizing: border-box; padding: .6rem .8rem .6rem 2.4rem; }

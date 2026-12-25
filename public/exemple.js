@@ -1,4 +1,4 @@
-// Contenu d'exemple pour montrer les modèles visuels : jamais enregistré, jamais envoyé à n8n.
+// Sample content to show the visual templates: never saved, never sent to n8n.
 import { T, LANGUE } from './commun.js';
 import { traduire } from './langue.js';
 import { completer, verifierLignes } from './calculs.js';

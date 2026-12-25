@@ -1,4 +1,4 @@
-// Publie une application dans n8n avec les outils du MCP de n8n : tables, dossier, workflows. Republier met à jour les mêmes workflows.
+// Publishes an application to n8n with the tools of n8n's MCP: tables, folder, workflows. Publishing again updates the same workflows.
 const { T } = require('./langue');
 const { compiler, avecIA } = require('./compilateur');
 const { verifier } = require('./modele');
@@ -12,7 +12,7 @@ const operations = (w, existants) => [
   ...(w.reglages ? [{ type: 'setWorkflowSettings', settings: w.reglages }] : []),
   { type: 'setNodeGroups', nodeGroups: w.groupes || [] },
 ];
-// Un workflow neuf naît avec un seul nœud provisoire, puis suit le même chemin qu'une mise à jour.
+// A new workflow is born with a single temporary node, then follows the same path as an update.
 const amorce = (nom) => `import { workflow, trigger } from '@n8n/workflow-sdk';
 const t = trigger({ type: 'n8n-nodes-base.manualTrigger', version: 1, config: { name: 'Provisoire' } });
 export default workflow('studio', ${JSON.stringify(nom)}).add(t);`;
@@ -20,13 +20,13 @@ export default workflow('studio', ${JSON.stringify(nom)}).add(t);`;
 async function dossierStudio(appeler, dossier) {
   const projet = (await appeler('search_projects', { type: 'personal' })).data[0].id;
   if (dossier) return { projet, dossier };
-  // Certains n8n n'ont pas de dossiers : les workflows sont alors rangés à la racine du projet.
+  // Some n8n instances have no folders: workflows are then placed at the root of the project.
   try {
     const f = ((await appeler('search_folders', { projectId: projet, query: 'Studio' })).data || []).find((d) => d.name === 'Studio');
     return { projet, dossier: f?.id || (await appeler('create_folder', { projectId: projet, name: 'Studio' })).id };
   } catch (e) { if (/Tool \w+_folders? not found/.test(e.message)) return { projet }; throw e; }
 }
-// Crée ou met à jour un workflow, puis l'active. « retenir » reçoit l'identifiant dès la création, pour qu'une reprise ne fasse pas de doublon.
+// Creates or updates a workflow, then activates it. "retenir" receives the identifier upon creation, so that a retry does not make a duplicate.
 async function installer(appeler, w, { id, projet, dossier, description, retenir }) {
   let existants = null;
   if (id) {
@@ -55,7 +55,7 @@ async function accesDisponibles(app, appeler) {
   return acces;
 }
 
-// « n » garde les identifiants n8n de l'application. Il est complété au fil de l'eau, pour qu'une publication interrompue reprenne sans doublon.
+// "n" keeps the application's n8n identifiers. It is completed along the way, so that an interrupted publication resumes without duplicates.
 async function publier(app, n, { appeler, cle, ia, destinataires, lien }) {
   const pb = verifier(app);
   if (pb.length) throw new Error(T`${pb[0].ou} : ${pb[0].quoi}`);
@@ -77,7 +77,7 @@ async function publier(app, n, { appeler, cle, ia, destinataires, lien }) {
   for (const w of plan.workflows) {
     n.workflows[w.cle] = await installer(appeler, w, { id: n.workflows[w.cle], projet, dossier, description: `Créé par le studio pour l’application « ${app.nom} ».`, retenir: (id) => { n.workflows[w.cle] = id; } });
   }
-  // Un processus retiré du dessin est désactivé, jamais supprimé.
+  // A process removed from the design is deactivated, never deleted.
   for (const cle of Object.keys(n.workflows)) if (!plan.workflows.some((w) => w.cle === cle)) { await appeler('unpublish_workflow', { workflowId: n.workflows[cle] }); delete n.workflows[cle]; }
   return n;
 }

@@ -1,9 +1,9 @@
-// Champs calculés et lignes multiples. Le même code sert à l'aperçu, à l'application publiée et au contrôle du serveur.
-// Une formule ne connaît que des nombres, des champs {{ainsi}}, + - * / % et des parenthèses : rien d'autre n'est exécuté.
+// Calculated fields and line items. The same code serves the preview, the published application and the server check.
+// A formula only knows numbers, fields {{like_this}}, + - * / % and parentheses: nothing else is ever executed.
 const nombre = (v) => { const s = String(v ?? '').replace(/[\s\u00a0\u202f]/g, '').replace(',', '.'); return s === '' ? NaN : Number(s); };
 const net = (x) => (Number.isFinite(x) ? Math.round(x * 1e6) / 1e6 : null);
 const memoire = new Map();
-// Lit une formule et rend un arbre, ou null si elle est mal écrite.
+// Reads a formula and returns a tree, or null if it is malformed.
 export function lireFormule(texte) {
   const s = String(texte || ''); if (memoire.has(s)) return memoire.get(s);
   const jetons = [...s.replace(/[×xX](?![^{]*\}\})/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').matchAll(/\{\{\s*([a-z][a-z0-9_]*)\s*\}\}|(\d+(?:[.,]\d+)?)|([-+*/%()])|(\S)/g)];
@@ -20,7 +20,7 @@ export function lireFormule(texte) {
   if (memoire.size > 500) memoire.clear(); memoire.set(s, r); return r;
 }
 export const champsFormule = (x) => (!x ? [] : x.champ ? [x.champ] : x.op ? [...champsFormule(x.a), ...champsFormule(x.b)] : []);
-// Un champ laissé vide compte pour zéro ; si tout est vide, il n'y a pas de résultat.
+// A field left empty counts as zero; if everything is empty, there is no result.
 function evaluer(x, lire) { if (x.champ) { const v = lire(x.champ); return Number.isFinite(v) ? v : 0; } if (!x.op) return x.n; const a = evaluer(x.a, lire), b = evaluer(x.b, lire); return { '+': a + b, '-': a - b, '*': a * b, '/': a / b }[x.op]; }
 export function resultat(champs, c, valeurs, vus = new Set()) {
   const x = lireFormule(c.formule); if (!x || vus.has(c.id)) return null; const suite = new Set([...vus, c.id]); let rempli = false;
@@ -28,14 +28,14 @@ export function resultat(champs, c, valeurs, vus = new Set()) {
   const v = evaluer(x, lire); return rempli || !champsFormule(x).length ? net(v) : null;
 }
 
-/* ---------- lignes multiples ---------- */
-// Des lignes arrivent en tableau (saisie) ou en texte (n8n les range ainsi).
+/* ---------- line items ---------- */
+// Lines arrive as an array (input) or as text (which is how n8n stores them).
 export function lignesDeValeur(v) { if (typeof v === 'string') { try { v = JSON.parse(v); } catch { return []; } } return Array.isArray(v) ? v.filter((l) => l && typeof l === 'object') : []; }
 const vide = (v) => v === undefined || v === null || String(v).trim() === '';
 export const pleines = (c, v) => lignesDeValeur(v).filter((l) => c.colonnes.some((k) => !k.formule && !vide(l[k.id])));
 export const cellule = (c, k, l) => (k.formule ? resultat(c.colonnes, k, l) : l[k.id]);
 export function totalLignes(c, v) { const k = c.colonnes?.find((x) => x.id === c.total), ls = k ? pleines(c, v) : []; return ls.length ? net(ls.reduce((s, l) => { const n = nombre(cellule(c, k, l)); return s + (Number.isFinite(n) ? n : 0); }, 0)) : null; }
-// Contrôle des lignes reçues : des lignes propres, ou undefined si une valeur ne convient pas.
+// Checks the lines received: returns clean lines, or undefined if a value is not acceptable.
 export function verifierLignes(c, v) {
   if (v !== null && v !== undefined && !Array.isArray(v) && typeof v !== 'string') return undefined; const r = [], ls = pleines(c, v); if (ls.length > 200) return undefined;
   for (const l of ls) {
@@ -47,14 +47,14 @@ export function verifierLignes(c, v) {
   }
   return r;
 }
-// Ajoute les résultats aux valeurs d'un dossier. Les lignes deviennent un texte, comme n8n les garde.
+// Adds the results to a record's values. Lines become text, the way n8n keeps them.
 export function completer(champs, valeurs, ignore = () => false) {
   const r = { ...valeurs };
   for (const c of champs) if (c.formule && !ignore(c)) { const v = resultat(champs, c, valeurs); if (v !== null || c.id in r) r[c.id] = v; }
   for (const c of champs) if (c.type === 'lignes' && Array.isArray(r[c.id])) r[c.id] = r[c.id].length ? JSON.stringify(r[c.id]) : null;
   return r;
 }
-// Champs calculés qui dépendent, de près ou de loin, d'un des champs donnés.
+// Calculated fields that depend, directly or not, on one of the given fields.
 export function dependants(champs, ids) {
   const l = new Set(ids); for (let n = -1; n !== l.size;) { n = l.size; for (const c of champs) if (c.formule && champsFormule(lireFormule(c.formule)).some((k) => l.has(k))) l.add(c.id); }
   return champs.filter((c) => c.formule && l.has(c.id));
