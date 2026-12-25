@@ -1,12 +1,13 @@
-// Page « Versions » d'une application : versions enregistrées, branches, fusions, dépôt distant.
+// Page « Versions » d'une application, dans ses réglages : versions enregistrées, branches, fusions, dépôt distant.
 import { esc } from './rendu.js';
-import { T, LANGUE, $, api, dire, racine, dialogue, MODES } from './commun.js';
-import { entete, occuper, ecouter } from './pages.js';
+import { T, LANGUE, $, api, dire, dialogue, MODES } from './commun.js';
+import { occuper } from './pages.js';
 
 const quand = (d) => new Date(d).toLocaleString(LANGUE === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const pluriel = (n, un, des) => (n === 1 ? un : des);
 
-export async function pageVersions(id) {
+// « relire » : le brouillon ou les branches ont changé, l'éditeur se remet à jour. « page » : ouvrir un autre réglage de l'application.
+export async function panneauVersions(z, id, { relire: editeur, page }) {
   let e = await api(`apps/${id}/git`);
   const appel = (quoi, corps = {}, ou = id) => api(`apps/${ou}/git/${quoi}`, corps);
   const situation = (b) => [
@@ -19,20 +20,20 @@ export async function pageVersions(id) {
   const ligne = (b) => `<li${b.nom === e.branche ? ' aria-current="true"' : ''}><div><strong>${esc(b.nom)}</strong><p>${esc(situation(b))}.</p></div>
     <div class="gestes">${b.id ? `<label class="mode"><span>${T`Mode`}</span><select data-mode="${esc(b.id)}">${Object.entries(MODES).map(([k, n]) => `<option value="${k}"${k === b.mode ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}${b.publiee ? `<a class="b" href="/app/${esc(b.id)}" target="_blank" rel="noopener">${b.mode === 'test' ? T`Tester` : T`Ouvrir`}</a>` : ''}${b.nom !== e.branche ? `<button class="b" data-v="aller" data-nom="${esc(b.nom)}">${T`Passer sur cette branche`}</button>${b.locale ? `<button class="b" data-v="fusionner" data-nom="${esc(b.nom)}">${T`Fusionner dans ${esc(e.branche)}`}</button>` : ''}` : ''}${b.nom !== e.principale && b.locale ? `<button class="b danger" data-v="supprimer" data-nom="${esc(b.nom)}">${T`Supprimer`}</button>` : ''}</div></li>`;
   const dessiner = () => {
-    document.title = T`Versions de ${e.nom}`;
-    racine.innerHTML = `<main class="accueil versions">${entete('')}<p class="retour"><a href="#${esc(id)}">${T`Revenir à l’application`}</a></p><h1>${T`Versions de « ${esc(e.nom)} »`}</h1><p class="chapo">${T`Vous êtes sur la branche ${esc(e.branche)}. Chaque branche a ses propres données et ses propres workflows : vous testez sans toucher aux autres.`}</p>
-      <section><h2>${T`Changements en cours`}</h2>${e.enAttente.length ? `<ul class="ecarts">${e.enAttente.slice(0, 12).map((x) => `<li>${esc(x)}</li>`).join('')}${e.enAttente.length > 12 ? `<li>${T`Et ${e.enAttente.length - 12} autres.`}</li>` : ''}</ul><form id="version"><label>${T`Décrivez cette version (facultatif)`}<input maxlength="200"></label><button class="b fort">${T`Enregistrer une version`}</button></form>` : `<p>${T`Tout est enregistré.`}</p>`}</section>
-      <section><h2>${T`Branches et environnements`}</h2><p class="aide">${T`En test, on change de profil librement. En intégration et en production, il faut un compte de l’application.`} <a href="#/utilisateurs/${esc(id)}">${T`Gérer les utilisateurs`}</a></p><ul class="branches">${e.branches.map(ligne).join('')}</ul>
+    if (!z.isConnected) return;
+    z.innerHTML = `<p class="ici">${T`Vous êtes sur la branche ${esc(e.branche)}.`}</p>
+      <section><h3>${T`Changements en cours`}</h3>${e.enAttente.length ? `<ul class="ecarts">${e.enAttente.slice(0, 12).map((x) => `<li>${esc(x)}</li>`).join('')}${e.enAttente.length > 12 ? `<li>${T`Et ${e.enAttente.length - 12} autres.`}</li>` : ''}</ul><form id="version"><label>${T`Décrivez cette version (facultatif)`}<input maxlength="200"></label><button class="b fort">${T`Enregistrer une version`}</button></form>` : `<p>${T`Tout est enregistré.`}</p>`}</section>
+      <section><h3>${T`Branches et environnements`}</h3><p class="aide">${T`En test, on change de profil librement. En intégration et en production, il faut un compte de l’application.`}</p>${e.droit === 'gerer' ? `<p><button type="button" class="b" data-choix-app="utilisateurs">${T`Gérer les utilisateurs`}</button></p>` : ''}<ul class="branches">${e.branches.map(ligne).join('')}</ul>
         <form id="branche"><label>${T`Nouvelle branche à partir de ${esc(e.branche)}`}<input required maxlength="50" placeholder="test" autocapitalize="off" spellcheck="false"></label><button class="b">${T`Créer la branche`}</button></form>
         ${e.reel === null || e.mode === 'production' ? '' : `<label class="coche"><input type="checkbox" id="reel"${e.reel ? ' checked' : ''}><span>${T`Envoyer vraiment les e-mails et les appels web depuis cette branche`}</span></label><p class="aide">${T`Sinon, ils sont seulement notés dans le suivi. Publiez de nouveau après un changement.`}</p>`}</section>
-      <section><h2>${T`Dépôt de cette application`}</h2><div class="choix-depot" role="radiogroup" aria-label="${T`Dépôt de cette application`}"><label><input type="radio" name="ou" value="local"${e.url ? '' : ' checked'}><span><strong>${T`Git local`}</strong><br>${T`Tout reste sur cet ordinateur.`}</span></label><label><input type="radio" name="ou" value="distant"${e.url ? ' checked' : ''}><span><strong>${T`Dépôt distant`}</strong><br>${T`GitHub, GitLab ou votre serveur git.`}</span></label></div>
+      <section><h3>${T`Dépôt de cette application`}</h3><div class="choix-depot" role="radiogroup" aria-label="${T`Dépôt de cette application`}"><label><input type="radio" name="ou" value="local"${e.url ? '' : ' checked'}><span><strong>${T`Git local`}</strong><br>${T`Tout reste sur cet ordinateur.`}</span></label><label><input type="radio" name="ou" value="distant"${e.url ? ' checked' : ''}><span><strong>${T`Dépôt distant`}</strong><br>${T`GitHub, GitLab ou votre serveur git.`}</span></label></div>
         <form id="depot"${e.url ? '' : ' hidden'}><label>${T`Adresse du dépôt`}<input id="url" value="${esc(e.url)}" placeholder="https://github.com/organisation/depot.git" autocapitalize="off" spellcheck="false"></label><button class="b">${T`Relier`}</button>${e.url ? `<button type="button" class="b fort" data-v="synchroniser">${T`Synchroniser ${esc(e.branche)}`}</button>` : ''}</form>
         <p class="aide" id="aide-depot"${e.url ? '' : ' hidden'}>${T`Créez d’abord un dépôt vide, par exemple sur GitHub. L’accès est celui de git sur cet ordinateur : n’écrivez ni mot de passe ni jeton ici.`}</p><p class="aide">${T`Emplacement sur cet ordinateur :`} <code>${esc(e.dossier)}</code></p></section>
-      <section><h2>${T`Historique de ${esc(e.branche)}`}</h2><ol class="historique">${e.historique.map((h, i) => `<li><div><strong>${esc(h.sujet)}</strong>${h.detail ? `<details><summary>${T`Détail`}</summary><p>${esc(h.detail)}</p></details>` : ''}<p>${esc(h.qui)}, ${quand(h.date)}, <code>${h.commit.slice(0, 7)}</code></p></div>${i ? `<button class="b" data-v="revenir" data-commit="${h.commit}">${T`Reprendre cette version`}</button>` : ''}</li>`).join('')}</ol></section></main>`; brider();
+      <section><h3>${T`Historique de ${esc(e.branche)}`}</h3><ol class="historique">${e.historique.map((h, i) => `<li><div><strong>${esc(h.sujet)}</strong>${h.detail ? `<details><summary>${T`Détail`}</summary><p>${esc(h.detail)}</p></details>` : ''}<p>${esc(h.qui)}, ${quand(h.date)}, <code>${h.commit.slice(0, 7)}</code></p></div>${i ? `<button class="b" data-v="revenir" data-commit="${h.commit}">${T`Reprendre cette version`}</button>` : ''}</li>`).join('')}</ol></section>`; brider();
   };
   // Ce que le droit de la personne ne permet pas reste lisible, mais éteint.
-  const brider = () => { const l = e.droit === 'gerer' ? [] : racine.querySelectorAll(e.droit === 'consulter' ? '.versions section :is(button, input, select)' : '[data-mode], #reel, [name=ou], #url, #depot button:not([data-v])'); for (const x of l) x.disabled = true; if (l.length) $('.versions .chapo').insertAdjacentHTML('afterend', `<p class="aide">${e.droit === 'consulter' ? T`Vous pouvez consulter cette application, pas la modifier.` : T`Le mode des branches et le dépôt sont réglés par les personnes qui gèrent cette application.`}</p>`); if (e.droit !== 'gerer') $('.versions a[href^="#/utilisateurs/"]')?.remove(); };
-  const relire = async () => { e = await api(`apps/${id}/git`); dessiner(); };
+  const brider = () => { const l = e.droit === 'gerer' ? [] : z.querySelectorAll(e.droit === 'consulter' ? 'section :is(button, input, select)' : '[data-mode], #reel, [name=ou], #url, #depot button:not([data-v])'); for (const x of l) x.disabled = true; if (l.length) $('.ici', z).insertAdjacentHTML('afterend', `<p class="aide">${e.droit === 'consulter' ? T`Vous pouvez consulter cette application, pas la modifier.` : T`Le mode des branches et le dépôt sont réglés par les personnes qui gèrent cette application.`}</p>`); };
+  const relire = async () => { e = await api(`apps/${id}/git`); dessiner(); await editeur(); };
 
   // Un conflit : deux personnes ont changé la même chose. On montre les deux valeurs et on demande laquelle garder.
   function trancher(conflits, ici, labas) {
@@ -56,7 +57,7 @@ export async function pageVersions(id) {
       const r = await fusionner('synchroniser', {}, T`Dépôt distant`); if (!r) return; await relire();
       dire(`${r.recus.length ? T`Changements reçus : ${r.recus.length}.` : T`Rien de nouveau à recevoir.`} ${r.envoyees === -1 ? T`La branche a été créée sur le dépôt distant.` : r.envoyees ? T`Versions envoyées : ${r.envoyees}.` : T`Rien à envoyer.`}`);
     },
-    revenir: async (d) => { e = await appel('revenir', { commit: d.commit }); dessiner(); dire(T`Version reprise dans le brouillon. Enregistrez une version pour la garder.`); },
+    revenir: async (d) => { e = await appel('revenir', { commit: d.commit }); dessiner(); await editeur(); dire(T`Version reprise dans le brouillon. Enregistrez une version pour la garder.`); },
     supprimer: async (d) => {
       const r = await appel('supprimer', { nom: d.nom }); if (!r.confirmer) return fini(r);
       const q = dialogue(`<h2>${T`Supprimer la branche « ${esc(d.nom)} » ?`}</h2><p>${T`Versions jamais fusionnées : ${r.versions}. Changements non enregistrés : ${r.changements}.`}</p><p>${T`Ses workflows seront archivés dans n8n. Ses tables y restent.`}</p><div class="fin"><button class="b" data-fin>${T`Garder la branche`}</button><button class="b fort" data-ok>${T`Supprimer la branche`}</button></div>`);
@@ -65,24 +66,22 @@ export async function pageVersions(id) {
     },
   };
   dessiner();
-  ecouter({
-    click: (ev) => { const b = ev.target.closest('[data-v]'); if (b) occuper(b, T`En cours…`, () => G[b.dataset.v](b.dataset)); },
-    change: async (ev) => {
+  z.addEventListener('click', (ev) => { const b = ev.target.closest('[data-v]'); if (b) occuper(b, T`En cours…`, () => G[b.dataset.v](b.dataset)); });
+  z.addEventListener('change', async (ev) => {
       const m = ev.target.dataset.mode;
       if (m) {
         const v = ev.target.value;
         try { const r = await api(`apps/${m}/mode`, { mode: v }); await relire(); dire(`${v === 'test' ? T`Mode test : on change de profil librement.` : T`Il faut maintenant un compte pour ouvrir cette branche.`}${r.aJour ? '' : ` ${T`Publiez-la pour appliquer le réglage des e-mails.`}`}`); }
-        catch (x) { dessiner(); if (!x.utilisateurs) dire(x.message, true); else dialogue(`<h2>${T`Aucun utilisateur`}</h2><p>${esc(x.message)}</p><div class="fin"><button class="b" data-fin>${T`Fermer`}</button><a class="b fort" href="#/utilisateurs/${esc(m)}" data-fin>${T`Ajouter un utilisateur`}</a></div>`); }
+        catch (x) { dessiner(); if (!x.utilisateurs) dire(x.message, true); else dialogue(`<h2>${T`Aucun utilisateur`}</h2><p>${esc(x.message)}</p><div class="fin"><button class="b" data-fin>${T`Fermer`}</button><button class="b fort" data-fin data-gens>${T`Ajouter un utilisateur`}</button></div>`).addEventListener('click', (k) => { if (k.target.closest('[data-gens]')) page('utilisateurs'); }); }
         return;
       }
       if (ev.target.id === 'reel') { try { await appel('reel', { reel: ev.target.checked }); dire(T`Réglage enregistré. Publiez la branche pour l’appliquer.`); } catch (x) { dire(x.message, true); } }
       if (ev.target.name === 'ou') { const loin = ev.target.value === 'distant'; $('#depot').hidden = $('#aide-depot').hidden = !loin; if (loin) $('#url').focus(); else if (e.url) { try { e = await appel('depot', { url: '' }); dessiner(); dire(T`L’application n’est plus reliée au dépôt distant. Rien n’y a été effacé.`); } catch (x) { dire(x.message, true); } } }
-    },
-    submit: (ev) => {
+  });
+  z.addEventListener('submit', (ev) => {
       ev.preventDefault(); const q = ev.target, b = $('button', q), v = $('input', q).value.trim();
       if (q.id === 'version') occuper(b, T`En cours…`, async () => { e = await appel('version', { message: v }); dessiner(); dire(T`Version enregistrée.`); });
       if (q.id === 'branche') occuper(b, T`En cours…`, async () => { const r = await appel('branche', { nom: v }); location.hash = `#/versions/${r.id}`; dire(T`Branche créée. Publiez-la pour la tester dans n8n.`); });
       if (q.id === 'depot') occuper(b, T`Connexion…`, async () => { e = await appel('depot', { url: v }); dessiner(); dire(e.url ? T`Dépôt relié. Synchronisez pour envoyer cette branche.` : T`Dépôt local.`); });
-    },
   });
 }

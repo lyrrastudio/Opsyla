@@ -339,7 +339,7 @@ dialog.galerie h3 { margin: 0 0 .9rem; font-size: 1.0625rem; }
 .s.en-app .centre { grid-template-rows: minmax(0, 1fr); }
 .s.en-app :is(.droite, .scene, .atelier) { display: none; } .s.en-app .fiche-app { display: block; }
 .page-app { max-width: 50rem; margin: 0 auto; padding: 2.5rem 2rem 3rem; font-size: 1rem; }
-.page-app.p-apparence { max-width: 68rem; }
+.page-app:is(.p-apparence, .p-suivi) { max-width: 68rem; } .page-app.p-versions { max-width: 58rem; }
 .page-app h2 { font-size: 1.75rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; }
 .page-app h3 { margin: 2rem 0 .9rem; font-size: 1.0625rem; font-weight: 600; }
 .page-app .chapo-app { max-width: 60ch; margin: .5rem 0 1.75rem; color: var(--second); }
@@ -362,6 +362,19 @@ dialog.galerie h3 { margin: 0 0 .9rem; font-size: 1.0625rem; }
 #rapport p.fort { font-size: 1.5rem; line-height: 1.25; font-weight: 600; } #rapport .gestes { margin-top: 1.5rem; } #rapport table { width: 100%; } #rapport :is(th, td) { padding: .3rem .75rem .3rem 0; text-align: left; font-weight: 400; } #rapport .n { text-align: right; }
 @media print { .s { display: block; height: auto; min-width: 0; padding: 0; } .s :is(.haut, .gauche, .gestes), .page-app > :not(#rapport), #travaux { display: none !important; } .s :is(.centre, .fiche-app) { display: block !important; overflow: visible; box-shadow: none; } .page-app, .page-app #rapport { margin: 0; padding: 0; background: none; } }
 .page-app a.b { display: inline-flex; align-items: center; color: inherit; text-decoration: none; }
+
+.page-app .suivi .cherche-d input { width: 100%; min-height: 2.5rem; padding-left: 2.4rem; }
+.page-app .versions form > label { display: grid; gap: .35rem; } .page-app .versions .branches li[aria-current] { background: var(--plan); }
+.versions .ici { color: var(--second); } .page-app .versions section { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--trait); }
+.haut button[aria-current] { background: var(--doux); color: light-dark(#3f2aa8, #cdc3ff); }
+/* Écran étroit : les pages de réglages restent lisibles, leurs onglets défilent en haut. */
+@media (max-width: 63.9rem) {
+  .s.en-app { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "haut" "gauche" "centre"; min-width: 0; }
+  .s.en-app :is(.vues, .assistant, .arbre:not(.bas-arbre), .bas-arbre h2) { display: none; }
+  .s.en-app .haut { grid-template-columns: minmax(0, 1fr); padding-block: .5rem; border-radius: 22px; } .s.en-app .haut [data-choix-app] { display: none; }
+  .s.en-app .gauche { display: block; min-width: 0; } .s.en-app .bas-arbre { overflow-x: auto; } .s.en-app .bas-arbre ul { display: flex; } .s.en-app .bas-arbre button { white-space: nowrap; }
+  .s.en-app .page-app { padding: 1.5rem 1.1rem 2rem; } .s.en-app .page-app .r { grid-template-columns: minmax(0, 1fr); } .s.en-app .page-app .r > :not(:first-child) { grid-column: 1; }
+}
 
 /* Données : une grille au centre, à la place de l'aperçu et des réglages */
 .tableur { display: none; position: relative; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden; border-radius: 22px; background: light-dark(rgb(255 255 255 / .88), rgb(44 39 72 / .88)); box-shadow: inset 0 0 0 1px var(--reflet), var(--ombre); }

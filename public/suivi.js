@@ -1,15 +1,14 @@
-// Page « Suivi » : où en est chaque dossier, ce qu'il attend, et les étapes qui ont échoué. Elle se relit seule.
+// Page « Suivi des dossiers », dans les réglages de l'application : où en est chaque dossier, ce qu'il attend, et les étapes qui ont échoué. Elle se relit seule.
 import { esc } from './rendu.js';
 import { aplatir } from './riche.js';
-import { T, LANGUE, $, api, racine, MODES } from './commun.js';
-import { entete, ecouter } from './pages.js';
+import { T, LANGUE, $, api } from './commun.js';
 import { ic } from './icones.js';
 
 const pays = LANGUE === 'en' ? 'en-GB' : 'fr-FR', quand = (d) => new Date(d).toLocaleString(pays, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const ecart = (d) => { const s = (new Date(d) - Date.now()) / 1000, a = Math.abs(s), f = new Intl.RelativeTimeFormat(pays, { numeric: 'auto' }); return a < 60 ? '' : a < 3600 ? f.format(Math.round(s / 60), 'minute') : a < 86400 ? f.format(Math.round(s / 3600), 'hour') : f.format(Math.round(s / 86400), 'day'); };
 const ETATS = { tous: T`Tous`, echec: T`En échec`, retard: T`En retard`, attente: T`En attente d’une décision`, calme: T`Rien à faire` }, ICONES = { echec: 'attention', retard: 'attente', attente: 'tache', calme: 'valide' };
 
-export async function pageSuivi(id) {
+export async function panneauSuivi(z, id) {
   const ouverts = new Set(); let d = await api(`apps/${id}/suivi`), filtre = 'tous', cherche = '', vu = JSON.stringify(d);
   const attente = (x) => { const k = ecart(x.depuis).replace(/^(il y a|dans) /, '').replace(/ ago$/, ''); return k ? T`${esc(x.role)}, depuis ${k}` : esc(x.role); };
   const phrase = (x) => (x.etat === 'echec' ? T`Arrêté à l’étape « ${esc(x.rate.etape)} »` : x.attend.length ? T`Attend : ${x.attend.map(attente).join(' ; ')}` : T`Aucune décision en attente`);
@@ -22,14 +21,14 @@ export async function pageSuivi(id) {
     return `<div class="tri-d"><div class="puces-d" role="group" aria-label="${T`Filtrer les dossiers`}">${Object.entries(ETATS).map(([k, t]) => `<button type="button" class="p-${k}" data-etat="${k}" aria-pressed="${k === filtre}">${t} <b>${n(k)}</b></button>`).join('')}</div></div>
       ${l.length ? `<ul class="suivi-l">${l.slice(0, 200).map(ligne).join('')}</ul>${l.length > 200 ? `<p class="aide">${T`Les 200 premiers sont montrés. Affinez la recherche pour voir les autres.`}</p>` : ''}` : `<p class="rien-d">${d.dossiers.length ? T`Aucun dossier ne correspond.` : T`Aucun dossier pour le moment. Ils apparaîtront ici dès le premier envoi.`}</p>`}`;
   };
-  const poser = () => { const z = $('.corps-d'); if (!z) return; for (const x of z.querySelectorAll('details')) ouverts[x.open ? 'add' : 'delete'](x.dataset.cle); const la = document.activeElement?.closest?.('details')?.dataset.cle, bouton = document.activeElement?.dataset?.etat; z.innerHTML = corps(); for (const x of z.querySelectorAll('details')) { if (ouverts.has(x.dataset.cle)) x.open = true; if (la === x.dataset.cle) $('summary', x).focus({ preventScroll: true }); } if (bouton) $(`[data-etat=${bouton}]`, z)?.focus({ preventScroll: true }); };
-  document.title = T`Suivi de ${d.nom}`;
-  racine.innerHTML = `<main class="accueil suivi">${entete('')}<p class="retour"><a href="#${esc(id)}">${T`Revenir à l’application`}</a></p><h1>${T`Suivi de « ${esc(d.nom)} »`}</h1>
-    <p class="chapo">${d.publiee ? T`Où en est chaque dossier, dans la branche en mode ${MODES[d.mode].toLowerCase()}. La page se met à jour toute seule.` : T`Cette application n’est pas encore publiée : aucun dossier à suivre.`}</p>
+  const poser = () => { const c = $('.corps-d', z); if (!c) return; for (const x of c.querySelectorAll('details')) ouverts[x.open ? 'add' : 'delete'](x.dataset.cle); const la = document.activeElement?.closest?.('details')?.dataset.cle, bouton = document.activeElement?.dataset?.etat; c.innerHTML = corps(); for (const x of c.querySelectorAll('details')) { if (ouverts.has(x.dataset.cle)) x.open = true; if (la === x.dataset.cle) $('summary', x).focus({ preventScroll: true }); } if (bouton) $(`[data-etat=${bouton}]`, c)?.focus({ preventScroll: true }); };
+  if (!z.isConnected) return;
+  z.innerHTML = `${d.publiee ? '' : `<p>${T`Cette application n’est pas encore publiée : aucun dossier à suivre.`}</p>`}
     ${d.publiee && d.ancienne ? `<p class="souci">${T`Publiez de nouveau l’application pour que ses étapes en échec apparaissent ici.`}</p>` : ''}
-    ${d.publiee ? `<label class="cherche-d">${ic('loupe')}<input type="search" placeholder="${T`Rechercher un dossier`}" aria-label="${T`Rechercher un dossier`}"></label><div class="corps-d"></div>` : ''}</main>`;
+    ${d.publiee ? `<label class="cherche-d">${ic('loupe')}<input type="search" placeholder="${T`Rechercher un dossier`}" aria-label="${T`Rechercher un dossier`}"></label><div class="corps-d"></div>` : ''}`;
   poser();
-  ecouter({ click: (ev) => { const b = ev.target.closest('[data-etat]'); if (b) { filtre = b.dataset.etat; poser(); } }, input: (ev) => { if (ev.target.closest('.cherche-d')) { cherche = ev.target.value; poser(); } } });
+  z.addEventListener('click', (ev) => { const b = ev.target.closest('[data-etat]'); if (b) { filtre = b.dataset.etat; poser(); } });
+  z.addEventListener('input', (ev) => { if (ev.target.closest('.cherche-d')) { cherche = ev.target.value; poser(); } });
   if (!d.publiee) return;
-  const page = $('.suivi'), relire = setInterval(async () => { if (!page.isConnected) { clearInterval(relire); return; } if (document.hidden) return; try { const x = await api(`apps/${id}/suivi`), s = JSON.stringify(x); if (s !== vu && page.isConnected) { vu = s; d = x; poser(); } } catch { /* au prochain tour */ } }, 8000);
+  const relire = setInterval(async () => { if (!z.isConnected) { clearInterval(relire); return; } if (document.hidden) return; try { const x = await api(`apps/${id}/suivi`), s = JSON.stringify(x); if (s !== vu && z.isConnected) { vu = s; d = x; poser(); } } catch { /* au prochain tour */ } }, 8000);
 }

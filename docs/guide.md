@@ -41,7 +41,7 @@ Le mode sombre se choisit dans le menu de votre compte.
 - **À gauche** : les écrans et leurs blocs, les tables, les réglages de l'application, et la demande à l'IA.
 - **Au centre** : l'aperçu et le processus. « Écran », « Les deux » et « Processus » choisissent ce qui est affiché.
 - **À droite** : les réglages de l'élément choisi.
-- **En haut** : la branche en cours, les versions, annuler et rétablir (⌘Z et ⇧⌘Z, ou Ctrl), « Ouvrir » et « Publier ».
+- **En haut** : la branche en cours, les versions, le suivi des dossiers une fois l'application publiée, annuler et rétablir (⌘Z et ⇧⌘Z, ou Ctrl), « Ouvrir » et « Publier ».
 
 Sous l'aperçu, deux boutons disent à quoi il sert :
 
@@ -163,7 +163,7 @@ Dans l'application, la règle « au-delà de 5 000 € » donne ceci :
 
 ## Les réglages de l'application
 
-« Réglages de l'application », en bas de la colonne de gauche, ouvre une page au centre par sujet.
+« Réglages de l'application », en bas de la colonne de gauche, ouvre une page au centre par sujet. Les [versions](versions.md) et le [suivi des dossiers](equipe.md#suivre-les-dossiers) s'y trouvent aussi : vous ne quittez jamais l'application, et recharger la page garde le réglage ouvert.
 
 ### Général
 

@@ -8,7 +8,7 @@ Chaque application a son propre dépôt git, géré par le studio. Il est rangé
 
 ## Versions
 
-La page « Versions » s'ouvre depuis l'éditeur, à côté du nom de la branche. Vous y enregistrez une version, consultez l'historique et reprenez une ancienne version. Publier enregistre toujours une version.
+La page « Versions » fait partie des réglages de l'application. Un bouton l'ouvre aussi, à côté du nom de la branche. Vous restez dans l'application : changer de branche garde la page ouverte, et une fusion met aussitôt l'éditeur à jour. Vous y enregistrez une version, consultez l'historique et reprenez une ancienne version. Publier enregistre toujours une version.
 
 Git garde le dessin de l'application, jamais les dossiers saisis.
 

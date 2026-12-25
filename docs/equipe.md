@@ -34,7 +34,7 @@ Dans l'application, une nouvelle décision est annoncée et leur nombre s'affich
 
 ## Suivre les dossiers
 
-La page « Suivi des dossiers » s'ouvre depuis l'éditeur ou l'accueil. Elle montre où en est chaque dossier : en attente de quelqu'un, en retard, arrêté par une erreur ou terminé. Un dossier arrêté donne l'étape, le message et un lien vers l'exécution dans n8n.
+La page « Suivi des dossiers » fait partie des réglages de l'application. Un bouton l'ouvre aussi en haut de l'éditeur, et l'accueil y mène. Elle montre où en est chaque dossier : en attente de quelqu'un, en retard, arrêté par une erreur ou terminé. Un dossier arrêté donne l'étape, le message et un lien vers l'exécution dans n8n.
 
 ![Le suivi des dossiers](images/suivi.webp)
 
