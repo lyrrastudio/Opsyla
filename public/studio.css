@@ -53,7 +53,7 @@ button { cursor: pointer; }
 .cote.droit { justify-content: flex-end; }
 .haut .nom { min-width: 0; margin: 0 .5rem 0 .25rem; line-height: 1.25; }
 .haut h1 { font-size: 1rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.haut .note { display: flex; align-items: center; gap: .35rem; color: var(--second); font-size: .8125rem; white-space: nowrap; }
+.haut .note { display: flex; align-items: center; gap: .35rem; color: var(--second); font-size: .8438rem; white-space: nowrap; }
 .haut .note::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: #d99a00; }
 .haut .note.vert::before { background: var(--oui); } .haut .note.rouge { color: var(--alerte); } .haut .note.rouge::before { background: var(--alerte); }
 .haut a.b { color: inherit; text-decoration: none; }
@@ -169,13 +169,13 @@ dialog.fenetre-p { width: min(76rem, calc(100vw - 2rem)); max-height: calc(100dv
 .noeud > button { display: block; width: 100%; padding: 0; border: 0; border-radius: 16px; background: none; text-align: left; cursor: inherit; }
 .corps-n { display: flex; align-items: center; gap: .6rem; height: 64px; padding: 0 .8rem 0 .85rem; }
 .corps-n > span { min-width: 0; line-height: 1.3; }
-.noeud b { display: block; color: var(--second); font-size: .7813rem; font-weight: 500; }
+.noeud b { display: block; color: var(--second); font-size: .8438rem; font-weight: 500; }
 .noeud em { display: block; font-style: normal; font-size: .875rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .noeud.choisi { box-shadow: 0 0 0 2.5px var(--action), 0 .5rem 1.4rem rgb(91 63 224 / .22); }
 .noeud.allume { box-shadow: 0 0 0 2px var(--oui), 0 0 1.4rem 4px var(--f); }
 .noeud.fautif em { color: var(--alerte); }
 .noeud.fautif:not(.choisi) { box-shadow: 0 0 0 1.5px var(--alerte); }
-.noeud .sorties { display: block; padding: 1px 1rem 9px; color: var(--second); font-size: .8125rem; }
+.noeud .sorties { display: block; padding: 1px 1rem 9px; color: var(--second); font-size: .8438rem; }
 .noeud .sorties span { display: block; height: 26px; line-height: 26px; text-align: right; }
 .prise { position: absolute; right: -9px; width: 18px; height: 18px; border: 4px solid var(--feuille); border-radius: 50%; background: var(--suite); box-shadow: 0 0 0 1px var(--bord); cursor: crosshair; touch-action: none; }
 .prise::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; }
@@ -253,7 +253,7 @@ dialog.galerie h3 { margin: 0 0 .9rem; font-size: 1.0625rem; }
 .travail strong { display: block; font-weight: 600; overflow-wrap: anywhere; }
 .travail p { margin: .15rem 0 0; color: var(--second); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .travail.actif p { -webkit-line-clamp: 1; }
-.travail small { color: var(--second); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.travail small { color: var(--second); font-size: .8438rem; font-variant-numeric: tabular-nums; }
 .travail .pastille { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: light-dark(#c6f1da, #1d4a36); color: light-dark(#0c5a36, #a5ecc8); }
 .travail.rate .pastille { background: light-dark(#ffd3df, #5a2a3b); color: var(--alerte); }
 .travail .rond { width: 2.25rem; height: 2.25rem; box-sizing: border-box; border: 4px solid var(--doux); border-top-color: var(--action); border-radius: 50%; animation: tourne 1s linear infinite; }
@@ -281,9 +281,9 @@ dialog.galerie h3 { margin: 0 0 .9rem; font-size: 1.0625rem; }
 .regles-liste button.choisi { background: var(--doux); }
 .regles-liste strong { font-weight: 500; }
 .regles-liste .choisi strong { font-weight: 600; }
-.regles-liste span, .regles-liste em { color: var(--second); font-size: .8125rem; font-style: normal; }
+.regles-liste span, .regles-liste em { color: var(--second); font-size: .8438rem; font-style: normal; }
 .regles-liste .arret strong { text-decoration: line-through; }
-.regles-liste .pb { font-size: .8125rem; font-weight: 600; color: var(--alerte); }
+.regles-liste .pb { font-size: .8438rem; font-weight: 600; color: var(--alerte); }
 .ouvrage { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-width: 0; min-height: 0; }
 .barre { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .3rem; padding: 0 .6rem .5rem; }
 .barre > input { flex: 1 1 12rem; max-width: 22rem; }
@@ -297,7 +297,7 @@ dialog.galerie h3 { margin: 0 0 .9rem; font-size: 1.0625rem; }
 .carte { position: relative; border-radius: 18px; background: var(--feuille); box-shadow: 0 0 0 1px var(--trait), 0 .3rem 1rem rgb(45 34 99 / .09); min-width: 0; }
 .carte h3 { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 44px; padding: 0 .9rem; border-radius: 18px 18px 0 0; background: var(--f); font-size: .9375rem; font-weight: 600; cursor: grab; user-select: none; -webkit-user-select: none; }
 .carte h3:active { cursor: grabbing; }
-.carte h3 span { font-size: .8125rem; font-weight: 500; }
+.carte h3 span { font-size: .8438rem; font-weight: 500; }
 .carte .corps { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: .75rem .85rem .85rem; }
 .carte .ligne { display: flex; gap: .3rem; align-items: center; }
 .carte .ligne > :is(select, input) { flex: 1 1 0; min-width: 0; text-overflow: ellipsis; }
@@ -410,7 +410,7 @@ dialog.galerie h3 { margin: 0 0 .9rem; font-size: 1.0625rem; }
 .rangee { display: contents; }
 .rangee > * { display: flex; align-items: center; min-width: 0; min-height: 2.35rem; border-right: 1px solid var(--trait); border-bottom: 1px solid var(--trait); background: var(--feuille); }
 .tetes > * { position: sticky; top: 0; z-index: 3; background: light-dark(#f6f4fd, #2a2643); font-weight: 500; }
-.num { position: sticky; left: 0; z-index: 2; justify-content: center; color: var(--second); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.num { position: sticky; left: 0; z-index: 2; justify-content: center; color: var(--second); font-size: .8438rem; font-variant-numeric: tabular-nums; }
 .fixe { position: sticky; left: 4rem; z-index: 2; box-shadow: 3px 0 6px -4px rgb(45 34 99 / .3); }
 .tetes > :is(.num, .fixe) { z-index: 4; }
 .num input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--action); }
@@ -513,6 +513,6 @@ dialog { background: var(--feuille); }
 
 .partage-b { display: inline-flex; flex: none; align-items: center; gap: .35rem; min-width: 2rem; min-height: 2rem; justify-content: center; padding: 0 .45rem; border: 0; border-radius: 99px; background: none; color: var(--second); font: inherit; font-size: .8438rem; cursor: pointer; }
 .partage-b:hover { background: var(--plan-2); color: var(--encre); } .partage-b.actif { padding: 0 .7rem 0 .55rem; background: var(--doux); color: light-dark(#3f2aa8, #cdc3ff); font-weight: 600; } .partage-b .ico { width: 1.05rem; height: 1.05rem; stroke-width: 1.9; }
-.arbre > div > .env { margin: 0 auto 0 .5rem; font-size: .75rem; } .arbre .partagee { flex: none; margin-left: auto; line-height: 0; } .arbre .partagee .ico { width: .95rem; height: .95rem; } .arbre .partagee + .pb { margin-left: 0; }
-.arbre > .du-groupe { margin-top: .7rem; } .arbre .du-groupe h3 { margin: 0; color: var(--second); font-size: .8438rem; font-weight: 500; } .arbre li button small { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow: hidden; color: var(--second); font-size: .8125rem; text-overflow: ellipsis; white-space: nowrap; } .arbre li button small + .partagee { margin-left: 0; }
+.arbre > div > .env { margin: 0 auto 0 .5rem; font-size: .8438rem; } .arbre .partagee { flex: none; margin-left: auto; line-height: 0; } .arbre .partagee .ico { width: .95rem; height: .95rem; } .arbre .partagee + .pb { margin-left: 0; }
+.arbre > .du-groupe { margin-top: .7rem; } .arbre .du-groupe h3 { margin: 0; color: var(--second); font-size: .8438rem; font-weight: 500; } .arbre li button small { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow: hidden; color: var(--second); font-size: .8438rem; text-overflow: ellipsis; white-space: nowrap; } .arbre li button small + .partagee { margin-left: 0; }
 @media (max-width: 1300px) { .partage-b.actif span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .partage-b.actif { padding: 0 .45rem; } }

@@ -62,7 +62,7 @@ The catalogue holds 22 applications in English and French, sorted by industry (S
 
 ### Screens
 
-Eight blocks: title, text, form, record list, figure, chart, pending decisions and button. In Edit mode, a click in the preview opens the settings of an element; in Try mode, the preview behaves like the application, and nothing is written to n8n. Drag a block or a field to the edge of another to put them side by side, or add a row of 2, 3 or 4 columns; on a phone, everything stacks. Lists can also be shown as columns by status or as a calendar. Forms accept calculated fields such as `{{quantity}} * {{price}}`, repeating rows with a total, and a drawn or typed signature.
+Eight blocks: title, text, form, record list, figure, chart, pending decisions and button. In Edit mode, a click in the preview opens the settings of an element; in Try mode, the preview behaves like the application, and nothing is written to n8n. Drag a block or a field to the edge of another to put them side by side, or add a row of 2, 3 or 4 columns; on a phone, everything stacks. The editor's panels fold, and a phone version lets you read, try and publish. Lists can also be shown as columns by status or as a calendar. Forms accept calculated fields such as `{{quantity}} * {{price}}`, repeating rows with a total, and a drawn or typed signature.
 
 When you ask the AI for a change, it shows each screen before and after. Nothing changes until you accept.
 

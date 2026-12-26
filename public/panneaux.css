@@ -1,0 +1,79 @@
+/* The editor's panels: rails, the request to the AI, the palette of blocks, then the medium screen and the phone. */
+.s { --g: 16.5rem; --d: 19.5rem; grid-template-columns: var(--g) minmax(0, 1fr) var(--d); }
+.s.sans-gauche { --g: 3.35rem; } .s.sans-droite { --d: 3.35rem; }
+.s.sans-gauche .gauche, .s.sans-droite .droite { display: none; }
+.rail { display: none; flex-direction: column; align-items: center; gap: .4rem; padding: .5rem 0; border-radius: 22px; background: light-dark(rgb(255 255 255 / .82), rgb(44 39 72 / .82)); box-shadow: inset 0 0 0 1px var(--reflet), var(--ombre); }
+.rail.g { grid-area: gauche; } .rail.d { grid-area: droite; }
+.s.sans-gauche .rail.g, .s.sans-droite .rail.d { display: flex; }
+.s:is(.regles, .en-table, .en-app) :is(.rail.d, .bord.d) { display: none; }
+/* Something is selected while its settings are folded: the rail says so. */
+.s.choix-regle .rail.d .rond-b { background: var(--action); color: #fff; }
+.bord { z-index: 4; align-self: center; display: grid; place-items: center; width: 1.5rem; height: 2.75rem; padding: 0; border: 1px solid var(--trait); border-radius: 99px; background: var(--feuille); color: var(--second); box-shadow: var(--ombre); }
+.bord:hover { background: var(--doux); color: light-dark(#3f2aa8, #cdc3ff); }
+.bord .ico { width: 1rem; height: 1rem; }
+.bord.g { grid-area: gauche; justify-self: end; margin-right: -1.15rem; } .bord.d { grid-area: droite; justify-self: start; margin-left: -1.15rem; }
+.bord.g .ico, .s.sans-droite .bord.d .ico { rotate: -90deg; } .bord.d .ico, .s.sans-gauche .bord.g .ico { rotate: 90deg; }
+
+.assistant-t { align-items: center; margin: 0; }
+.assistant-b { display: flex; flex: 1; align-items: center; gap: .45rem; min-width: 0; min-height: 2rem; padding: 0; border: 0; border-radius: 10px; background: none; font-weight: 600; line-height: 1.25; text-align: left; }
+.assistant-b .ico:first-child { color: var(--signe); } .assistant-b .ico:last-child { width: .95rem; height: .95rem; margin-left: auto; color: var(--second); }
+.assistant.ouvert .assistant-b .ico:last-child { rotate: 180deg; }
+.assistant { padding: .6rem .85rem; } .assistant.ouvert { padding-block: .7rem .85rem; } .assistant.ouvert .assistant-t { margin-bottom: .5rem; }
+.assistant:not(.ouvert) :is(textarea, .bas) { display: none; }
+
+/* Palette: one tile per block, with what it looks like */
+.palette { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } .palette.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.palette button { display: grid; align-content: start; gap: .35rem; padding: .35rem .35rem .5rem; border: 1px solid var(--trait); border-radius: 14px; background: var(--feuille); font-size: .8438rem; font-weight: 500; line-height: 1.25; text-align: center; }
+.palette button:hover:not(:disabled) { border-color: light-dark(#b3a6f2, #7768cf); box-shadow: var(--ombre); }
+.palette svg { width: 100%; border-radius: 9px; background: var(--plan-2); }
+.palette .t { fill: light-dark(#c3bade, #6a6296); } .palette .f { fill: light-dark(#7a63e8, #a898ff); } .palette .b { fill: var(--feuille); } .palette .n { font: 600 19px "Avenir Next", "Segoe UI", sans-serif; fill: light-dark(#5b3fe0, #cdc3ff); }
+.palette .c { fill: var(--feuille); stroke: light-dark(#b9aedb, #6a6296); stroke-width: 1.3; } .palette .k { fill: none; stroke: light-dark(#7a63e8, #a898ff); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .palette .v { fill: var(--feuille); stroke: light-dark(#9d8fe0, #8a7de0); stroke-width: 1.3; stroke-dasharray: 3 2.5; }
+.jetons button { display: inline-flex; align-items: center; gap: .3rem; min-height: 1.9rem; }
+:is(.palette, .jetons, .coche) + .aide, .droite .aide + .b { margin-top: .65rem; }
+.s.lecture .droite :is(.palette, h3:has(+ .palette)) { display: none; }
+.detail-n, .note-petit { display: none; }
+
+/* Nothing to list yet: what the page is for, and how to begin */
+.page-vide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 1.5rem 3rem; margin-top: 2.5rem; padding: 2.25rem; border-radius: 24px; background: var(--feuille); box-shadow: var(--ombre); }
+.accueil .page-vide h2 { margin: 0 0 .5rem; font-size: 1.375rem; letter-spacing: -.01em; } .page-vide p { color: var(--second); max-width: 48ch; } .page-vide .b { margin-top: 1.25rem; }
+.page-vide svg { width: 100%; max-width: 27rem; justify-self: center; }
+.page-vide .lien-v { fill: none; stroke: light-dark(#b9aedb, #6a6296); stroke-width: 2; } .page-vide .carte-v { fill: var(--plan-2); } .page-vide .trait-v { fill: light-dark(#cfc7ea, #5c548a); } .page-vide .porte-v { fill: var(--action); } .page-vide .clair-v { fill: #fff; } .page-vide text { font: 600 13px "Avenir Next", "Segoe UI", sans-serif; fill: var(--encre); }
+@media (max-width: 48rem) { .page-vide { grid-template-columns: minmax(0, 1fr); padding: 1.5rem; } }
+
+/* Medium screen: the header takes two rows, and one panel opens at a time */
+@media (max-width: 63.99rem) {
+  .s { min-width: 0; } body:has(.s) { overflow-x: visible; }
+  .s:not(.en-app) { grid-template-rows: auto minmax(0, 1fr); }
+  .vues { order: 1; } .s:not(.en-app) .haut { grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding: .5rem .6rem; border-radius: 22px; } .s:not(.en-app) .vues { grid-column: 1 / -1; justify-self: center; }
+  .s.en-app.sans-gauche .gauche { display: block; } .s.en-app :is(.rail, .bord) { display: none; }
+}
+
+/* Phone: read, try and publish. One view at a time, chosen at the bottom of the screen. */
+@media (max-width: 47.99rem) {
+  .s:is(.s, .en-app, .en-table, .regles) { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "haut" "centre"; gap: .5rem; padding: .5rem .5rem calc(4.4rem + env(safe-area-inset-bottom)); }
+  .s :is(.rail, .bord, .droite), .s:not(.en-app, .au-plan) .gauche { display: none; }
+  .s.au-plan { grid-template-areas: "haut" "gauche"; } .s.au-plan .centre { display: none; }
+  .s.en-app { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); grid-template-areas: "haut" "gauche" "centre"; }
+  .s .haut { display: flex; flex-wrap: wrap; gap: .4rem; padding: .5rem; border-radius: 20px; } .haut .cote { display: contents; }
+  .haut .nom { flex: 1 1 calc(100% - 10.5rem); margin: 0 .15rem; } .s .haut :is(.b, .rond-b, select) { min-height: 2.75rem; } .s .haut .rond-b { width: 2.75rem; } .haut .note { overflow: hidden; } .haut [data-a="publier"] { order: 1; padding-inline: .9rem; }
+  .haut .cote > :is(.branche, [data-choix-app], [data-a]:not([data-a="publier"]), a.b) { order: 2; } .s.en-app .haut [data-choix-app] { display: inline-grid; }
+  .haut .branche { flex: 1 1 7rem; min-width: 0; } .haut .branche select { min-width: 0; width: 100%; } .s .haut a.b { gap: 0; width: 2.75rem; padding: 0; font-size: 0; } .haut [data-a="retablir"] { display: none; }
+  .s:is(.s, .en-app) .haut .vues.vues { position: fixed; justify-self: stretch; z-index: 12; left: 0; right: 0; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .25rem; padding: .4rem .5rem calc(.4rem + env(safe-area-inset-bottom)); border-radius: 0; background: var(--feuille); box-shadow: 0 -1px 0 var(--trait), 0 -.5rem 1.5rem rgb(45 34 99 / .08); }
+  .vues button { display: grid; justify-items: center; align-content: center; gap: .1rem; min-height: 3.2rem; padding: 0; border-radius: 14px; font-size: .8438rem; } .s .vues [aria-pressed="true"] { background: var(--doux); color: light-dark(#3f2aa8, #cdc3ff); box-shadow: none; }
+
+  .s .centre { grid-template-rows: minmax(0, 1fr); }
+  .s .scene { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .5rem; border-radius: 18px; } .s .centre.processus .scene, .s:is(.en-app, .en-table) .scene { display: none; }
+  .s .scene > .cadre[class] { position: relative; inset: auto; width: 100%; height: 100%; border-radius: 18px; box-shadow: 0 0 0 1px rgb(45 34 99 / .1); }
+  .s .barre-scene { position: static; flex-wrap: nowrap; } .s .barre-scene > * { box-shadow: none; } .s .barre-scene .formats { display: none; }
+  .s .barre-scene .b { overflow: hidden; text-overflow: ellipsis; }
+
+  .s.au-plan .gauche { display: flex; } .s.au-plan .arbre { padding: .85rem .6rem; } .s.au-plan .arbre li > button { min-height: 2.75rem; font-size: 1rem; } .s.au-plan .arbre li ul, .s [data-plus], .s [data-source], .s .du-groupe { display: none; } .s.au-plan .bas-arbre { flex: none; min-height: 0; }
+  .s.au-plan .note-petit { display: block; padding: 0 1.1rem .5rem; color: var(--second); font-size: .8438rem; }
+  .assistant textarea { font-size: 1rem; }
+  .s :is(.ajout, [data-proc-plus], [data-plan="ranger"], [data-plan="cent"]) { display: none; } .s .tete-plan { justify-content: space-between; }
+  .s .atelier { grid-template-rows: auto minmax(0, 1fr) auto; } .s .plan { margin: 0 .5rem .5rem; } .s .noeud { cursor: pointer; }
+  .s .detail-n { display: block; min-height: 3.2rem; padding: .2rem 1rem .8rem; } dialog { box-sizing: border-box; } .detail-n b { display: block; color: var(--second); font-weight: 500; font-size: .8438rem; } .detail-n span { overflow-wrap: anywhere; }
+
+  .s .haut-d { gap: .4rem; } .s .outils-d { margin: 0; flex-wrap: wrap; }
+  body:has(.s) #avis, body:has(.s) #travaux ul { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}

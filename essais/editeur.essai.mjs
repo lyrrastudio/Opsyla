@@ -19,7 +19,7 @@ await cliquer('[data-choix-bloc="b"]'); v('a plain click still chooses', await j
 for (const [k, l] of [['telephone', 375], ['tablette', 768], ['ordinateur', 1080]]) { await cliquer(`[data-largeur=${k}]`); await pause(250); v(`format ${k}`, await js(`return $('.cadre').offsetWidth`) === l); await photo(`e-${k}`); }
 await cliquer('[data-exemples]'); v('without samples', await js(`return $('[data-exemples]').getAttribute('aria-pressed') === 'false' && !/Exemple 1/.test($('.cadre').innerText)`)); await cliquer('[data-exemples]');
 // The AI suggests, nothing changes before approval.
-const demander = async (t) => { await js(`$('#modif').focus()`); await ecrire(t); await cliquer('.assistant .doux'); v('suggestion ready', await attendre(`$('[data-w=voir]')`, 12000)); };
+const demander = async (t) => { if (!(await js(`return !!$('.assistant.ouvert')`))) await cliquer('.assistant-b'); await js(`$('#modif').focus()`); await ecrire(t); await cliquer('.assistant .doux'); v('suggestion ready', await attendre(`$('[data-w=voir]')`, 12000)); };
 await demander('renomme'); r = await f('GET', `apps/${id}`); v('nothing has changed', r.app.ecrans.every((e) => e.nom !== 'Écran de l’IA')); await photo('e4');
 await cliquer('[data-w=voir]'); await pause(500); await photo('e5'); console.log(await js(`return $('.proposition ul').innerText`)); v('before and after', await js(`return $$('.face figure').length`) === 2);
 await cliquer('dialog [data-fin]'); await pause(200); v('decide later', await js(`return !!$('[data-w=voir]') && $('.assistant .doux').disabled`));

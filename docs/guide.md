@@ -32,7 +32,7 @@ Vos applications sont rangées sous la demande, chacune montrée telle qu'elle e
 
 Pour les ranger dans des dossiers, ou réunir celles qui ont les mêmes utilisateurs, voir [Dossiers, groupes et mots de passe](groupes.md). Une application peut aussi [naître dans un groupe](groupes.md#créer-une-application-dans-le-groupe).
 
-Le mode sombre se choisit dans le menu de votre compte.
+Le studio suit le réglage clair ou sombre de votre ordinateur. Le menu de votre compte permet d'en choisir un autre.
 
 ![Les applications sur l'accueil](images/applications.webp)
 
@@ -44,6 +44,12 @@ Le mode sombre se choisit dans le menu de votre compte.
 - **Au centre** : l'aperçu et le processus. « Écran », « Les deux » et « Processus » choisissent ce qui est affiché.
 - **À droite** : les réglages de l'élément choisi.
 - **En haut** : la branche en cours, les versions, le suivi des dossiers une fois l'application publiée, annuler et rétablir (⌘Z et ⇧⌘Z, ou Ctrl), « Ouvrir » et « Publier ».
+
+Les panneaux de gauche et de droite se replient avec le petit bouton placé sur leur bord. Il reste une bande d'icônes pour les rouvrir. Ce choix est gardé dans votre navigateur. Dans une fenêtre étroite, un seul panneau s'ouvre à la fois.
+
+![L'éditeur avec ses deux panneaux repliés](images/editeur-replie.webp)
+
+Quand vous ouvrez une application, l'éditeur reprend la vue choisie en dernier et montre le schéma en entier.
 
 Sous l'aperçu, deux boutons disent à quoi il sert :
 
@@ -71,13 +77,21 @@ Le brouillon s'enregistre tout seul.
 
 ### Demander une modification à l'IA
 
-Écrivez dans « Demander une modification », par exemple : « si le montant dépasse 10 000 euros, affiche une justification ». Si vous modifiez l'application pendant que l'IA travaille, vos changements sont gardés.
+Ouvrez « Demander une modification », en bas du panneau de gauche, et écrivez par exemple : « si le montant dépasse 10 000 euros, affiche une justification ». Si vous modifiez l'application pendant que l'IA travaille, vos changements sont gardés.
 
 L'IA propose, vous décidez : la proposition montre chaque écran avant et après, avec la liste des changements. Rien n'est modifié tant que vous n'avez pas choisi « Accepter les changements ».
 
 L'icône en forme d'horloge, à côté du titre, ouvre l'historique des demandes de l'application : la date, la personne, le texte, la réponse de l'IA et la suite donnée. « Reprendre ce texte » le remet dans la zone de saisie. L'historique garde les 300 dernières demandes, toutes branches comprises. Les personnes qui peuvent modifier l'application le voient en entier.
 
 ![L'historique des demandes](images/historique-demandes.webp)
+
+### Sur un téléphone
+
+L'éditeur devient un outil de consultation. En bas, trois boutons : « Contenu » (les écrans, les données, les réglages et la demande à l'IA), « Écran » (l'application, à essayer comme si vous l'utilisiez) et « Processus » (touchez une étape pour lire son contenu). « Publier » reste en haut. La construction des écrans et des processus se fait sur un ordinateur.
+
+| Contenu | Écran | Processus |
+| --- | --- | --- |
+| <img src="images/telephone-contenu.webp" alt="Le contenu d'une application sur téléphone" width="240"> | <img src="images/telephone-ecran.webp" alt="Un écran à essayer sur téléphone" width="240"> | <img src="images/telephone-processus.webp" alt="Une étape du processus sur téléphone" width="240"> |
 
 ## Les écrans et leurs blocs
 

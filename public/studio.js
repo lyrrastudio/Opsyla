@@ -23,7 +23,8 @@ import { dictee, dicter } from './voix.js';
 import { installer, dessinerRegles, voyants, eclair, designer, reglesDe, bougerCarte, rangerCartes } from './regles-editeur.js';
 import { ic } from './icones.js';
 import { disposer, hauteur, hautSortie, LARGE as L, ENTREE } from './disposition.js';
-import { installerPlan, outils, poserPlan, cadrerPlan, montrerPion, echelle } from './toile.js';
+import { installerPlan, outils, poserPlan, cadrerPlan, montrerPion, echelle, oublierVues, aGlisse } from './toile.js';
+import { petit, bords, poserPanneaux, ouvrirAssistant, installerPanneaux, vignetteBloc, vignetteLigne } from './panneaux.js';
 import { installerDonnees, dessinerDonnees, relireDonnees } from './grille.js';
 import { pastille } from './sources.js';
 import { demander, suivre, travailDe, creations } from './travaux.js';
@@ -47,19 +48,20 @@ const UNITES = { minutes: T`minutes`, hours: T`heures`, days: T`jours` };
 let g = { n8n: false, apps: [] };
 let f = null; // open application: { app, version, problemes, publieLe, aJour }
 let arriver = null;
-let sel = {}, vue = 'deux', passe = [], futur = [], derniereCle = '', derniereFois = 0, essai, allumes, sim, occupe = '';
+let sel = {}, vue = 'deux', vuePetite = 'ecran', passe = [], futur = [], derniereCle = '', derniereFois = 0, essai, allumes, sim, occupe = '';
 const app = () => f.app;
 const ecran = () => app().ecrans.find((x) => x.id === sel.ecran) || app().ecrans[0];
 const proc = () => app().processus.find((x) => x.id === sel.processus) || app().processus[0];
 const table = (id) => app().tables.find((t) => t.id === id);
 const copie = (x) => JSON.parse(JSON.stringify(x));
 // The person's permission on the open application. The server always checks; here, only what is allowed is offered.
+const fige = () => lecture() || petit(); // nothing moves in the diagram: it is only read
 const lecture = () => f?.droit === 'consulter', gere = () => f?.droit === 'gerer', publiable = () => gere() || (!lecture() && (f.branches.find((b) => b.id === app().id)?.mode || 'test') === 'test');
 const libre = (base, pris) => { const b = base.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 26).replace(/^(?![a-z])/, 'x_'); let s = b, n = 2; while (pris.includes(s)) s = `${b}_${n++}`; return s; };
 
 // The preview: the width shown, and sample data to see the application as it will live.
 let mode = 'modifier', largeur = '', exemples = localStorage.getItem('exemples') !== 'non';
-const LARGEURS = { ordinateur: [T`Ordinateur`, 'ecran'], tablette: [T`Tablette`, 'tablette'], telephone: [T`Téléphone`, 'telephone'] }, largeurDe = () => largeur || (app().format === 'mobile' ? 'telephone' : 'ordinateur');
+const LARGEURS = { ordinateur: [T`Ordinateur`, 'ecran'], tablette: [T`Tablette`, 'tablette'], telephone: [T`Téléphone`, 'telephone'] }, largeurDe = () => petit() ? 'telephone' : largeur || (app().format === 'mobile' ? 'telephone' : 'ordinateur');
 function remettreEssai() { const role = app().roles.includes(essai?.role) ? essai.role : app().roles[0]; essai = { role, ecran: ecran().id, donnees: exemples ? donneesExemple(app()) : donneesVides(), tables: JSON.stringify(app().tables), message: '' }; allumes = {}; sim = simulateur(essai.donnees, allumer); if (exemples) sim.exemples(app()); allumes = {}; }
 function allumer(p, cle) { if (cle === null) allumes = {}; else (allumes[p] ||= new Set()).add(cle); }
 
@@ -71,7 +73,7 @@ function changer(fn, { cle = '', reglages = true } = {}) {
   derniereCle = cle; derniereFois = Date.now(); futur = [];
   fn(app()); rafraichir(reglages); enregistrer();
 }
-function voyager(de, vers) { if (!de.length) return; vers.push(copie(app())); f.app = de.pop(); derniereCle = ''; if (!proc()?.noeuds.some((n) => n.id === sel.noeud)) sel.noeud = null; remettreEssai(); rafraichir(true); enregistrer(); }
+function voyager(de, vers) { if (!de.length) return; vers.push(copie(app())); f.app = de.pop(); derniereCle = ''; if (!proc()?.noeuds.some((n) => n.id === sel.noeud)) sel.noeud = null; if (sel.quoi === 'bloc' && !ecran().blocs.some((b) => b.id === sel.bloc)) sel.quoi = 'ecran'; remettreEssai(); rafraichir(true); enregistrer(); }
 
 let enCours = null, encore = false, delai;
 function enregistrer() { f.sale = true; f.aJour = false; clearTimeout(delai); delai = setTimeout(pousser, 500); etatHaut(); }
@@ -98,8 +100,8 @@ async function ouvrir(id) {
   const e = await api('etat'); let r = await api(`apps/${id}`);
   while (r.version < (appliquees[id] || 0)) r = await api(`apps/${id}`); // the AI has just changed it while it was being opened
   g = e; f = r; passe = []; futur = []; sel = { ecran: r.app.ecrans[0].id, processus: r.app.processus[0]?.id, quoi: 'ecran' }; mode = lecture() ? 'essayer' : 'modifier'; remettreEssai();
-  racine.innerHTML = `<div class="s${lecture() ? ' lecture' : ''}"><header class="haut"></header>
-    <aside class="gauche"><div class="arbre"></div><div class="arbre bas-arbre"></div><form class="assistant"><div class="assistant-t"><label for="modif">${ic('etincelle')}${T`Demander une modification`}</label><button type="button" class="histo" title="${T`Historique des demandes`}" aria-label="${T`Historique des demandes`}">${ic('versions')}</button></div><textarea id="modif" placeholder="${T`Par exemple : si le montant dépasse 10 000 euros, affiche une justification obligatoire`}"></textarea><div class="bas"><button class="b doux">${T`Modifier avec l’IA`}</button>${dictee() ? `<button type="button" class="b" data-dicter="modif" aria-pressed="false" title="${T`Le son est traité par votre navigateur.`}">${T`Dicter`}</button>` : ''}</div><p role="status"></p></form></aside>
+  oublierVues(); vuePetite = 'ecran'; racine.innerHTML = `<div class="s${lecture() ? ' lecture' : ''}"><header class="haut"></header>${bords(lecture())}
+    <aside class="gauche"><div class="arbre"></div><div class="arbre bas-arbre"></div><form class="assistant"><div class="assistant-t"><button type="button" class="assistant-b" aria-expanded="false" aria-controls="modif">${ic('etincelle')}${T`Demander une modification`}${ic('chevron')}</button><button type="button" class="histo" title="${T`Historique des demandes`}" aria-label="${T`Historique des demandes`}">${ic('versions')}</button></div><textarea id="modif" aria-label="${T`Demander une modification`}" placeholder="${T`Par exemple : si le montant dépasse 10 000 euros, affiche une justification obligatoire`}"></textarea><div class="bas"><button class="b doux">${T`Modifier avec l’IA`}</button>${dictee() ? `<button type="button" class="b" data-dicter="modif" aria-pressed="false" title="${T`Le son est traité par votre navigateur.`}">${T`Dicter`}</button>` : ''}</div><p role="status"></p></form><p class="note-petit">${T`Sur un téléphone, vous consultez, essayez et publiez. Pour construire l’application, ouvrez-la sur un ordinateur.`}</p></aside>
     <main class="centre"><div class="scene"><div class="cadre"></div>${poignee()}<div class="barre-scene"></div></div><section class="atelier" aria-label="${T`Schéma du processus`}"></section><section class="tableur" aria-label="${T`Données`}"></section><section class="fiche-app" aria-label="${T`Réglages de l’application`}"></section></main>
     <aside class="droite" aria-label="${T`Réglages`}"></aside></div>`;
   arriver = null; arriver = brancher($('.cadre'), () => ({ app: app(), e: essai }), apercu, {
@@ -121,7 +123,7 @@ async function ouvrir(id) {
     // The picture lies behind the words of the banner: a click anywhere around them selects it.
     if (im || (!b && ev.target.closest('.a-tete.grand'))) { ev.stopPropagation(); choisir({ quoi: 'image', image: 'accueil' }); return; }
     if (ev.target.closest('.a-couverture')) { choisir({ quoi: 'image', image: 'cartes', bloc: b.dataset.bloc, champ: null }); return; }
-    if (n) choisir({ quoi: 'ecran', ecran: n.dataset.vers }, true); else if (b && !(sel.quoi === 'bloc' && sel.bloc === b.dataset.bloc && (sel.champ || null) === champ)) { sel = { ...sel, quoi: 'bloc', bloc: b.dataset.bloc, champ }; racine.querySelectorAll('.scene [data-bloc]').forEach((x) => x.toggleAttribute('data-choisi', x === b)); marquerChamp(); arbre(); reglages(); }
+    if (n) choisir({ quoi: 'ecran', ecran: n.dataset.vers }, true); else if (b && !(sel.quoi === 'bloc' && sel.bloc === b.dataset.bloc && (sel.champ || null) === champ)) { sel = { ...sel, quoi: 'bloc', bloc: b.dataset.bloc, champ }; racine.querySelectorAll('.scene [data-bloc]').forEach((x) => x.toggleAttribute('data-choisi', x === b)); poserVue(); marquerChamp(); arbre(); reglages(); }
   }, true);
   $('.barre-scene').onclick = (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
@@ -131,11 +133,14 @@ async function ouvrir(id) {
   };
   $('.assistant').onsubmit = demanderIA;
   // A request used again joins what is already being written, it does not replace it.
-  $('.histo').onclick = () => montrerDemandes(app(), (texte) => { const z = $('#modif'); z.value = [z.value.trim(), texte].filter(Boolean).join('\n\n'); z.focus(); }).catch((e) => dire(e.message, true)); etatAssistant();
-  new ResizeObserver(cadrer).observe($('.scene'));
+  $('.histo').onclick = () => montrerDemandes(app(), (texte) => { ouvrirAssistant(true, false); const z = $('#modif'); z.value = [z.value.trim(), texte].filter(Boolean).join('\n\n'); z.focus(); }).catch((e) => dire(e.message, true)); etatAssistant();
+  new ResizeObserver(cadrer).observe($('.scene')); poserPanneaux();
   rafraichir(true); lireSources();
 }
-function rafraichir(tout) { if (sel.quoi === 'table' && !table(sel.table)) sel.quoi = 'ecran'; $('.s')?.classList.toggle('regles', sel.quoi === 'regles'); $('.s')?.classList.toggle('en-table', sel.quoi === 'table'); $('.s')?.classList.toggle('en-app', sel.quoi === 'app'); document.title = `${app().nom} - Opsyla`; etatHaut(); arbre(); apercu(); schema(); dessinerDonnees(); if (tout) reglages(); else vignettes(); }
+// On a phone, one view at a time: the outline, the screen or the process.
+const vueDe = () => (petit() ? vuePetite : vue);
+function poserVue() { const k = vueDe(), s = $('.s'); if (!s) return; $('.centre').className = `centre ${k === 'plan' ? 'ecran' : k}`; s.classList.toggle('au-plan', k === 'plan' && !['table', 'app'].includes(sel.quoi)); s.classList.toggle('choix-regle', ['bloc', 'noeud', 'lien', 'image'].includes(sel.quoi)); }
+function rafraichir(tout) { if (sel.quoi === 'table' && !table(sel.table)) sel.quoi = 'ecran'; poserVue(); $('.s')?.classList.toggle('regles', sel.quoi === 'regles'); $('.s')?.classList.toggle('en-table', sel.quoi === 'table'); $('.s')?.classList.toggle('en-app', sel.quoi === 'app'); document.title = `${app().nom} - Opsyla`; etatHaut(); arbre(); apercu(); schema(); dessinerDonnees(); if (tout) reglages(); else vignettes(); }
 function ouvrirPage(page) { choisir({ quoi: 'app', page: visible(page) ? page : 'general' }); $('.fiche-app').scrollTop = 0; $('.bas-arbre .choisi')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 // The address follows the open page: reloading does not leave the application.
 function choisir(s) { sel = { ...sel, ...s }; const h = sel.quoi === 'app' ? `#/${sel.page}/${app().id}` : `#${app().id}`; if (location.hash !== h) history.replaceState(null, '', h); if (s.ecran) { essai.ecran = s.ecran; essai.dossier = null; } rafraichir(true); }
@@ -176,7 +181,7 @@ function etatHaut() {
   const ici = (k) => (sel.quoi === 'app' && sel.page === k ? ' aria-current="true"' : ''), rond = (attrs, i, t) => `<button class="rond-b" ${attrs} title="${t}" aria-label="${t}">${ic(i)}</button>`;
   h.innerHTML = `<div class="cote"><a class="rond-b" href="#" title="${T`Applications`}" aria-label="${T`Applications`}">${ic('grille')}</a><div class="nom"><h1>${esc(app().nom)}</h1><span class="note${f.echec ? ' rouge' : f.aJour ? ' vert' : ''}" role="status">${esc(etat)}</span></div>
     <label class="branche">${ic('branche')}<select data-branche aria-label="${T`Branche`}">${f.branches.map((b) => `<option value="${esc(b.id)}"${b.id === app().id ? ' selected' : ''}>${esc(b.nom)} (${MODES[b.mode].toLowerCase()})</option>`).join('')}</select></label>${rond(`data-choix-app="versions"${ici('versions')}`, 'versions', T`Versions`)}${f.publieLe && !lecture() ? rond(`data-choix-app="suivi"${ici('suivi')}`, 'liste', T`Suivi des dossiers`) : ''}</div>
-    <div class="vues" role="group" aria-label="${T`Affichage`}">${[['ecran', T`Écran`], ['deux', T`Les deux`], ['processus', T`Processus`]].map(([k, t]) => `<button data-vue="${k}" aria-pressed="${vue === k && !['table', 'app'].includes(sel.quoi)}">${t}</button>`).join('')}</div>
+    <div class="vues" role="group" aria-label="${T`Affichage`}">${(petit() ? [['plan', T`Contenu`, 'liste'], ['ecran', T`Écran`, 'telephone'], ['processus', T`Processus`, 'regles']] : [['ecran', T`Écran`], ['deux', T`Les deux`], ['processus', T`Processus`]]).map(([k, t, i]) => `<button data-vue="${k}" aria-pressed="${vueDe() === k && !['table', 'app'].includes(sel.quoi)}">${i ? ic(i) : ''}${t}</button>`).join('')}</div>
     <div class="cote droit">${rond(`data-a="annuler"${passe.length ? '' : ' disabled'}`, 'annuler', T`Annuler`)}${rond(`data-a="retablir"${futur.length ? '' : ' disabled'}`, 'retablir', T`Rétablir`)}${f.publieLe ? `<a class="b" href="/app/${esc(app().id)}" target="_blank" rel="noopener">${T`Ouvrir`}${ic('ouvrir')}</a>` : ''}${f.publieLe && !lecture() && publiable() ? rond(`data-a="depublier"${occupe ? ' disabled' : ''}`, 'couper', T`Dépublier cette branche`) : ''}${lecture() ? '' : `<button class="b fort" data-a="publier"${occupe || !publiable() ? ' disabled' : ''}${publiable() ? '' : ` title="${T`Publier hors du mode test est réservé aux personnes qui gèrent cette application.`}"`}>${T`Publier`}</button>`}</div>`;
 }
 racine.addEventListener('click', async (ev) => {
@@ -193,7 +198,7 @@ racine.addEventListener('change', async (ev) => { if (!('langue' in ev.target.da
 racine.addEventListener('click', (ev) => { const b = ev.target.closest('[data-dicter]'); if (b && !b.closest('.a')) dicter(document.getElementById(b.dataset.dicter), b, LANGUE, () => dire(T`La dictée n’est pas autorisée dans ce navigateur.`, true)); });
 racine.addEventListener('click', (ev) => {
   const b = ev.target.closest('.haut button'); if (!b) return;
-  if (b.dataset.vue) { vue = b.dataset.vue; $('.centre').className = `centre ${vue}`; if (['table', 'app'].includes(sel.quoi)) choisir({ quoi: 'ecran' }); etatHaut(); $(`[data-vue=${vue}]`).focus(); cadrer(); }
+  if (b.dataset.vue) { const k = b.dataset.vue; if (petit()) vuePetite = k; else vue = k; if (['table', 'app'].includes(sel.quoi)) choisir({ quoi: 'ecran' }); poserVue(); etatHaut(); $(`[data-vue=${k}]`).focus(); cadrer(); }
   if (b.dataset.a === 'annuler') voyager(passe, futur);
   if (b.dataset.a === 'retablir') voyager(futur, passe);
   if (b.dataset.a === 'publier') publier();
@@ -229,7 +234,7 @@ async function publier() {
     if (f === fiche && sel.quoi === 'app' && ['versions', 'suivi'].includes(sel.page)) reglages();
   } catch (e) { if (e.code === 428) g.n8n = false; dire(e.message, true); } finally { occupe = ''; if (f) etatHaut(); }
 }
-function ouvrirRegles(regle) { if (vue !== 'deux') { vue = 'deux'; $('.centre').className = 'centre deux'; } choisir({ quoi: 'regles', regle: regle || null }); cadrer(); }
+function ouvrirRegles(regle) { vue = 'deux'; choisir({ quoi: 'regles', regle: regle || null }); cadrer(); }
 installer({
   app, ecran, sel: () => sel, essai: () => essai, problemes: () => f.problemes, regles: () => !!f && sel.quoi === 'regles' && !!$('.atelier'), changer, libre, nomBloc: (b) => b.texte || BLOCS[b.type],
   ouvrir: ouvrirRegles, fermer: () => choisir({ quoi: 'ecran' }),
@@ -238,9 +243,10 @@ installerDonnees({ f: () => f, app, sel: () => sel, changer, libre, publier: () 
 // Sources shared inside the group: read apart, so that the editor opens without waiting for them.
 async function lireSources() { const fiche = f; try { fiche.sources = await api(`apps/${fiche.app.id}/sources`); if (f === fiche) { arbre(); dessinerDonnees(); } } catch { /* the next opening tries again */ } }
 function allerA(p) {
+  vuePetite = p.noeud || p.processus ? 'processus' : 'ecran';
   if (p.regle) { sel.ecran = p.ecran; essai.ecran = p.ecran; ouvrirRegles(p.regle); return; }
   if (p.noeud) { if (vue === 'ecran') vue = 'deux'; choisir({ quoi: 'noeud', processus: p.processus, noeud: p.noeud }); } else if (p.processus) choisir({ quoi: 'processus', processus: p.processus });
-  else if (p.bloc) choisir({ quoi: 'bloc', ecran: p.ecran, bloc: p.bloc }); else if (p.table) choisir({ quoi: 'table', table: p.table }); $('.centre').className = `centre ${vue}`;
+  else if (p.bloc) choisir({ quoi: 'bloc', ecran: p.ecran, bloc: p.bloc }); else if (p.table) choisir({ quoi: 'table', table: p.table });
 }
 
 /* ---------- tree ---------- */
@@ -261,7 +267,7 @@ function arbre() {
   z.scrollTop = y; if (garde) $(garde)?.focus({ preventScroll: true });
 }
 racine.addEventListener('click', (ev) => {
-  const b = ev.target.closest('.arbre button'); if (!b) return; const d = b.dataset;
+  const b = ev.target.closest('.arbre button'); if (!b) return; const d = b.dataset; if (d.ecran || 'choixConnexion' in d) vuePetite = 'ecran';
   if (d.ecran) choisir({ quoi: sel.quoi === 'regles' && d.ecran !== sel.ecran ? 'regles' : 'ecran', ecran: d.ecran, regle: null });
   else if ('choixRegles' in d) ouvrirRegles(sel.regle); else if ('choixConnexion' in d) choisir({ quoi: 'connexion' });
   else if (d.choixBloc) choisir({ quoi: 'bloc', bloc: d.choixBloc, champ: null });
@@ -289,11 +295,11 @@ function poserChangeur(c, place) {
   for (const place of ['en-bas', 'en-haut', 'en-ligne']) { if (!gene()) break; b.className = `a-changer ${place}`; }
   z.toggleAttribute('data-image-choisie', sel.quoi === 'image' && sel.image === place);
 }
-const modifie = () => !!f && mode === 'modifier' && !lecture() && sel.quoi !== 'regles';
+const modifie = () => !!f && mode === 'modifier' && !fige() && sel.quoi !== 'regles';
 function marquerChamp() { for (const x of racine.querySelectorAll('.scene form [data-el]')) x.toggleAttribute('data-champ-choisi', modifie() && sel.quoi === 'bloc' && x.dataset.el === sel.champ); }
 // Columns do not show on a phone, where everything stacks: the preview gets wider.
 function montrerColonnes() { if ($('.cadre').offsetWidth >= 480) return; largeur = 'tablette'; apercu(); dire(T`Sur un téléphone, les colonnes s’empilent. L’aperçu montre maintenant la tablette.`); }
-function cadrer() { const s = $('.scene'), c = $('.cadre'); if (!s || !c || !s.clientHeight) return; const k = Math.min((s.clientHeight - 78) / c.offsetHeight, (s.clientWidth - 40) / c.offsetWidth, 1); c.style.transform = `scale(${k}) translate(-50%, -50%)`; }
+function cadrer() { const s = $('.scene'), c = $('.cadre'); if (!s || !c || !s.clientHeight) return; if (petit()) { c.style.transform = c.style.top = ''; return; } const plus = Math.max($('.barre-scene', s).offsetHeight - 40, 0); c.style.top = `calc(50% - ${24 + plus / 2}px)`; const k = Math.min((s.clientHeight - 78 - plus) / c.offsetHeight, (s.clientWidth - 40) / c.offsetWidth, 1); c.style.transform = `scale(${k}) translate(-50%, -50%)`; }
 
 /* ---------- diagram ---------- */
 const sortie = (n, s) => [n.x + L, n.y + hautSortie(n, s)], entree = (n) => [n.x, n.y + ENTREE];
@@ -320,12 +326,14 @@ let tire = null;
 // The diagram of a process, read-only: the preview of an import.
 const schemaLu = (p, t) => `<div class="plan lu" data-toile="import/${esc(p.id)}"><div class="feuillet"><svg aria-hidden="true">${p.liens.map((l) => `<path class="cordon ${l.sortie}" d="${trajet(p, l)}"/>`).join('')}</svg>
   ${p.noeuds.map((n) => `<div class="noeud pion ${NOEUDS[n.type][1]}" style="left:${n.x}px;top:${n.y}px"><span class="corps-n"><i>${ic(n.type)}</i><span><b>${NOEUDS[n.type][0]}</b><em title="${esc(resumer(n, t))}">${esc(resumer(n, t))}</em></span></span>${SORTIES[n.type] ? `<span class="sorties">${sortiesDe(n).map(([, x]) => `<span>${x}</span>`).join('')}</span>` : ''}</div>`).join('')}</div></div>`;
+// The words of a step are cut short in the diagram: on a phone, a tap shows them in full.
+function detailNoeud(p, t) { const n = sel.quoi === 'noeud' && p.noeuds.find((x) => x.id === sel.noeud); return `<p class="detail-n" role="status">${n ? `<b>${NOEUDS[n.type][0]}</b><span>${esc(resumer(n, t))}</span>` : `<b>${T`Touchez une étape pour lire son contenu.`}</b>`}</p>`; }
 function schema() {
   const z = $('.atelier'); if (!z || !f) return; z.classList.toggle('mode-regles', sel.quoi === 'regles'); if (sel.quoi === 'regles') { dessinerRegles(z); return; } delete z.dataset.regle; const p = proc(), t = p && table(p.table), lum = allumes[p?.id] || new Set();
   z.innerHTML = `<div class="tete-plan"><div class="onglets" role="tablist" aria-label="${T`Processus`}">${app().processus.map((x) => `<button role="tab" data-proc="${esc(x.id)}" aria-selected="${x === p}">${esc(x.nom)}</button>`).join('')}<button class="rond-b mini-b" data-proc-plus title="${T`Ajouter un processus`}" aria-label="${T`Ajouter un processus`}">${ic('plus')}</button></div>
     ${p ? `<details class="ajout"><summary class="b petit">${ic('plus')}${T`Ajouter une étape`}</summary><div>${Object.entries(NOEUDS).filter(([k]) => k !== 'depart').map(([k, [nom, fam]]) => `<button class="${fam}" data-noeud-plus="${k}"><i>${ic(k)}</i>${nom}</button>`).join('')}</div></details>${outils()}` : ''}</div>
-    ${p ? `<div class="plan" data-toile="${esc(app().id)}/${esc(p.id)}"><div class="feuillet"><svg aria-hidden="true">${p.liens.map((l) => { const k = cleLien(l), d = trajet(p, l); return `<path class="prise-cordon" data-cordon="${esc(k)}" d="${d}"/><path class="cordon ${l.sortie}${lum.has(k) ? ' allume' : ''}${sel.quoi === 'lien' && sel.lien === k ? ' choisi' : ''}" d="${d}"/>`; }).join('')}<path class="cordon tire" id="tire" d=""/></svg>
-      ${p.noeuds.map((n) => `<div class="noeud pion ${NOEUDS[n.type][1]}${sel.quoi === 'noeud' && sel.noeud === n.id ? ' choisi' : ''}${lum.has(n.id) ? ' allume' : ''}${f.problemes.some((q) => q.processus === p.id && q.noeud === n.id) ? ' fautif' : ''}" data-noeud="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px"><button data-choix-noeud="${esc(n.id)}" title="${esc(resumer(n, t))}"><span class="corps-n"><i>${ic(n.type)}</i><span><b>${NOEUDS[n.type][0]}</b><em>${esc(resumer(n, t))}</em></span></span>${SORTIES[n.type] ? `<span class="sorties">${sortiesDe(n).map(([, s]) => `<span>${s}</span>`).join('')}</span>` : ''}</button>${n.type === 'depart' ? '' : '<i class="entree"></i>'}${sortiesDe(n).map(([k]) => `<i class="prise ${k}" data-prise="${k}" style="top:${hautSortie(n, k) - 9}px" title="${T`Tirer un lien`}"></i>`).join('')}</div>`).join('')}</div></div>` : `<div class="vide-plan"><p>${T`Un processus décrit ce qui se passe après l’envoi d’un formulaire.`}</p><button class="b fort" data-proc-plus>${T`Ajouter un processus`}</button></div>`}`;
+    ${p ? `<div class="plan${fige() ? ' fige' : ''}" data-toile="${esc(app().id)}/${esc(p.id)}"><div class="feuillet"><svg aria-hidden="true">${p.liens.map((l) => { const k = cleLien(l), d = trajet(p, l); return `<path class="prise-cordon" data-cordon="${esc(k)}" d="${d}"/><path class="cordon ${l.sortie}${lum.has(k) ? ' allume' : ''}${sel.quoi === 'lien' && sel.lien === k ? ' choisi' : ''}" d="${d}"/>`; }).join('')}<path class="cordon tire" id="tire" d=""/></svg>
+      ${p.noeuds.map((n) => `<div class="noeud pion ${NOEUDS[n.type][1]}${sel.quoi === 'noeud' && sel.noeud === n.id ? ' choisi' : ''}${lum.has(n.id) ? ' allume' : ''}${f.problemes.some((q) => q.processus === p.id && q.noeud === n.id) ? ' fautif' : ''}" data-noeud="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px"><button data-choix-noeud="${esc(n.id)}" title="${esc(resumer(n, t))}"><span class="corps-n"><i>${ic(n.type)}</i><span><b>${NOEUDS[n.type][0]}</b><em>${esc(resumer(n, t))}</em></span></span>${SORTIES[n.type] ? `<span class="sorties">${sortiesDe(n).map(([, s]) => `<span>${s}</span>`).join('')}</span>` : ''}</button>${n.type === 'depart' ? '' : '<i class="entree"></i>'}${sortiesDe(n).map(([k]) => `<i class="prise ${k}" data-prise="${k}" style="top:${hautSortie(n, k) - 9}px" title="${T`Tirer un lien`}"></i>`).join('')}</div>`).join('')}</div></div>` : `<div class="vide-plan"><p>${T`Un processus décrit ce qui se passe après l’envoi d’un formulaire.`}</p><button class="b fort" data-proc-plus>${T`Ajouter un processus`}</button></div>`}${petit() && p ? detailNoeud(p, t) : ''}`;
   poserPlan(); $('.onglets [aria-selected="true"]', z)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 function ajouterProcessus() {
@@ -359,7 +367,7 @@ function placer(b, fn) {
   const l = b.dispo?.length ? placesDe(b, cs) : enColonnes(cs, deux ? 2 : 1); fn(l); b.dispo = l;
 }
 installerGlisser({
-  actif: () => !!f && sel.quoi !== 'regles' && (modifie() || lecture()), modifie,
+  actif: () => !!f && !petit() && sel.quoi !== 'regles' && (modifie() || lecture()), modifie,
   poser: (quoi, id, vers, cote, avec) => {
     if (quoi === 'ecran') { changer((a) => rangerListe(a.ecrans, id, vers, cote === 'avant')); return; }
     const plein = ['gauche', 'droite'].includes(cote) && T`Une ligne contient ${PAR_LIGNE} éléments au plus.`; let ok = true;
@@ -375,14 +383,14 @@ installerGlisser({
 document.addEventListener('pointerdown', (ev) => { const d = $('.ajout[open]'); if (d && !d.contains(ev.target)) d.open = false; });
 document.addEventListener('keydown', (ev) => { const d = $('.ajout[open]'); if (ev.key === 'Escape' && d) { d.open = false; $('summary', d).focus(); } });
 racine.addEventListener('click', (ev) => {
-  const c = ev.target.closest('[data-cordon]'); if (c && !tire) { choisir({ quoi: 'lien', lien: c.dataset.cordon }); return; }
+  const c = ev.target.closest('[data-cordon]'); if (c && !tire && !fige()) { choisir({ quoi: 'lien', lien: c.dataset.cordon }); return; }
   const b = ev.target.closest('.atelier button'); if (!b) return; const d = b.dataset;
   if (d.proc) choisir({ quoi: 'processus', processus: d.proc }); else if ('procPlus' in d) ajouterProcessus(); else if (d.noeudPlus) ajouterNoeud(d.noeudPlus);
-  else if (d.choixNoeud && ev.detail === 0) { choisir({ quoi: 'noeud', noeud: d.choixNoeud }); $(`[data-choix-noeud="${d.choixNoeud}"]`)?.focus(); } // keyboard
+  else if (d.choixNoeud && (fige() ? !aGlisse() : ev.detail === 0)) { choisir({ quoi: 'noeud', noeud: d.choixNoeud }); $(`[data-choix-noeud="${d.choixNoeud}"]`)?.focus(); } // keyboard
 });
 // Mouse and finger: move a step, or pull a cord from a socket.
 racine.addEventListener('pointerdown', (ev) => {
-  const n = ev.target.closest('.noeud'); if (!n || ev.button) return; const p = proc(), noeud = p.noeuds.find((x) => x.id === n.dataset.noeud), prise = ev.target.closest('.prise');
+  const n = ev.target.closest('.noeud'); if (!n || ev.button || fige()) return; const p = proc(), noeud = p.noeuds.find((x) => x.id === n.dataset.noeud), prise = ev.target.closest('.prise');
   ev.preventDefault(); tire = { noeud, prise: prise?.dataset.prise, x: ev.clientX, y: ev.clientY, x0: noeud.x, y0: noeud.y, el: n, avant: copie(app()), bouge: false };
 });
 window.addEventListener('pointermove', (ev) => {
@@ -408,7 +416,7 @@ function supprimer() {
   if (sel.quoi === 'noeud' && proc()?.noeuds.find((n) => n.id === sel.noeud)?.type !== 'depart') changer(() => { const p = proc(); p.noeuds = p.noeuds.filter((n) => n.id !== sel.noeud); p.liens = p.liens.filter((l) => l.de !== sel.noeud && l.vers !== sel.noeud); sel.quoi = 'processus'; });
 }
 window.addEventListener('keydown', (ev) => {
-  if (!f || ev.target.closest?.('input, textarea, select, dialog')) return;
+  if (!f || fige() || ev.target.closest?.('input, textarea, select, dialog')) return;
   if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); if (ev.shiftKey) voyager(futur, passe); else voyager(passe, futur); }
   else if (['Delete', 'Backspace'].includes(ev.key) && ['lien', 'noeud'].includes(sel.quoi) && !ev.target.closest?.('.scene, .arbre, .droite, .fiche-app')) { ev.preventDefault(); supprimer(); }
 });
@@ -491,7 +499,7 @@ function reglages() {
   else if (n) h = reglagesNoeud(n, p);
   else if (sel.quoi === 'lien') h = `<h2>${T`Lien`}</h2><p class="aide">${T`Tirez un cordon depuis une prise ronde pour changer la suite d’une étape.`}</p>${actions(['oter', T`Supprimer le lien`, 1])}`;
   else if (sel.quoi === 'processus' && p) h = `<h2>${T`Processus`}</h2>${f.problemes.filter((q) => q.processus === p.id && !q.noeud).map((q) => `<p class="souci">${esc(q.quoi)}</p>`).join('')}${ligne(T`Nom`, p, 'nom')}${menu(T`Table des dossiers`, p, 'table', tables)}<p class="aide">${p.noeuds.some((x) => x.chaque) ? T`Il démarre à heure fixe. Ajoutez des étapes avec les boutons au-dessus du schéma.` : T`Il démarre quand un formulaire relié à ce processus est envoyé. Ajoutez des étapes avec les boutons au-dessus du schéma.`}</p>${actions(['oter-processus', T`Supprimer le processus`, 1])}`;
-  else if (sel.quoi === 'ecran') { const e = ecran(); h = `<h2>${T`Écran`}</h2>${ligne(T`Nom`, e, 'nom')}<h3>${T`Visible par`}</h3>${a.roles.map((x) => appartenir(x, e, 'roles', x)).join('')}<p class="aide">${T`Rien de coché : visible par tous.`}</p><h3>${T`Ajouter un bloc`}</h3><div class="jetons">${jetonsBlocs()}</div><h3>${T`Ajouter une ligne`}</h3><div class="jetons">${[2, 3, 4].map((n) => `<button data-geste="plus-ligne" data-n="${n}">${ic('ligne2')}${T`${n} colonnes`}</button>`).join('')}</div><p class="aide">${T`Glissez ensuite des blocs dans les emplacements, ou choisissez un emplacement pour y mettre un nouveau bloc.`}</p><h3>${T`Règles`}</h3><p class="aide">${T`Afficher un champ, ouvrir une fenêtre ou changer d’écran selon ce qui est saisi.`}</p><button class="b" data-geste="regles">${e.regles.length ? T`Ouvrir les règles (${e.regles.length})` : T`Ajouter des règles`}</button>${`<p class="aide">${T`Pour changer l’ordre, glissez les écrans et les blocs dans la liste de gauche, ou les blocs dans l’aperçu. Déposez un bloc au bord d’un autre pour les mettre côte à côte. Au clavier : Alt et les flèches.`}</p>` + actions( a.ecrans.length > 1 && ['oter-ecran', T`Supprimer l’écran`, 1])}`; }
+  else if (sel.quoi === 'ecran') { const e = ecran(); h = `<h2>${T`Écran`}</h2>${ligne(T`Nom`, e, 'nom')}<h3>${T`Visible par`}</h3>${a.roles.map((x) => appartenir(x, e, 'roles', x)).join('')}<p class="aide">${T`Rien de coché : visible par tous.`}</p><h3>${T`Ajouter un bloc`}</h3><div class="palette">${jetonsBlocs()}</div><h3>${T`Ajouter une ligne`}</h3><div class="palette trois">${[2, 3, 4].map((n) => `<button data-geste="plus-ligne" data-n="${n}">${vignetteLigne(n)}${T`${n} colonnes`}</button>`).join('')}</div><p class="aide">${T`Glissez ensuite des blocs dans les emplacements, ou choisissez un emplacement pour y mettre un nouveau bloc.`}</p><h3>${T`Règles`}</h3><p class="aide">${T`Afficher un champ, ouvrir une fenêtre ou changer d’écran selon ce qui est saisi.`}</p><button class="b" data-geste="regles">${e.regles.length ? T`Ouvrir les règles (${e.regles.length})` : T`Ajouter des règles`}</button>${`<p class="aide">${T`Pour changer l’ordre, glissez les écrans et les blocs dans la liste de gauche, ou les blocs dans l’aperçu. Déposez un bloc au bord d’un autre pour les mettre côte à côte. Au clavier : Alt et les flèches.`}</p>` + actions( a.ecrans.length > 1 && ['oter-ecran', T`Supprimer l’écran`, 1])}`; }
   else if (sel.quoi === 'image') h = `<h2>${PLACES[sel.image][0]}</h2><p class="aide">${PLACES[sel.image][1]}</p>${sel.image === 'cartes' ? photoCartes(ecran().blocs.find((x) => x.id === sel.bloc)) : ''}${choixImage(a, sel.image, sel.image === 'accueil' ? ['connexion'] : [])}`;
   else if (sel.quoi === 'connexion') h = `<h2>${T`Page de connexion`}</h2><p class="aide">${T`Elle s’ouvre en intégration et en production. Elle suit le modèle visuel, la couleur, le nom et la description de l’application.`}</p><h3>${PLACES.connexion[0]}</h3>${choixImage(a, 'connexion', ['accueil'])}${gere() ? `<h3>${T`Utilisateurs`}</h3><button class="b" data-choix-app="utilisateurs">${T`Gérer les utilisateurs`}</button>` : ''}`;
   else if (auCentre) h = pageApp(a);
@@ -542,7 +550,7 @@ async function allegerConsigne(n) {
   const m = modeleDe(app().ia, g.ia).modele, d = dialogue(`<h2>${T`Une consigne plus courte`}</h2><p>${T`Environ ${nombre(b)} tokens au lieu de ${nombre(a)}, soit ${nombre((1 - b / a) * 100)} % de moins.`}${m?.entree ? ` ${T`Pour 1 000 dossiers, vous économisez environ ${euros(prix(m, a - b, 0, g.ia.taux) * 1000)}.`}` : ''}</p><h3>${T`Avant`}</h3><p class="texte">${esc(texte)}</p><h3>${T`Après`}</h3><p class="texte">${esc(x.texte)}</p>${x.perdu ? `<p><strong>${T`À vérifier :`}</strong> ${esc(x.perdu)}</p>` : ''}<div class="fin"><button class="b" data-fin>${T`Garder l’ancienne`}</button><button class="b fort" data-ok>${T`Utiliser la nouvelle`}</button></div>`);
   $('[data-ok]', d).onclick = () => { d.close(); changer((ap) => { for (const p of ap.processus) for (const k of p.noeuds) if (k === n) k.consigne = x.texte; }); };
 }
-const jetonsBlocs = () => Object.entries(BLOCS).filter(([k]) => k !== 'vide').map(([k, v]) => `<button data-geste="plus-bloc" data-type="${k}">${ic(k)}${v}</button>`).join('');
+const jetonsBlocs = () => Object.entries(BLOCS).filter(([k]) => k !== 'vide').map(([k, v]) => `<button data-geste="plus-bloc" data-type="${k}">${vignetteBloc(k)}${v}</button>`).join('');
 // Position of an element in its row. "l": the list it belongs to; "fait" receives what has to change.
 function reglagesPlace(l, x, champ) {
   const o = { largeur: String(x.largeur || '') }, seul = ligneDe(l, x).length < 2, i = l.indexOf(x), b = champ && ecran().blocs.find((k) => k.id === sel.bloc);
@@ -564,7 +572,7 @@ function reglagesChamp(b, t, c) {
 }
 function reglagesBloc(b, tables) {
   const choisi = b.type === 'formulaire' && sel.champ?.startsWith(`${b.id}.`) && table(b.table)?.champs.find((c) => `${b.id}.${c.id}` === sel.champ); if (choisi) return reglagesChamp(b, table(b.table), choisi);
-  if (b.type === 'vide') return `<h2>${BLOCS.vide}</h2><p class="aide">${T`Glissez un bloc ici, ou choisissez ce que vous voulez y mettre. Laissé tel quel, il garde une place vide dans la ligne.`}</p><h3>${T`Mettre ici`}</h3><div class="jetons">${jetonsBlocs()}</div>${reglagesPlace(ecran().blocs, b)}${actions(['oter-bloc', T`Supprimer`, 1])}`;
+  if (b.type === 'vide') return `<h2>${BLOCS.vide}</h2><p class="aide">${T`Glissez un bloc ici, ou choisissez ce que vous voulez y mettre. Laissé tel quel, il garde une place vide dans la ligne.`}</p><h3>${T`Mettre ici`}</h3><div class="palette">${jetonsBlocs()}</div>${reglagesPlace(ecran().blocs, b)}${actions(['oter-bloc', T`Supprimer`, 1])}`;
   const a = app(), t = table(b.table), i = ecran().blocs.indexOf(b); let h = `<h2>${BLOCS[b.type]}</h2>${souci('bloc', b.id)}`;
   h += b.type === 'texte' ? zone(T`Texte`, b, 'texte', '', 5) : ligne({ chiffre: T`Libellé`, bouton: T`Texte du bouton` }[b.type] || T`Titre`, b, 'texte');
   if ('table' in b) h += menu(T`Table`, b, 'table', tables, '', () => { if (b.champs) b.champs = []; delete b.dispo; if ('processus' in b) b.processus = a.processus.find((p) => p.table === b.table)?.id || ''; if ('champ' in b) b.champ = ''; if ('groupe' in b) b.groupe = 'statut'; });
@@ -672,6 +680,11 @@ racine.addEventListener('click', (ev) => {
     inserer: () => { const n = proc().noeuds.find((x) => x.id === sel.noeud), c = el.dataset.cle; changer(() => { n[c] = `${n[c]}${n[c] && !/\s$/.test(n[c]) ? ' ' : ''}{{${el.dataset.champ}}}`; }); },
   };
   G[geste]();
+});
+
+installerPanneaux({
+  page: () => ouvrirPage(sel.page || 'general'),
+  change: () => { if (!f || !$('.s')) return; if (petit() && !['ecran', 'table', 'app', 'connexion'].includes(sel.quoi)) choisir({ quoi: 'ecran', regle: null }); else rafraichir(true); },
 });
 
 /* ---------- navigation ---------- */

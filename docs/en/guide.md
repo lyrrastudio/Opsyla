@@ -32,7 +32,7 @@ Your applications are listed under the request, each shown as it really is, with
 
 To file them in folders, or bring together those that have the same users, see [Folders, groups and passwords](groups.md). An application can also be [born in a group](groups.md#creating-an-application-in-the-group).
 
-Dark mode is chosen in your account menu.
+The studio follows your computer's light or dark setting. Your account menu lets you choose another one.
 
 ![Applications on the home page](../images/applications.webp)
 
@@ -44,6 +44,12 @@ Dark mode is chosen in your account menu.
 - **In the center**: the preview and the process. "Screen", "Both" and "Process" choose what is displayed.
 - **On the right**: the settings of the selected element.
 - **At the top**: the current branch, the versions, request tracking once the application is published, undo and redo (⌘Z and ⇧⌘Z, or Ctrl), "Open" and "Publish".
+
+The left and right panels fold with the small button on their edge. A strip of icons stays to open them again. This choice is kept in your browser. In a narrow window, only one panel opens at a time.
+
+![The editor with both panels folded](../images/editeur-replie.webp)
+
+When you open an application, the editor returns to the view you last chose and shows the whole diagram.
 
 Under the preview, two buttons say what it is for:
 
@@ -71,13 +77,21 @@ The draft saves itself.
 
 ### Asking the AI for a change
 
-Write in "Ask for a change", for example: "if the amount exceeds 10,000 euros, show a justification". If you edit the application while the AI is working, your changes are kept.
+Open "Ask for a change", at the bottom of the left panel, and write for example: "if the amount exceeds 10,000 euros, show a justification". If you edit the application while the AI is working, your changes are kept.
 
 The AI suggests, you decide: the suggestion shows each screen before and after, with the list of changes. Nothing is modified until you choose "Accept the changes".
 
 The clock icon next to the title opens the application's request history: the date, the person, the text, the AI's answer and what became of it. "Use this text again" puts it back in the input box. The history keeps the last 300 requests, across all branches. Everyone who can edit the application sees all of it.
 
 ![The request history](../images/historique-demandes.webp)
+
+### On a phone
+
+The editor becomes a viewer. Three buttons sit at the bottom: "Contents" (the screens, the data, the settings and the request to the AI), "Screen" (the application, to try as if you were using it) and "Process" (tap a step to read what it does). "Publish" stays at the top. Screens and processes are built on a computer.
+
+| Contents | Screen | Process |
+| --- | --- | --- |
+| <img src="../images/telephone-contenu.webp" alt="The contents of an application on a phone" width="240"> | <img src="../images/telephone-ecran.webp" alt="A screen to try on a phone" width="240"> | <img src="../images/telephone-processus.webp" alt="A process step on a phone" width="240"> |
 
 ## Screens and their blocks
 

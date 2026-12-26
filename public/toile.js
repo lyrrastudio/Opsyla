@@ -4,10 +4,14 @@ import { T, LANGUE, $, racine } from './commun.js';
 import { PAYS } from './langue.js';
 import { ic } from './icones.js';
 
-const MIN = 0.2, MAX = 2, LISIBLE = 0.62, vues = new Map(); let glisse = null, ranger = () => {}, bouger = () => {}, veille = null;
+const MIN = 0.2, MAX = 2, vues = new Map(); let glisse = null, loin = 0, ranger = () => {}, bouger = () => {}, veille = null;
 const planDe = () => $('.plan[data-toile]'), borner = (k) => Math.min(Math.max(k, MIN), MAX);
 export const echelle = () => vues.get(planDe()?.dataset.toile)?.k || 1;
 export const oublierVues = () => vues.clear();
+// Smallest scale chosen on opening: a process is shown whole, except on a phone; rule cards hold fields and stay readable.
+const lisibleDe = (plan) => ($('.noeud', plan) && plan.clientWidth > 480 ? 0.25 : 0.62);
+// The press that has just ended moved the canvas: it is not a click.
+export const aGlisse = () => loin > 6;
 
 export const outils = () => `<div class="outils-plan" role="toolbar" aria-label="${T`Affichage du schéma`}">${[['moins', 'moins', T`Dézoomer`], ['', '', T`Revenir à 100 %`], ['plus', 'plus', T`Zoomer`], ['recentrer', 'recentrer', T`Recentrer : tout voir`], ['ranger', 'ranger', T`Remettre en forme`]].map(([g, i, t]) => (g ? `<button type="button" data-plan="${g}" title="${t}" aria-label="${t}">${ic(i)}</button>` : `<button type="button" data-plan="cent" class="taux" title="${t}"></button>`)).join('')}</div>`;
 
@@ -22,14 +26,14 @@ function etendue(plan) {
   const x = (Math.min(...l.map((r) => r.left)) - o.left) / k, y = (Math.min(...l.map((r) => r.top)) - o.top) / k;
   return { x, y, l: (Math.max(...l.map((r) => r.right)) - o.left) / k - x, h: (Math.max(...l.map((r) => r.bottom)) - o.top) / k - y };
 }
-// "lisible": on opening, a long process stays readable and shows its beginning. The Recentre button shows everything.
+// "lisible": on opening, everything is shown as long as it stays readable; beyond that, the beginning. The Recentre button shows everything.
 export function cadrerPlan(lisible) {
   const plan = planDe(), e = plan && plan.clientWidth && etendue(plan); if (!e) return; const M = 28, L = plan.clientWidth, H = plan.clientHeight;
-  const tout = Math.min((L - M * 2) / e.l, (H - M * 2) / e.h, 1), k = borner(lisible ? Math.max(tout, LISIBLE) : tout), poser = (vu, place, debut) => (vu * k > place - M * 2 + 1 ? M - debut * k : (place - vu * k) / 2 - debut * k);
-  const v = { x: poser(e.l, L, e.x), y: poser(e.h, H, e.y), k, libre: false }; vues.set(plan.dataset.toile, v); appliquer(plan, v);
+  const tout = Math.min((L - M * 2) / e.l, (H - M * 2) / e.h, 1), k = borner(lisible ? Math.max(tout, lisibleDe(plan)) : tout), poser = (vu, place, debut) => (vu * k > place - M * 2 + 1 ? M - debut * k : (place - vu * k) / 2 - debut * k);
+  const v = { x: poser(e.l, L, e.x), y: poser(e.h, H, e.y), k, libre: false, L, H }; vues.set(plan.dataset.toile, v); appliquer(plan, v);
 }
 // After each drawing: restore the previous view, or choose one.
-export function poserPlan() { const plan = planDe(); if (!plan) return; const v = vues.get(plan.dataset.toile); if (!v) { appliquer(plan, { x: 0, y: 0, k: 1 }); cadrerPlan(true); } else appliquer(plan, v); veille?.disconnect(); let large = plan.clientWidth, haut = plan.clientHeight; veille = new ResizeObserver(() => { if (plan.clientWidth === large && plan.clientHeight === haut) return; large = plan.clientWidth; haut = plan.clientHeight; if (!vues.get(plan.dataset.toile)?.libre) cadrerPlan(true); }); veille.observe(plan); }
+export function poserPlan() { const plan = planDe(); if (!plan) return; const v = vues.get(plan.dataset.toile); if (!v) { appliquer(plan, { x: 0, y: 0, k: 1 }); cadrerPlan(true); } else if (!v.libre && plan.clientWidth && (v.L !== plan.clientWidth || v.H !== plan.clientHeight)) cadrerPlan(true); else appliquer(plan, v); veille?.disconnect(); let large = plan.clientWidth, haut = plan.clientHeight; veille = new ResizeObserver(() => { if (plan.clientWidth === large && plan.clientHeight === haut) return; large = plan.clientWidth; haut = plan.clientHeight; if (!vues.get(plan.dataset.toile)?.libre) cadrerPlan(true); }); veille.observe(plan); }
 function zoomer(facteur, cx, cy) {
   const plan = planDe(), v = plan && vues.get(plan.dataset.toile); if (!v) return; const r = plan.getBoundingClientRect(), x = (cx ?? r.left + r.width / 2) - r.left, y = (cy ?? r.top + r.height / 2) - r.top, k = borner(v.k * facteur);
   v.x = x - ((x - v.x) * k) / v.k; v.y = y - ((y - v.y) * k) / v.k; v.k = k; v.libre = true; appliquer(plan, v);
@@ -53,12 +57,12 @@ export function installerPlan(gestes) {
     else { v.x -= (ev.shiftKey && !ev.deltaX ? ev.deltaY : ev.deltaX) * u; v.y -= (ev.shiftKey && !ev.deltaX ? 0 : ev.deltaY) * u; v.libre = true; appliquer(plan, v); }
   }, { passive: false });
   racine.addEventListener('pointerdown', (ev) => {
-    const plan = ev.target.closest('.plan[data-toile]'), v = plan && vues.get(plan.dataset.toile); if (!v || ev.button > 1 || ev.target.closest('.noeud, [data-cordon], input, select, textarea, button, summary, label')) return;
+    const plan = ev.target.closest('.plan[data-toile]'), v = plan && vues.get(plan.dataset.toile); if (!v || ev.button > 1 || (!plan.matches('.fige') && ev.target.closest('.noeud, [data-cordon], input, select, textarea, button, summary, label'))) return; loin = 0;
     const pion = ev.button ? null : ev.target.closest('.pion'), poignee = pion && ev.target.closest('h3'); if (pion && !poignee) return;
     ev.preventDefault(); document.activeElement?.blur?.(); glisse = { v, plan, pion: poignee ? pion : null, x: ev.clientX, y: ev.clientY }; plan.classList.toggle('tenu', !poignee);
   });
   window.addEventListener('pointermove', (ev) => {
-    if (!glisse) return; const dx = ev.clientX - glisse.x, dy = ev.clientY - glisse.y; glisse.x = ev.clientX; glisse.y = ev.clientY;
+    if (!glisse) return; const dx = ev.clientX - glisse.x, dy = ev.clientY - glisse.y; loin += Math.hypot(dx, dy); glisse.x = ev.clientX; glisse.y = ev.clientY;
     if (glisse.pion) { bouger(glisse.pion, dx / glisse.v.k, dy / glisse.v.k); return; } glisse.v.x += dx; glisse.v.y += dy; glisse.v.libre = true; if (glisse.plan.isConnected) appliquer(glisse.plan, glisse.v);
   });
   for (const e of ['pointerup', 'pointercancel']) window.addEventListener(e, () => { if (glisse) { glisse.plan.classList.remove('tenu'); if (glisse.pion) bouger(glisse.pion, 0, 0, true); } glisse = null; });

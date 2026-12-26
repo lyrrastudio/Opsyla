@@ -17,7 +17,7 @@ html:has(.tete) { scroll-padding-top: 5.5rem; }
 .moi summary:hover, .moi[open] summary { background: var(--leve); box-shadow: 0 1px 4px rgb(45 34 99 / .16); }
 .moi summary .ico { width: 1.1rem; height: 1.1rem; color: var(--second); transition: rotate .15s; } .moi[open] summary .ico { rotate: 180deg; }
 .moi .mon-nom { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pastille { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--action); color: #fff; font-size: .8125rem; font-weight: 600; letter-spacing: .02em; }
+.pastille { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--action); color: #fff; font-size: .8438rem; font-weight: 600; letter-spacing: .02em; }
 .carte-moi { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 5; width: min(20rem, calc(100vw - 2.5rem)); border-radius: 24px; background: var(--feuille); color: var(--encre); box-shadow: 0 0 0 1px var(--trait), 0 1rem 2.5rem rgb(28 36 71 / .22); overflow: hidden; }
 .identite { display: flex; align-items: center; gap: .85rem; padding: 1rem 1.1rem; background: var(--doux); }
 .identite .pastille { width: 3rem; height: 3rem; font-size: 1.0625rem; }

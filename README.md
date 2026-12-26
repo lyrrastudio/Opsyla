@@ -49,7 +49,7 @@ Le catalogue contient 22 applications, rangées par secteur (SaaS, immobilier, c
 
 ### Dessiner les écrans
 
-Huit blocs : titre, texte, formulaire, liste de dossiers, chiffre, graphique, décisions à prendre et bouton. Cliquez sur un élément de l'aperçu, ses réglages s'ouvrent à droite. Glissez un bloc ou un champ au bord d'un autre pour les mettre côte à côte, ou ajoutez une ligne de 2, 3 ou 4 colonnes ; sur un téléphone, tout s'empile. Les listes s'affichent aussi en colonnes par statut ou en calendrier ; les formulaires acceptent des calculs, des lignes multiples et une signature.
+Huit blocs : titre, texte, formulaire, liste de dossiers, chiffre, graphique, décisions à prendre et bouton. Cliquez sur un élément de l'aperçu, ses réglages s'ouvrent à droite. Glissez un bloc ou un champ au bord d'un autre pour les mettre côte à côte, ou ajoutez une ligne de 2, 3 ou 4 colonnes ; sur un téléphone, tout s'empile. Les panneaux de l'éditeur se replient, et une version téléphone permet de consulter, d'essayer et de publier. Les listes s'affichent aussi en colonnes par statut ou en calendrier ; les formulaires acceptent des calculs, des lignes multiples et une signature.
 
 ![Un formulaire sélectionné et ses réglages](docs/images/formulaire.webp)
 

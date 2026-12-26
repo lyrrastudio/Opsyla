@@ -108,6 +108,7 @@ The server is written in JavaScript for Node.js, without dependencies. The inter
 | `public/catalogue.js`, `public/catalogue-apps.js` | Catalogue and ready-made applications |
 | `public/grille.js`, `public/tableau.js` | Grid, import and export |
 | `public/toile.js`, `public/disposition.js`, `public/simulateur.js` | Diagram, tidying up, trial |
+| `public/panneaux.js`, `public/panneaux.css` | Folding panels, block palette, phone version of the editor |
 | `public/en.js`, `public/langue.js` | English texts and translation |
 | `Dockerfile`, `compose.serveur.yml` | Installation on a server |
 | `essais/`, `.github/workflows/essais.yml` | Automatic trials, run on every push to GitHub |

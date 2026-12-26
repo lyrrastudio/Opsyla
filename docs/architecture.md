@@ -108,6 +108,7 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `public/catalogue.js`, `public/catalogue-apps.js` | Catalogue et applications prêtes à l'emploi |
 | `public/grille.js`, `public/tableau.js` | Grille, import et export |
 | `public/toile.js`, `public/disposition.js`, `public/simulateur.js` | Schéma, remise en forme, essai |
+| `public/panneaux.js`, `public/panneaux.css` | Panneaux repliables, palette de blocs, version téléphone de l'éditeur |
 | `public/en.js`, `public/langue.js` | Textes anglais et traduction |
 | `Dockerfile`, `compose.serveur.yml` | Installation sur un serveur |
 | `essais/`, `.github/workflows/essais.yml` | Essais automatiques, lancés à chaque envoi sur GitHub |
