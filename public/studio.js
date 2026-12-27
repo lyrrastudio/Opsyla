@@ -210,7 +210,7 @@ racine.addEventListener('click', (ev) => {
   }
 });
 // Each thumbnail is the application itself, drawn with the template and filled with samples.
-const rayonsModeles = (modele, actuel, e) => `<div class="modeles grands ${modele.format}">${Object.entries(MODELES).map(([k, [nom, texte]]) => `<div class="modele"><div class="mini" inert aria-hidden="true"><div>${dessiner({ ...modele, modele: k }, e)}</div></div><button data-modele="${k}" aria-pressed="${k === actuel}">${T(nom)}</button><p>${T(texte)}</p></div>`).join('')}</div>`;
+const rayonsModeles = (modele, actuel, e) => `<div class="modeles grands ${modele.format}">${Object.entries(MODELES).map(([k, [nom, texte]]) => `<div class="modele"><div class="mini" inert aria-hidden="true"><div>${dessiner({ ...modele, modele: k, ...(k === 'opsyla' && modele.id === 'exemple' && { couleur: '#ff6a00' }) }, e)}</div></div><button data-modele="${k}" aria-pressed="${k === actuel}">${T(nom)}</button><p>${T(texte)}</p></div>`).join('')}</div>`;
 function galerie(modele, actuel, choisir, libre) {
   const e = { role: modele.roles[0], ecran: modele.ecrans[0].id, donnees: donneesExemple(modele) };
   const d = dialogue(`<h2>${T`Choisir un modèle visuel`}</h2><p>${libre ? T`Vous pourrez en changer à tout moment.` : T`Vos écrans, vos données et vos processus ne changent pas. Publiez ensuite pour l’appliquer à l’application publiée.`}</p>

@@ -15,8 +15,9 @@ const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, 
 const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 const assombrir = (h, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`;
 const eclaircir = (h, k) => `#${[1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16); return Math.round(v + (255 - v) * k).toString(16).padStart(2, '0'); }).join('')}`;
-// Visual templates: name and description shown in the studio. The styles are in modeles.css.
+// Visual templates: name and description shown in the studio. The first one is the official template, given to new applications with its color. The styles are in modeles.css.
 export const MODELES = {
+  opsyla: ['Opsyla', 'Modèle officiel : reliefs gris clair, une couleur vive, boutons ronds à gauche, jauges et tubes. Convient à tout.'],
   cockpit: ['Cockpit', 'Outil de pilotage : menu profond, grande feuille claire, chiffres et listes serrés. Pour suivre une activité au quotidien.'],
   concierge: ['Concierge', 'Portail de services : paysage en ouverture, accès en grandes cartes. Pour les demandes des salariés.'],
   flux: ['Flux', 'Tableau d’équipe : dossiers en colonnes par statut. Pour faire avancer un travail à plusieurs.'],
@@ -35,7 +36,7 @@ export function variables(couleur) {
   const rvb = [1, 3, 5].map((i) => parseInt(couleur.slice(i, i + 2), 16)), k = 255 / Math.max(...rvb, 1);
   let clair = `#${rvb.map((v) => Math.min(255, Math.round(v * k)).toString(16).padStart(2, '0')).join('')}`; while (contraste(clair, '#2a3040') < 5.5) clair = eclaircir(clair, 0.1);
   let fonce = couleur; while (contraste(fonce, '#ffffff') < 5.5) fonce = assombrir(fonce, 0.9);
-  return `--c:${couleur};--ct:${contraste(couleur, '#ffffff') >= 4.5 ? '#ffffff' : '#14161c'};--cf:${fonce};--cl:${clair}`;
+  return `--c:${couleur};--ct:${contraste(couleur, '#ffffff') >= 4.5 ? '#ffffff' : '#14161c'};--cb:${contraste(couleur, '#ffffff') >= 2.8 ? '#ffffff' : '#14161c'};--cf:${fonce};--cl:${clair}`;
 }
 
 /* ---------- values ---------- */

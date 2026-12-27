@@ -32,7 +32,7 @@ module.exports = function groupes({ fichier, corbeille, Erreur, lire, normaliser
     creer(c, compte) {
       const nom = nomme(c.nom), base = ident(nom, 'groupe').slice(0, 24).replace(/_$/, ''); let id = base, n = 2;
       while (etat.groupes.some((g) => g.id === id) || fs.existsSync(path.join(corbeille, `groupe.${id}`))) id = `${base}_${n++}`;
-      const g = { id, ...allure({ ...c, nom }, id), apps: [], proprietaire: email(compte), creeLe: new Date().toISOString() }; etat.groupes.push(g); garder(); return g;
+      const g = { id, ...allure({ ...c, nom, modele: c.modele || 'opsyla', couleur: c.couleur || '#ff6a00' }, id), apps: [], proprietaire: email(compte), creeLe: new Date().toISOString() }; etat.groupes.push(g); garder(); return g;
     },
     regler(id, c) {
       const g = trouver(id), { images: _i, ...avant } = g;

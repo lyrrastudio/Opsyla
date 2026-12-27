@@ -84,9 +84,9 @@ A rule reacts while someone fills in a screen: when something happens, if condit
 
 ### Look
 
-Twelve visual templates, each with its own typography, navigation and layout, on desktop and mobile. One color drives every shade. Pictures can be replaced with your own, from a file or an address.
+Thirteen visual templates, including the official “Opsyla” template, offered first. Each has its own typography, navigation and layout, on desktop and mobile. One color drives every shade. Pictures can be replaced with your own, from a file or an address.
 
-![The twelve visual templates on the same application](docs/images/modeles.webp)
+![The thirteen visual templates on the same application](docs/images/modeles.webp)
 
 ### Publishing
 

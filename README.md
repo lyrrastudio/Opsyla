@@ -73,9 +73,9 @@ Chaque table s'ouvre comme un tableur : tri, filtres, recherche, saisie directe,
 
 ### Choisir une apparence
 
-Douze modèles visuels, chacun avec sa typographie, sa navigation et sa mise en page, sur ordinateur et sur téléphone. Une seule couleur donne toutes les teintes. Les images se remplacent par les vôtres, depuis un fichier ou une adresse.
+Treize modèles visuels, dont le modèle officiel « Opsyla », proposé en premier. Chacun a sa typographie, sa navigation et sa mise en page, sur ordinateur et sur téléphone. Une seule couleur donne toutes les teintes. Les images se remplacent par les vôtres, depuis un fichier ou une adresse.
 
-![Les douze modèles visuels sur la même application](docs/images/modeles.webp)
+![Les treize modèles visuels sur la même application](docs/images/modeles.webp)
 
 ### Donner un rôle à chaque personne
 

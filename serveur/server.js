@@ -50,7 +50,7 @@ function creer(brut, email, dans) {
   const g = dans && groupes.trouver(dans.groupe); if (g && g.apps.length >= groupes.MAX) throw new Erreur(400, T`Un groupe réunit ${groupes.MAX} applications au plus.`);
   const base = ident(brut?.nom, 'application').slice(0, 24).replace(/_$/, ''); let id = base, n = 2;
   while (fs.existsSync(fichier(id)) || rangement.pris(id)) id = `${base}_${n++}`;
-  const f = { version: 1, cle: crypto.randomBytes(24).toString('base64url'), brouillon: normaliser(sources.reprendre(brut, g), id), n8n: null, publie: null, acces: droits.neuf(email) };
+  const f = { version: 1, cle: crypto.randomBytes(24).toString('base64url'), brouillon: normaliser({ ...sources.reprendre(brut, g), modele: brut?.modele || 'opsyla', couleur: brut?.couleur || ((brut?.modele || 'opsyla') === 'opsyla' ? '#ff6a00' : '') }, id), n8n: null, publie: null, acces: droits.neuf(email) }; // the official template, unless another one is given
   ecrire(f); if (!g) return f;
   groupes.ajouter(g.id, id); return Object.assign(lire(id), { recus: dans.profils === true ? comptes.reprendre(id, f.brouillon.roles) : 0 });
 }
@@ -219,7 +219,7 @@ const permisDe = (f) => [...new Set([...f.brouillon.roles, ...(f.publie?.roles |
 const demandes = require('./demandes')({ dossier: path.join(DONNEES, 'demandes'), racineDe: (id) => lire(id).racine || id });
 const travaux = require('./travaux')({
   noter: demandes.noter,
-  fichier: path.join(DONNEES, 'travaux.json'), Erreur, lire, ecrire, creer, vue, concevoir: (demande, app, groupe) => concevoir(ia, demande, app, groupe && contexteGroupe(groupe)), groupeVivant: (id) => groupes.liste().some((g) => g.id === id && g.apps.length < groupes.MAX),
+  fichier: path.join(DONNEES, 'travaux.json'), Erreur, lire, ecrire, creer, vue, concevoir: (demande, app, groupe, modele) => concevoir(ia, demande, app, groupe && contexteGroupe(groupe), modele), groupeVivant: (id) => groupes.liste().some((g) => g.id === id && g.apps.length < groupes.MAX),
   normaliser: (app, base, id) => (base ? garderPlaces(normaliser({ ...app, tables: (app.tables || []).map((t) => { const s = base.tables.find((x) => x.partage && x.id === t.id); return s ? structuredClone(s) : { ...t, partage: undefined }; }), ia: base.ia, gain: base.gain, voix: base.voix, images: base.images, langue: app.langue || base.langue }, base.id), base) : normaliser(app, id)),
 });
 // An address that fails too often has to wait, whichever account is tried. Behind the https proxy, the proxy gives the real address.

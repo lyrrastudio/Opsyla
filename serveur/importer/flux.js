@@ -331,7 +331,7 @@ function assembler(flux, { nom, langue, max = 150 }) {
   }
   if (metiers.size) ecrans.push({ nom: T`À traiter`, roles: profils.filter((r) => processus.some((p) => p?.noeuds.some((n) => n.role === r))), blocs: [{ type: 'titre', texte: T`Décisions à prendre` }, { type: 'taches', texte: T`Vos tâches` }] });
   ecrans.push({ nom: T`Suivi`, blocs: suivis.flatMap((t) => [{ type: 'titre', texte: suivis.length > 1 ? t.nom : T`Suivi des demandes` }, { type: 'liste', table: t.id, vue: 'tableau', champs: t.champs.slice(0, 5).map((c) => c.id) }]).slice(0, 30) });
-  const app = { nom: nom || flux[0].nom, description: flux[0].description, langue, format: 'web', modele: 'cockpit', roles: profils, tables: [...tables.values()].map(({ ids, ...t }) => t), ecrans, processus: processus.filter(Boolean) };
+  const app = { nom: nom || flux[0].nom, description: flux[0].description, langue, format: 'web', modele: 'opsyla', couleur: '#ff6a00', roles: profils, tables: [...tables.values()].map(({ ids, ...t }) => t), ecrans, processus: processus.filter(Boolean) };
   return { app, bilans, questions: questions.filter((q) => processus[q.processus]).map((q) => ({ ...q, processus: places[q.processus] })) };
 }
 

@@ -18,7 +18,7 @@ module.exports = function travaux({ fichier, Erreur, lire, ecrire, creer, vue, c
   async function travailler(t) {
     try {
       const base = t.app && t.genre === 'modifier' ? lire(t.app).brouillon : null; t.base = base;
-      const r = await concevoir(t.demande, base, t.dans && groupeVivant(t.dans.groupe) ? t.dans.groupe : null); if (!liste.includes(t)) return;
+      const r = await concevoir(t.demande, base, t.dans && groupeVivant(t.dans.groupe) ? t.dans.groupe : null, t.modele); if (!liste.includes(t)) return;
       t.resume = String(r.resume || '').slice(0, 1000);
       if (base) { t.resultat = normaliser(r.app, base); t.etat = 'pret'; }
       else {

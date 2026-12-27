@@ -2027,4 +2027,6 @@ export const EN = {
   "publiée": "published",
   "État des applications": "Where they stand",
   "Bonjour, {0}": "Hello, {0}",
+  "Opsyla": "Opsyla",
+  "Modèle officiel : reliefs gris clair, une couleur vive, boutons ronds à gauche, jauges et tubes. Convient à tout.": "Official template: soft light gray relief, one vivid color, round buttons on the left, gauges and tubes. Suits everything.",
 };

@@ -8,7 +8,7 @@ import { demander } from './travaux.js';
 import { SECTEURS, DOMAINES } from './catalogue-apps.js';
 
 const EXEMPLES = [[T`Véhicules de service`, T`Réserver un véhicule de service, avec l’accord du responsable du parc`], [T`Idées des salariés`, T`Recueillir les idées des salariés, puis les faire trier par la direction`], [T`Visiteurs attendus`, T`Suivre les visiteurs attendus et prévenir l’accueil`]];
-let modeleVoulu = '';
+let modeleVoulu = 'opsyla'; // the official template, until someone chooses another
 
 /* ---------- the group the next application will join ---------- */
 // It follows the person to the catalog and to the import, is always shown there, and is forgotten as soon as they go elsewhere.
@@ -52,5 +52,5 @@ export function brancherCreation(zone, { galerie, groupe = null }) {
     const b = $('.fort', form); b.disabled = true;
     try { await demander({ demande, modele: modeleVoulu, ...corps(ici()) }); if (b.isConnected) { texte.value = ''; $('.etat-ia', form).textContent = T`C’est parti. Vous pouvez continuer à naviguer, une notification vous préviendra.`; } } catch (e) { dire(e.message, true); } finally { b.disabled = false; }
   };
-  $('#vide', zone).onclick = async (ev) => { const b = ev.currentTarget; b.disabled = true; try { const r = await creerApp({ langue: LANGUE, nom: T`Nouvelle application`, modele: modeleVoulu || 'cockpit', tables: [{ id: 'demandes', nom: T`Demandes`, champs: [{ id: 'objet', nom: T`Objet`, type: 'texte', requis: true }] }] }, ici()); location.hash = r.id; if (groupe) dire(r.dit); } catch (e) { dire(e.message, true); b.disabled = false; } };
+  $('#vide', zone).onclick = async (ev) => { const b = ev.currentTarget; b.disabled = true; try { const r = await creerApp({ langue: LANGUE, nom: T`Nouvelle application`, modele: modeleVoulu || 'opsyla', tables: [{ id: 'demandes', nom: T`Demandes`, champs: [{ id: 'objet', nom: T`Objet`, type: 'texte', requis: true }] }] }, ici()); location.hash = r.id; if (groupe) dire(r.dit); } catch (e) { dire(e.message, true); b.disabled = false; } };
 }

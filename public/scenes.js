@@ -48,7 +48,13 @@ function arches(n) {
   }
   return s;
 }
-const SCENES = { horizon, facade, ruban, relief, arches };
+// A ticked gauge between tubes, as in the studio.
+function jauge(n) {
+  const part = Math.round(n(26, 44)), tube = (x) => { const h = n(70, 230); return `<rect class="j-creux" x="${x}" y="160" width="62" height="280" rx="31"/><rect class="j-lit" x="${x}" y="${f1(440 - h)}" width="62" height="${f1(h)}" rx="31"/>`; };
+  const traits = Array.from({ length: 60 }, (_, i) => `<rect class="${i < part ? 'j-lit' : 'j-gris'}" x="593" y="92" width="14" height="48" rx="7" transform="rotate(${i * 6} 600 300)"/>`).join('');
+  return `${[70, 170, 270].map(tube).join('')}<circle class="j-haut" cx="600" cy="300" r="236"/>${traits}<circle class="j-haut" cx="600" cy="300" r="128"/><path class="j-coche" d="M548 302l36 36 70-76"/>${[870, 970, 1070].map(tube).join('')}`;
+}
+const SCENES = { horizon, facade, ruban, relief, arches, jauge };
 const propre = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const adresseImage = (app, i) => `${app.base || `/app/${app.id}`}/image/${i.fichier}`;
 const cadrage = (i) => (i.cadrage ? ` style="object-position:50% ${i.cadrage === 'haut' ? 0 : 100}%"` : '');
@@ -57,5 +63,5 @@ export const photo = (app, i) => `<img src="${propre(adresseImage(app, i))}" alt
 export const tableau = (app, place, genre) => { const i = app.images?.[place]; return `<div class="a-image${i ? ' photo' : ''}">${i ? photo(app, i) : scene(genre, app.nom)}</div>`; };
 export function scene(genre, nom) {
   const r = graine(`${genre}${nom}`), n = (a, b) => a + r() * (b - a); for (let i = 0; i < 4; i++) r();
-  return `<svg class="a-scene s-${genre}" viewBox="0 0 ${L} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENES[genre](n)}</svg>`;
+  return `<svg class="a-scene s-${genre}" viewBox="0 0 ${L} ${H}" preserveAspectRatio="xMidYMid ${genre === 'jauge' ? 'meet' : 'slice'}" aria-hidden="true">${SCENES[genre](n)}</svg>`;
 }

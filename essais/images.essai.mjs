@@ -38,8 +38,11 @@ v('the sign-in page shows its own without an account', await sans(img) === 200, 
 v('invented name', [400, 401, 404].includes(await sans(`/app/${id}/image/..%2F..%2Fn8n.json`)), await sans(`/app/${id}/image/..%2F..%2Fn8n.json`));
 r = await f('POST', `apps/${id}/image`, { contenu: Buffer.from('<svg onload=alert(1)>').toString('base64') }); v('an SVG is refused', r.code === 400, r);
 r = await f('POST', `apps/${id}/dupliquer`); const copie = r.id; r = await f('GET', `/app/${copie}/image/${x.images.accueil.fichier}`); v('the copy keeps the picture', r.code === 200, [copie, r]);
-// ---- the twelve templates
-const c = ['cockpit', 'concierge', 'flux', 'cabinet', 'galerie', 'signal', 'classique', 'pilotage', 'editorial', 'nuit', 'guichet', 'registre'];
+// ---- the official template: first in the gallery, given to new applications with its color
+await aller(''); await cliquer('#modele'); await pause(900); v('official template first and chosen', await js(`const b = $('.galerie [data-modele]'); return [b.dataset.modele, b.getAttribute('aria-pressed')].join()`) === 'opsyla,true');
+for (const [nom, envoi, attendu] of [['official by default', {}, 'opsyla #ff6a00'], ['another template keeps its own color', { modele: 'nuit' }, 'nuit #2f6f5e'], ['the chosen color is kept', { modele: 'opsyla', couleur: '#3457a6' }, 'opsyla #3457a6']]) { r = await f('POST', 'apps', { app: { nom, ...envoi } }); v(nom, `${r.app.modele} ${r.app.couleur}` === attendu, [r.app.modele, r.app.couleur]); }
+// ---- the thirteen templates
+const c = ['opsyla', 'cockpit', 'concierge', 'flux', 'cabinet', 'galerie', 'signal', 'classique', 'pilotage', 'editorial', 'nuit', 'guichet', 'registre'];
 for (const m of c) {
   r = await f('POST', 'apps', { app: app(m) }); const k = r.app.id, i = await f('POST', `apps/${k}/image`, { contenu: dessin }), ap = { ...r.app, images: { accueil: { fichier: i.fichier }, connexion: { fichier: i.fichier } } }; r = await f('PUT', `apps/${k}`, { app: ap, version: r.version }); if (r.code !== 200) v(m, false, r);
   await aller(k); await js(`$('[data-vue=ecran]')?.click()`); await pause(700); const h = await js(`const i = $('.cadre .a-tete .a-image img'); return i ? [i.naturalWidth, i.offsetWidth, i.offsetHeight] : null`); v(`${m}: picture visible`, h?.[1] > 200 && h[2] > 90, h); await photo(`i-${m}`); await js(`$('[data-choix-connexion]').click()`); await pause(300); await photo(`i-${m}-c`);

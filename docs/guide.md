@@ -193,14 +193,15 @@ Le nom, la description, le format (ordinateur ou téléphone) et la voix.
 
 ### Apparence
 
-La couleur donne toutes les teintes. Changer de modèle ne touche ni aux écrans, ni aux données, ni aux processus.
+Une nouvelle application prend le modèle officiel « Opsyla » et son orange. Avant de la créer, « Modèle visuel » permet d'en choisir un autre, ou de laisser l'IA décider. Les applications du catalogue gardent le modèle choisi pour elles. La couleur donne toutes les teintes. Changer de modèle ne touche ni aux écrans, ni aux données, ni aux processus.
 
 ![La page Apparence](images/reglages-apparence.webp)
 
-![Les douze modèles sur la même application](images/modeles.webp)
+![Les treize modèles sur la même application](images/modeles.webp)
 
 | Modèle | Pour |
 | --- | --- |
+| Opsyla | Tous les usages. C'est le modèle officiel, dans le style du studio : reliefs gris clair, une couleur vive, boutons ronds à gauche, jauges et tubes |
 | Cockpit | Suivre une activité au quotidien : menu profond, grande feuille claire, chiffres et listes serrés |
 | Concierge | Les demandes des salariés : paysage en ouverture, accès en grandes cartes |
 | Flux | Faire avancer un travail à plusieurs : dossiers en colonnes par statut |
@@ -216,7 +217,7 @@ La couleur donne toutes les teintes. Changer de modèle ne touche ni aux écrans
 
 Tous les modèles ont une version pour ordinateur et une pour téléphone, les filtres par statut, la recherche au-delà de cinq dossiers, le tri des tableaux, l'évolution des chiffres, une fiche avec son suivi et une page de connexion illustrée.
 
-Le premier écran sert d'accueil. Son titre, son texte et ses boutons forment le bandeau. Concierge, Classique, Éditorial et Guichet y ajoutent un accès aux autres écrans que la personne peut ouvrir. Un écran déjà ouvert par un bouton du bandeau n'y est pas répété, et le premier texte de chaque écran sert de description.
+Le premier écran sert d'accueil. Son titre, son texte et ses boutons forment le bandeau. Opsyla, Concierge, Classique, Éditorial et Guichet y ajoutent un accès aux autres écrans que la personne peut ouvrir. Un écran déjà ouvert par un bouton du bandeau n'y est pas répété, et le premier texte de chaque écran sert de description.
 
 Les images sont dessinées par Opsyla à partir du nom et de la couleur de l'application. Les polices sont fournies avec le studio : l'aspect est le même partout, sans appel à un site extérieur.
 

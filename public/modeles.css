@@ -25,6 +25,62 @@
   :is(.m-concierge, .m-flux, .m-galerie, .m-signal, .m-classique, .m-editorial, .m-registre, .m-guichet) > main { grid-area: main; }
 }
 
+/* ========== Opsyla, the official template: soft sculpted surfaces in cool grays, one vivid color for what is active ========== */
+.m-opsyla { --police: Manrope, Outfit, "Segoe UI", sans-serif; --texte: #1f232b; --second: #5b6371; --trait: #dfe3ea; --doux: #e9ecf2; --carte: #fbfcfd; --fond: linear-gradient(155deg, #f2f4f7, #dfe4ec); --rail: #e4e8ef; --saisie: #e9ecf2; --rc: 24px; --r: 14px;
+  --carte-f: linear-gradient(150deg, #fff, #f0f2f6); --ombre: inset 1px 1px 1px #fff, -.35rem -.35rem .9rem #fff, .45rem .6rem 1.4rem rgb(120 135 163 / .2), .1rem .15rem .35rem rgb(120 135 163 / .2); --saillie: inset 1px 1px 1px #fff, -.15rem -.15rem .4rem #fff, .16rem .24rem .55rem rgb(120 135 163 / .34); --creux: inset .12rem .16rem .35rem rgb(120 135 163 / .34), inset -.1rem -.12rem .25rem #fff;
+  --lit: linear-gradient(180deg, color-mix(in oklab, var(--c) 84%, #fff), var(--c) 55%); --halo: inset 0 1px 1px rgb(255 255 255 / .45), inset 0 -1px 2px oklch(from var(--c) calc(l - .2) c h / .4), 0 .25rem .8rem oklch(from var(--c) l c h / .32); font-weight: 500; }
+.a.m-opsyla { --s0: var(--c); --s1: #39404c; --s2: oklch(from var(--c) .84 min(c, .09) h); --s3: #9aa1ac; --s4: oklch(from var(--c) .5 min(c, .13) h); --s5: #c9ced8; --s6: oklch(from var(--c) .76 min(c, .14) h); --s7: #6d7583; }
+.m-opsyla > header { background: none; border: 0; } .m-opsyla .a-marque { border-radius: 12px; background: var(--lit); color: var(--cb); box-shadow: var(--halo); }
+.m-opsyla .a-avatar { background: var(--carte-f); color: var(--texte); box-shadow: var(--saillie); }
+.m-opsyla :is(h1, h2) { font-weight: 700; letter-spacing: -.025em; } .m-opsyla h1::after { content: ""; display: block; width: 3.4rem; height: .3rem; margin-top: .65rem; border-radius: 99px; background: var(--c); }
+.m-opsyla .t-titre + .t-texte { margin-top: .7rem; }
+.m-opsyla :is(.t-liste, .t-formulaire, .t-graphique, .t-chiffre, .a-tache, .a-faits, .a-cours, .t-taches > .a-rien, .a-acces button, .a-fenetre) { background: var(--carte-f); box-shadow: var(--ombre); }
+/* buttons */
+.m-opsyla .a-bouton { border-color: transparent; border-radius: 99px; background: var(--lit); color: var(--cb) !important; font-weight: 700; box-shadow: var(--halo); } .m-opsyla .a-bouton:hover:not(:disabled) { filter: brightness(1.05); } .m-opsyla .a-bouton:active:not(:disabled) { box-shadow: inset 0 .15rem .4rem oklch(from var(--c) calc(l - .25) c h / .5); }
+.m-opsyla :is(.a-bouton.second, .a-lien, .a-retour), .m-opsyla .a-role select { border-color: transparent; border-radius: 99px; background: var(--carte-f); color: var(--texte) !important; font-weight: 600; box-shadow: var(--saillie); } .m-opsyla .a-retour { margin-left: 0; padding-right: .9rem; } .m-opsyla .a-role select { padding-inline: .9rem; }
+.m-opsyla :is(.a-bouton.second, .a-lien, .a-retour):hover:not(:disabled) { color: var(--accent) !important; background: var(--carte-f); } .m-opsyla :is(.a-bouton.second, .a-lien):active { box-shadow: var(--creux); }
+.m-opsyla .a-pastille { background: var(--lit); color: var(--cb); }
+/* fields and filters: sunken, the choice lit */
+.m-opsyla .a-champ :is(input:not([type=checkbox]), select, textarea), .m-opsyla .a-cherche, .m-opsyla .a-tache dl { border-color: transparent; background-color: var(--saisie); box-shadow: var(--creux); } .m-opsyla .a-champ textarea { border-radius: 18px; } .m-opsyla .a-champ :is(input, textarea) { caret-color: var(--c); }
+.m-opsyla .a-champ :is(input, select, textarea):focus-visible { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 0 4px oklch(from var(--c) l c h / .22); } .m-opsyla .a-champ input::file-selector-button { border-radius: 99px; background: var(--carte-f); color: var(--texte); box-shadow: var(--saillie); }
+.m-opsyla .a-cherche { border-radius: 99px; } .m-opsyla .a-coche { border: 0; padding-inline: .2rem; } .m-opsyla .a-coche input { background: #cbd1dc; box-shadow: var(--creux); } .m-opsyla .a-coche input::after { box-shadow: 0 .1rem .3rem rgb(60 70 90 / .35); } .m-opsyla .a-coche input:checked { background: var(--lit); } .m-opsyla .a-coche input:checked::after { background: #fff; }
+.m-opsyla .a-puces { flex: 0 1 auto !important; width: fit-content; max-width: 100%; gap: .1rem; padding: .22rem; border-radius: 1.4rem; background: var(--saisie); box-shadow: var(--creux); } .m-opsyla .a-puces button { border: 0; border-radius: 99px; } .m-opsyla .a-puces [aria-pressed="true"] { background: var(--lit); color: var(--cb); font-weight: 700; box-shadow: var(--halo); }
+/* figures and charts: tubes */
+.m-opsyla .a-chiffre strong { font-weight: 700; } .m-opsyla .g-ligne { stroke: var(--c); stroke-width: 2.5; } .m-opsyla .g-aire { fill: var(--c); } .m-opsyla .g-point::before { background: var(--c); }
+.m-opsyla .g-barres i { height: .8rem; border-radius: 99px; background: var(--rail); box-shadow: var(--creux); overflow: hidden; } .m-opsyla .g-barres i::before { content: ""; display: block; width: calc(var(--v) * 100%); height: 100%; border-radius: 99px; background: var(--lit); }
+.m-opsyla .g-barres ul:not(:has(li:nth-child(6))) { display: flex; justify-content: space-around; gap: .8rem; } .m-opsyla .g-barres ul:not(:has(li:nth-child(6))) li { display: flex; flex-direction: column; align-items: center; flex: 1 1 0; min-width: 0; gap: .15rem; text-align: center; }
+.m-opsyla .g-barres ul:not(:has(li:nth-child(6))) i { order: -1; display: flex; align-items: flex-end; width: 2.6rem; height: 9rem; margin-bottom: .5rem; border-radius: 14px; } .m-opsyla .g-barres ul:not(:has(li:nth-child(6))) i::before { width: 100%; height: calc(var(--v) * 100%); border-radius: 14px; } .m-opsyla .g-barres ul:not(:has(li:nth-child(6))) b { order: 1; } .m-opsyla .g-barres ul:not(:has(li:nth-child(6))) span { order: 2; max-width: 100%; color: var(--second); font-size: .8438rem; white-space: normal; overflow-wrap: anywhere; }
+.m-opsyla .g-bande { gap: 4px; height: 1.6rem; } .m-opsyla .g-bande i { border-radius: 99px !important; box-shadow: inset 0 1px 1px rgb(255 255 255 / .4), .08rem .14rem .35rem rgb(120 135 163 / .4); }
+@media (prefers-reduced-motion: no-preference) { .arrive .m-opsyla .g-barres i { animation: none; } .arrive .m-opsyla .g-barres i::before { animation: a-emplir .8s cubic-bezier(.2, .75, .25, 1) .15s backwards; } @keyframes a-emplir { from { clip-path: inset(100% 100% 0 0); } } }
+/* first screen, and access to the others */
+.m-opsyla .a-tete .a-image { display: none; } .m-opsyla .a-tete.grand h1 { font-size: 2rem; } .m-opsyla .a-acces .ic:first-child { width: 3rem; height: 3rem; padding: .75rem; border-radius: 50%; background: var(--carte-f); color: var(--accent); box-shadow: var(--saillie); }
+.j-creux { fill: #dde2ea; } .j-gris { fill: #cbd1dc; } .j-lit { fill: var(--c); } .j-haut { fill: #f6f8fa; filter: drop-shadow(-8px -8px 12px #fff) drop-shadow(10px 14px 20px rgb(120 135 163 / .4)); } .j-coche { fill: none; stroke: var(--c); stroke-width: 22; stroke-linecap: round; stroke-linejoin: round; }
+/* menu: round buttons */
+.m-opsyla > nav { margin: 0 .7rem .7rem; border: 0; border-radius: 26px; background: var(--carte-f); box-shadow: var(--ombre); } .m-opsyla > nav button { color: var(--second); font-weight: 600; } .m-opsyla > nav [aria-current] { background: none; color: var(--texte); font-weight: 700; }
+.m-opsyla > nav .ic { width: 2.3rem; height: 2.3rem; padding: .58rem; border-radius: 50%; } .m-opsyla > nav [aria-current] .ic { background: var(--carte-f); color: var(--c); box-shadow: var(--saillie); }
+@container (min-width: 45rem) {
+  .m-opsyla:not(.a-entree, .a-groupe) { grid-template: auto minmax(0, 1fr) / 7.5rem minmax(0, 1fr) auto; grid-template-areas: "nom nom compte" "nav main main"; } .m-opsyla:not(.a-entree, .a-groupe) > header { display: contents; }
+  .m-opsyla:not(.a-entree, .a-groupe) .a-nom { grid-area: nom; padding: 1rem 1.3rem; } .m-opsyla:not(.a-entree, .a-groupe) .a-soi { grid-area: compte; align-self: center; margin-right: 1.3rem; max-width: 26rem; }
+  .m-opsyla > nav { grid-area: nav; align-self: center; flex-direction: column; gap: .5rem; max-height: calc(100% - 1rem); margin: 0 .9rem 1rem; padding: .7rem .3rem; border-radius: 34px; overflow: hidden auto; scrollbar-width: none; }
+  .m-opsyla > nav button { display: grid; justify-items: center; gap: .35rem; flex: none; width: 100%; padding: .15rem; font-size: .75rem; line-height: 1.2; text-align: center; } .m-opsyla > nav .ic { width: 2.9rem; height: 2.9rem; padding: .82rem; background: var(--carte-f); box-shadow: var(--saillie); } .m-opsyla > nav button:hover .ic { color: var(--accent); } .m-opsyla > nav button:active .ic { box-shadow: var(--creux); }
+  .m-opsyla > nav button > span:first-of-type { display: -webkit-box; white-space: normal; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .m-opsyla > nav .a-pastille { position: absolute; top: 0; right: .5rem; }
+  .m-opsyla:not(.a-entree, .a-groupe) > main { grid-area: main; margin: 0 1rem 1rem 0; border-radius: 34px; background: linear-gradient(150deg, #f8f9fb, #eceff4); box-shadow: var(--ombre); }
+  .m-opsyla h1 { font-size: 2.125rem; } .m-opsyla .a-tete.grand { min-height: 12rem; align-items: center; } .m-opsyla .a-tete.grand h1 { max-width: 20ch; font-size: 2.75rem; line-height: 1.05; } .m-opsyla .a-tete.grand .a-texte { max-width: 46ch; font-size: 1.0625rem; }
+  .m-opsyla .a-tete.grand .a-image { order: 3; flex: 1 1 13rem; max-width: 24rem; height: 12rem; background: none; } .m-opsyla .a-tete.grand .a-dire { flex: 2 1 15rem; } .m-opsyla .a-tete.grand .a-bouton { min-height: 3.1rem; padding-inline: 1.5rem; }
+}
+@container (max-width: 44.99rem) {
+  .m-opsyla .a-puces { margin-inline: 0 !important; padding: .22rem !important; flex: 0 0 auto !important; }
+  .a.a-entree.m-opsyla > header:not(:has(.photo)) { padding-top: 12.5rem; } .a.a-entree.m-opsyla > header .a-image:not(.photo) { inset: 1.25rem 1.5rem auto !important; height: 10rem; }
+}
+@container (min-width: 58rem) { .m-opsyla .a-tete.grand .a-image { display: block; } }
+@container (min-width: 45rem) and (max-width: 57.99rem) { .m-opsyla .a-grille > .t-chiffre.l3 { grid-column: span 6; } .m-opsyla .a-tete.grand h1 { font-size: 2.125rem; } }
+/* sign-in page and parent page: light, like the rest */
+.a.a-entree.m-opsyla, .a.a-entree.m-opsyla > main { background: none; } .a.a-entree.m-opsyla { background: var(--fond); } .a.a-entree.m-opsyla > header { background: none; color: var(--texte); } .a.a-entree.m-opsyla > header p { color: var(--second); }
+.a.a-entree.m-opsyla .a-marque { background: var(--lit); color: var(--cb); } .a.a-entree.m-opsyla > header .a-image { inset: 0 0 34%; background: none; } .a.a-entree.m-opsyla > header .a-image:not(.photo)::after { content: none; } .a.a-entree.m-opsyla > header .a-image.photo { inset: 0; } .a.a-entree.m-opsyla > header:has(.photo) { color: #fff; } .a.a-entree.m-opsyla > header:has(.photo) p { color: #fff; }
+.a.a-entree.m-opsyla form { padding: 1.75rem; border-radius: 28px; background: var(--carte-f); box-shadow: var(--ombre); } .a.a-entree.m-opsyla h2 { font-size: 1.5rem; }
+.a-groupe.m-opsyla .a-accueil { background: none; color: var(--texte); } .a-groupe.m-opsyla .a-accueil :is(h1, p) { color: inherit; } .a-groupe.m-opsyla .a-accueil .a-image:not(.photo) { background: none; inset: 0 0 0 auto; width: 50%; } .a-groupe.m-opsyla .a-accueil .a-image:not(.photo)::after { content: none; } .a-groupe.m-opsyla .a-accueil:has(.photo) { color: #fff; }
+.a-groupe.m-opsyla .a-porte { border: 0; background: var(--carte-f); box-shadow: var(--ombre); } .a.a-groupe.riche.m-opsyla > header { background: none; border: 0; } .a-porte .a-image:has(.s-jauge) { background: linear-gradient(150deg, #f8f9fb, #e4e8ef) !important; }
+
 /* ========== Cockpit: deep background with one large light sheet laid on it ========== */
 .m-cockpit { --police: Geist, "Segoe UI", sans-serif; --fond: #fff; --rc: 12px; --r: 8px; --profond: oklch(from var(--cf) .235 min(c, .055) h); font-size: .9375rem; }
 .m-cockpit > header { background: var(--profond); color: #fff; border: 0; } .m-cockpit > header :focus-visible { outline-color: #fff; }
@@ -231,12 +287,12 @@
 }
 
 /* ========== chosen pictures: a template that draws nothing on its first screen gives them a band, the others keep their own place ========== */
-.riche:is(.m-cockpit, .m-flux, .m-registre, .m-cabinet, .m-guichet) .a-tete.grand .a-image.photo { display: block; order: -1; flex: 1 0 100%; height: 9rem; border-radius: var(--rc); opacity: 1; }
+.riche:is(.m-opsyla, .m-cockpit, .m-flux, .m-registre, .m-cabinet, .m-guichet) .a-tete.grand .a-image.photo { display: block; order: -1; flex: 1 0 100%; height: 9rem; border-radius: var(--rc); opacity: 1; }
 .m-cockpit .a-tete.grand:has(.photo) { position: relative; }
 .m-signal .a-tete .a-image.photo, .m-nuit .a-tete .a-image.photo { opacity: .8; } .m-pilotage .a-tete .a-image.photo { opacity: 1; } .m-classique .a-tete .a-image.photo { opacity: .4; }
 .m-pilotage .a-image.photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, oklch(from var(--cf) l c h / .92), oklch(from var(--cf) l c h / .5)); }
 @container (min-width: 45rem) {
-  .riche:is(.m-cockpit, .m-flux, .m-registre) .a-tete.grand .a-image.photo { height: 12rem; } .m-classique .a-tete.grand .a-image.photo { opacity: 1; }
+  .riche:is(.m-cockpit, .m-flux, .m-registre) .a-tete.grand .a-image.photo { height: 12rem; } .riche.m-opsyla .a-tete.grand .a-image.photo { order: 3; flex: 1 1 13rem; height: 13rem; border-radius: 24px; box-shadow: var(--ombre); } .m-classique .a-tete.grand .a-image.photo { opacity: 1; }
   .riche.m-cabinet .a-tete.grand .a-image.photo { position: absolute; height: auto; border-radius: 0; opacity: .95; } .riche.m-guichet .a-tete.grand .a-image.photo { position: absolute; height: auto; border-radius: 0; }
 }
 

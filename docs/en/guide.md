@@ -193,14 +193,15 @@ The name, the description, the format (computer or phone) and the voice.
 
 ### Appearance
 
-The color drives every shade. Changing template affects neither the screens, nor the data, nor the processes.
+A new application takes the official “Opsyla” template and its orange. Before creating it, “Visual template” lets you choose another one, or leave it to the AI. Applications from the catalog keep the template chosen for them. The color drives every shade. Changing template affects neither the screens, nor the data, nor the processes.
 
 ![The Appearance page](../images/reglages-apparence.webp)
 
-![The twelve templates on the same application](../images/modeles.webp)
+![The thirteen templates on the same application](../images/modeles.webp)
 
 | Template | For |
 | --- | --- |
+| Opsyla | Every use. This is the official template, in the style of the studio: light gray relief, one vivid color, round buttons on the left, gauges and tubes |
 | Cockpit | Following an activity day to day: deep menu, large light sheet, compact figures and lists |
 | Concierge | Employee requests: opening landscape, access through large cards |
 | Flow | Moving work forward as a team: cases in columns by status |
@@ -216,7 +217,7 @@ The color drives every shade. Changing template affects neither the screens, nor
 
 Every template has a computer and a phone version, filters by status, a search beyond five cases, sortable tables, the trend of figures, a case page with its history and an illustrated sign-in page.
 
-The first screen serves as the home page. Its title, text and buttons form the banner. Concierge, Classic, Editorial and Front desk add access to the other screens the person can open. A screen already opened by a banner button is not repeated there, and the first text of each screen serves as its description.
+The first screen serves as the home page. Its title, text and buttons form the banner. Opsyla, Concierge, Classic, Editorial and Front desk add access to the other screens the person can open. A screen already opened by a banner button is not repeated there, and the first text of each screen serves as its description.
 
 The pictures are drawn by Opsyla from the application's name and color. The fonts come with the studio: the look is the same everywhere, without calling any external site.
 

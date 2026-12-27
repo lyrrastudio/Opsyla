@@ -9,6 +9,7 @@ import { graine, photo, tableau } from './scenes.js';
 
 // duo: the record opens beside the list. cartes: how a list is shown as cards. scene: large picture of the first screen and the sign-in page. acces: the first screen leads to the others through large cards.
 export const RICHES = {
+  opsyla: { scene: 'jauge', cartes: 'rangs', acces: true },
   cockpit: { scene: 'ruban', cartes: 'rangs' }, concierge: { scene: 'horizon', cartes: 'rangs', acces: true }, flux: { scene: 'arches', cartes: 'colonnes' }, cabinet: { scene: 'relief', cartes: 'rangs', duo: true },
   galerie: { scene: 'arches', cartes: 'couvertures' }, signal: { scene: 'ruban', cartes: 'rangs' }, classique: { scene: 'facade', cartes: 'rangs', acces: true }, pilotage: { scene: 'relief', cartes: 'rangs' },
   editorial: { scene: 'horizon', cartes: 'rangs', acces: true }, nuit: { scene: 'ruban', cartes: 'rangs' }, guichet: { scene: 'arches', cartes: 'rangs', acces: true }, registre: { scene: 'facade', cartes: 'rangs' },
