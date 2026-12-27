@@ -15,9 +15,9 @@ Ce guide suit l'exemple « Demandes de formation » : un salarié demande une fo
 
 ## Commencer
 
-Sur l'accueil, quatre chemins mènent à une application.
+Les pages du studio s'ouvrent depuis la barre de boutons ronds, à gauche ; sur une fenêtre étroite, elle passe en haut. L'accueil montre combien d'applications sont publiées, et combien sont en brouillon, en test, en intégration ou en production. Quatre chemins y mènent à une application.
 
-- **La décrire.** Dites qui s'en sert, ce qu'on y saisit et qui décide. « Modèle visuel » fixe l'apparence, ou la laisse au choix de l'IA. « Dicter » apparaît si votre navigateur le permet.
+- **La décrire.** Dites qui s'en sert, ce qu'on y saisit et qui décide. « Modèle visuel » fixe l'apparence, ou la laisse au choix de l'IA. « Dicter » apparaît si votre navigateur le permet. Le bouton rond, au bout de la barre, envoie la demande.
 - **[Choisir une application prête à l'emploi](catalogue.md)**, par secteur ou par domaine.
 - **Partir d'une page vide.**
 - **[Importer un processus existant](importer.md).**
@@ -32,7 +32,7 @@ Vos applications sont rangées sous la demande, chacune montrée telle qu'elle e
 
 Pour les ranger dans des dossiers, ou réunir celles qui ont les mêmes utilisateurs, voir [Dossiers, groupes et mots de passe](groupes.md). Une application peut aussi [naître dans un groupe](groupes.md#créer-une-application-dans-le-groupe).
 
-Le studio suit le réglage clair ou sombre de votre ordinateur. Le menu de votre compte permet d'en choisir un autre.
+Le studio s'ouvre en clair. Le menu de votre compte permet de choisir « Sombre », ou « Automatique » pour suivre le réglage de votre ordinateur.
 
 ![Les applications sur l'accueil](images/applications.webp)
 

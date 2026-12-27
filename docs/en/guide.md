@@ -15,9 +15,9 @@ This guide follows the "Demandes de formation" (training requests) example: an e
 
 ## Getting started
 
-On the home page, four paths lead to an application.
+The studio's pages open from the bar of round buttons on the left; in a narrow window, it moves to the top. The home page shows how many applications are published, and how many are drafts, in test, in integration or in production. Four paths lead to an application.
 
-- **Describe it.** Say who uses it, what they enter and who decides. "Visual template" sets the look, or leaves it to the AI. "Dictate" appears if your browser supports it.
+- **Describe it.** Say who uses it, what they enter and who decides. "Visual template" sets the look, or leaves it to the AI. "Dictate" appears if your browser supports it. The round button at the end of the bar sends the request.
 - **[Pick a ready-made application](catalogue.md)**, by industry or by area of use.
 - **Start from a blank page.**
 - **[Import an existing process](import.md).**
@@ -32,7 +32,7 @@ Your applications are listed under the request, each shown as it really is, with
 
 To file them in folders, or bring together those that have the same users, see [Folders, groups and passwords](groups.md). An application can also be [born in a group](groups.md#creating-an-application-in-the-group).
 
-The studio follows your computer's light or dark setting. Your account menu lets you choose another one.
+The studio opens in light mode. Your account menu lets you choose "Dark", or "Automatic" to follow your computer's setting.
 
 ![Applications on the home page](../images/applications.webp)
 

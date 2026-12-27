@@ -49,5 +49,5 @@ await taille(1440, 900); await pause(500); v('back to a wide screen', await vu('
 
 // An empty list of groups shows how to begin; the look follows the computer until someone chooses.
 await aller('/groupes'); await photo('p-groupes'); v('empty groups', await vu('.page-vide svg')); await cliquer('.page-vide [data-g=creer]'); v('first group', await attendre(`$('dialog[open]')`)); await js(`$('dialog').close()`);
-v('look of the computer', await js(`return document.documentElement.dataset.theme`) === 'auto'); await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await aller(id); await photo('p-sombre'); await taille(390, 844); await pause(400); await photo('t-sombre');
+v('light until someone chooses', await js(`return document.documentElement.dataset.theme`) === 'clair'); await js(`localStorage.setItem('apparence', 'auto'); location.reload()`); await pause(900); v('look of the computer', await js(`return document.documentElement.dataset.theme`) === 'auto'); await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }); await aller(id); await photo('p-sombre'); await taille(390, 844); await pause(400); await photo('t-sombre');
 fin();

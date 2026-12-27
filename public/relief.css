@@ -1,0 +1,158 @@
+/* Opsyla's look: soft sculpted surfaces in cool grays, one orange for what is active. Loaded last.
+   Three depths only: raised (cards, buttons), sunken (fields, tracks), lit (what is chosen or done). */
+:root {
+  --police: Manrope, Outfit, "Avenir Next", "Segoe UI", "Noto Sans", sans-serif;
+  --action: #ff6a00; --action-2: #ff8427; --surf-1: light-dark(#ffffff, #31363f); --surf-2: light-dark(#f0f2f6, #272b33); --fond-1: light-dark(#f2f4f7, #262a31); --fond-2: light-dark(#dfe4ec, #1b1e24);
+  --encre: light-dark(#1f232b, #f2f4f7); --second: light-dark(#5b6371, #b3bac6); --gris: light-dark(#9aa1ac, #7d8694);
+  --etabli: var(--fond-2); --feuille: light-dark(#fbfcfd, #2c313a); --leve: light-dark(#fff, #3b414c); --trait: light-dark(#dfe3ea, #3b414c); --bord: light-dark(#d3d8e1, #4a515e); --champ: light-dark(#8b93a1, #8b93a1);
+  --plan: light-dark(#eef1f5, #23272e); --plan-2: light-dark(#e9ecf2, #23272e); --plan-trait: light-dark(#cdd4df, #3d444f); --doux: light-dark(#ffe9da, #4a3324); --suite: light-dark(#9aa1ac, #7d8694);
+  --clair-o: light-dark(#fff, rgb(255 255 255 / .06)); --sombre-o: light-dark(rgb(120 135 163 / .34), rgb(0 0 0 / .42)); --sombre-2: light-dark(rgb(120 135 163 / .2), rgb(0 0 0 / .3));
+  --fond: linear-gradient(155deg, var(--fond-1), var(--fond-2));
+  --carte-f: linear-gradient(150deg, var(--surf-1), var(--surf-2));
+  --ombre: inset 1px 1px 1px var(--clair-o), -.35rem -.35rem .9rem var(--clair-o), .45rem .6rem 1.4rem var(--sombre-2), .1rem .15rem .35rem var(--sombre-2);
+  --saillie: inset 1px 1px 1px var(--clair-o), -.15rem -.15rem .4rem var(--clair-o), .16rem .24rem .55rem var(--sombre-o);
+  --creux: inset .12rem .16rem .35rem var(--sombre-o), inset -.1rem -.12rem .25rem var(--clair-o);
+  --lit: linear-gradient(180deg, var(--action-2), var(--action) 55%); --halo: inset 0 1px 1px rgb(255 255 255 / .45), inset 0 -1px 2px rgb(190 62 0 / .35), 0 .25rem .8rem rgb(255 106 0 / .32);
+  font-weight: 500;
+}
+:is(.accueil, .maison, .porte, .s, dialog) :is(h1, h2, h3):where(:not(.a *)) { letter-spacing: -.02em; } :is(.accueil, .maison, .porte) :is(h1, h2):where(:not(.a *)) { font-weight: 600; }
+:is(.accueil, .porte) h1:not(.a *)::after { content: ""; display: block; width: 3.4rem; height: .3rem; margin-top: .7rem; border-radius: 99px; background: var(--action); }
+textarea, input { caret-color: var(--action); }
+
+/* Buttons */
+.b:where(:not(.a *)), .rond-b, .bord, .plus-app summary, .histo, :is(details:not([class], .suivi-l *), .ignores, .reprendre, .soucis-d) > summary, .puces-d button, .idees button, .jetons button, .barre-scene .b { border-color: transparent !important; background: var(--carte-f); box-shadow: var(--saillie); transition: box-shadow .16s, translate .16s, color .16s; }
+.b:where(:not(.a *)):hover:not(:disabled), .rond-b:hover:not(:disabled), .bord:hover, .plus-app summary:hover, .histo:hover, .puces-d button:hover, .idees button:hover, .jetons button:hover { background: var(--carte-f); color: var(--lien) !important; }
+.b:where(:not(.a *)):active:not(:disabled), .rond-b:active:not(:disabled), .bord:active, .jetons button:active, .idees button:active { box-shadow: var(--creux); }
+.b.fort:where(:not(.a *)), .assistant .b.doux, .montage .b.fort { background: var(--lit) !important; color: #fff !important; font-weight: 700; box-shadow: var(--halo) !important; }
+.b.fort:hover:not(:disabled), .assistant .b.doux:hover:not(:disabled) { filter: brightness(1.05); color: #fff !important; }
+.b.fort:active:not(:disabled) { box-shadow: inset 0 .15rem .4rem rgb(150 50 0 / .5) !important; }
+.b.doux { color: var(--lien); } .pied .b.doux { color: var(--lien); }
+.b.danger { color: var(--alerte); }
+:is(.assistant, .demande, .montage) .b[aria-pressed="true"] { background: var(--alerte) !important; color: #fff !important; }
+.histo, .plus-app summary { background: none; box-shadow: none; } .histo:hover, .plus-app summary:hover, .plus-app[open] summary { box-shadow: var(--saillie); }
+.puces-d [aria-pressed="true"], .puces-d [aria-pressed="true"]:hover { background: var(--lit); color: #fff !important; box-shadow: var(--halo); }
+
+/* Segmented controls: a sunken track, the choice lit */
+.vues, .formats, .filtres-app, .langues > div, .outils-plan, .haut .branche { background: var(--plan-2); box-shadow: var(--creux); }
+.vues { padding: .22rem; }
+.langues input:checked + span { background: var(--lit); color: #fff; font-weight: 700; box-shadow: var(--halo); }
+:is(.vues, .filtres-app, .formats) [aria-pressed="true"] { position: relative; isolation: isolate; background: none; color: #fff; font-weight: 700; box-shadow: none; }
+:is(.vues, .filtres-app, .formats) [aria-pressed="true"]::before { content: ""; position: absolute; z-index: -1; inset: 0 auto 0 0; width: 100%; border-radius: 99px; background: var(--lit); box-shadow: var(--halo); }
+.filtres-app [aria-pressed="true"] span { color: #fff; }
+.outils-plan button:hover { background: var(--carte-f); box-shadow: var(--saillie); }
+.onglets [aria-selected="true"], .onglets [aria-selected="true"]:hover { background: var(--carte-f); color: var(--lien); box-shadow: var(--saillie); }
+.onglets { padding: .3rem; margin: -.3rem; }
+
+/* Fields: sunken */
+:is(dialog, .accueil, .s, .porte, .maison) :is(input:not([type=checkbox], [type=radio], [type=color], [type=file], [type=range]), select, textarea):where(:not(.a *, .montage textarea, .grille *, .branche select)) { border-color: transparent; background-color: var(--plan-2); box-shadow: var(--creux); }
+.a-savoir, .connus { box-shadow: none; }
+:is(dialog, .accueil, .s, .maison, .porte) :is(input:not([type=checkbox], [type=radio], [type=color], [type=file], [type=range]), select, textarea):where(:not(.a *, .montage textarea, .grille *, .branche select)):focus-visible { outline: 2px solid var(--action); outline-offset: 0; box-shadow: var(--creux), 0 0 0 5px rgb(255 106 0 / .16); }
+.cherche-app input, .cherche-d input { border-radius: 99px !important; }
+input[type=color]:where(:not(.a *)) { border: 0 !important; border-radius: 12px; background: var(--carte-f) !important; box-shadow: var(--saillie); }
+
+/* Check boxes, radios and switches */
+:is(dialog, .accueil, .s, .maison) input:is([type=checkbox], [type=radio]):where(:not(.a *, .choix-apps *, .langues *)) { appearance: none; -webkit-appearance: none; flex: none; display: inline-grid; place-content: center; width: 1.3rem; height: 1.3rem; margin: 0; border-radius: .42rem; background: var(--carte-f); box-shadow: var(--saillie), inset 0 0 0 1.5px var(--champ); cursor: pointer; }
+:is(dialog, .accueil, .s, .maison) input[type=radio]:where(:not(.a *, .choix-apps *, .langues *)) { border-radius: 50%; }
+:is(dialog, .accueil, .s, .maison) input:is([type=checkbox], [type=radio]):where(:not(.a *, .choix-apps *, .langues *)):is(:checked, :indeterminate) { background: var(--lit); box-shadow: var(--halo); }
+:is(dialog, .accueil, .s, .maison) input[type=checkbox]:where(:not(.a *, .choix-apps *)):checked::before { content: ""; width: .38rem; height: .68rem; border: solid #fff; border-width: 0 2.5px 2.5px 0; rotate: 42deg; translate: 0 -.07rem; }
+:is(dialog, .accueil, .s, .maison) input[type=radio]:where(:not(.a *, .langues *)):checked::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: #fff; }
+/* A setting that is on or off is a switch; a list of choices keeps its boxes. */
+:is(.s, dialog, .accueil, .maison) .coche > input:is([data-r]:not([data-dans]), [name=actif], #reel, [data-profils]):where(:not(.a *)) { width: 2.6rem; height: 1.45rem; border-radius: 99px; place-content: center start; padding: 0 .17rem; background: light-dark(#8b93a1, #565e6c); box-shadow: var(--creux); }
+:is(.s, dialog, .accueil, .maison) .coche > input:is([data-r]:not([data-dans]), [name=actif], #reel, [data-profils]):where(:not(.a *))::before { content: "" !important; width: 1.1rem !important; height: 1.1rem !important; border: 0 !important; border-radius: 50%; background: linear-gradient(150deg, #fff, #e6eaf0); box-shadow: .06rem .1rem .3rem rgb(40 48 64 / .4); rotate: 0deg !important; translate: 0 0 !important; transition: translate .18s; }
+:is(.s, dialog, .accueil, .maison) .coche > input:is([data-r]:not([data-dans]), [name=actif], #reel, [data-profils]):where(:not(.a *)):checked { background: var(--lit); box-shadow: inset 0 .1rem .3rem rgb(150 50 0 / .4); }
+:is(.s, dialog, .accueil, .maison) .coche > input:is([data-r]:not([data-dans]), [name=actif], #reel, [data-profils]):where(:not(.a *)):checked::before { translate: 1.15rem 0 !important; }
+input:is([type=checkbox], [type=radio]):disabled { opacity: .5; cursor: default; }
+@media (forced-colors: active) { input:is([type=checkbox], [type=radio]) { appearance: auto !important; -webkit-appearance: auto !important; } }
+
+/* Cards */
+.haut, .gauche, .droite, .atelier, .rail, .fiche-app, .bloc-g, .qui, .connexion, .suivi-l, .finir, .etale, .trois > section, .depot, .montage form, .produits li, .etape, .liste-groupes li, .dossier, .page-vide, .rayonnage > nav, .adresse-c, .modele-c, .courrier { background: var(--carte-f); box-shadow: var(--ombre); }
+.haut { background: linear-gradient(180deg, var(--surf-1), var(--surf-2)); }
+.dossier:hover, .liste-groupes li:hover { box-shadow: var(--ombre), 0 0 0 2px rgb(255 106 0 / .5); }
+.connus, .bloc-g li, .choix-apps label, .gens > .du-groupe, .secret, .sauvegardes .note-n8n, dialog .texte, .renvois button, .courrier .bloc-g { background: var(--plan-2); box-shadow: var(--creux); border-color: transparent; }
+.etape.attente { background: none; box-shadow: var(--creux); }
+.dans-groupe { background: var(--carte-f); box-shadow: var(--saillie); }
+dialog { border-radius: 28px; background: linear-gradient(150deg, var(--surf-1), var(--surf-2)); box-shadow: inset 1px 1px 1px var(--clair-o), 0 2rem 5rem rgb(40 48 64 / .4); }
+.ajout > div, .plus-app > div, .carte-moi { background: linear-gradient(150deg, var(--surf-1), var(--surf-2)); box-shadow: inset 1px 1px 1px var(--clair-o), .6rem 1rem 2.6rem rgb(70 82 108 / .36); }
+.identite { background: none; }
+.travail { background: var(--carte-f); box-shadow: inset 1px 1px 1px var(--clair-o), .6rem .9rem 2.2rem rgb(70 82 108 / .34); }
+#avis { background: #1f232b; } #avis.erreur { background: var(--alerte); }
+.versions .branches [aria-current] { background: var(--carte-f); box-shadow: var(--ombre); }
+.versions .choix-depot label, .conflit label { border-color: transparent; background: var(--carte-f); box-shadow: var(--saillie); }
+.puce, .versions .marque, .d-issue { background: var(--carte-f); box-shadow: var(--saillie); color: var(--encre); }
+.env, .pied .etat, .avec-agent { box-shadow: inset 0 1px 1px var(--clair-o); }
+.pastille { background: var(--lit); box-shadow: var(--halo); }
+
+/* The rail of pages: on a wide window, five round buttons beside the page */
+.tete::before { inset: 0 -1rem; border-radius: 99px; background: linear-gradient(180deg, var(--surf-1), var(--surf-2)); box-shadow: var(--ombre); clip-path: none; }
+.tete nav { gap: .35rem; background: var(--plan-2); box-shadow: var(--creux); }
+.tete nav a { display: inline-flex; align-items: center; gap: .5rem; } .tete nav a .ico { display: none; }
+.tete nav [aria-current] { background: var(--carte-f); color: var(--lien); box-shadow: var(--saillie); }
+.moi summary { background: var(--carte-f); box-shadow: var(--saillie); } .moi summary:hover, .moi[open] summary { background: var(--carte-f); box-shadow: var(--saillie); }
+@media (min-width: 64rem) {
+  body:has(.tete) { position: relative; box-sizing: border-box; padding: .5rem 1.6rem 1.6rem 7.4rem; } body:has(.tete)::before { content: ""; position: absolute; z-index: -1; inset: .8rem; border-radius: 36px; background: linear-gradient(155deg, var(--fond-1), light-dark(#e6eaf1, #20242b)); box-shadow: var(--ombre); }
+  .tete nav { position: fixed; z-index: 21; left: 1.9rem; top: 50%; translate: 0 -50%; flex-direction: column; gap: 1rem; padding: 1.15rem .62rem; background: linear-gradient(90deg, var(--surf-1), var(--surf-2)); box-shadow: var(--ombre), inset -.1rem -.1rem .4rem var(--sombre-2); }
+  .tete nav a { position: relative; justify-content: center; width: 3.1rem; height: 3.1rem; padding: 0; border-radius: 50%; background: var(--carte-f); color: var(--encre); box-shadow: var(--saillie); }
+  .tete nav a .ico { display: block; width: 1.4rem; height: 1.4rem; }
+  .tete nav a:hover, .tete nav [aria-current] { color: var(--action); } .tete nav [aria-current] { border-radius: 1.15rem; box-shadow: var(--saillie), 0 .3rem 1rem rgb(255 106 0 / .16); }
+  .tete nav a span { position: absolute; left: calc(100% + .85rem); padding: .35rem .8rem; border-radius: 99px; background: #1f232b; color: #fff; font-size: .875rem; font-weight: 600; white-space: nowrap; opacity: 0; translate: -.3rem 0; pointer-events: none; transition: opacity .15s, translate .15s; }
+  .tete nav a:is(:hover, :focus-visible) span { opacity: 1; translate: 0 0; }
+}
+
+/* Home: greeting, gauge, tubes and the request */
+.etabli .bonjour { margin-top: .35rem; color: var(--second); font-size: 1.0625rem; }
+.compteurs { display: contents; } .maison .bord-de-bord { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr) minmax(0, 1fr); gap: 1.1rem 1.25rem; margin-top: 1.1rem; }
+.maison .bord-de-bord :is(.montage, .montage form) { display: contents; } .bord-de-bord .compteur { grid-row: 1 / 3; }
+.bord-de-bord .ailleurs { grid-column: 3; border: 0 !important; border-radius: 24px !important; background: var(--carte-f); box-shadow: var(--ombre); padding: .8rem 1.2rem; font-size: .8438rem; line-height: 1.35; } .bord-de-bord .ailleurs[href$="catalogue"] { grid-row: 1; } .bord-de-bord .ailleurs[href$="importer"] { grid-row: 2; }
+.bord-de-bord .ailleurs:hover { box-shadow: var(--ombre), 0 0 0 2px rgb(255 106 0 / .45); } .bord-de-bord .ailleurs > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } .bord-de-bord .ailleurs b { font-size: .9688rem; }
+.maison.connue .bord-de-bord form > :is(.invite, .suite) { grid-column: 1 / -1; } .bord-de-bord .invite { margin: .1rem 0 0; background: var(--carte-f); box-shadow: var(--ombre); }
+.bord-de-bord .suite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.25rem; } .bord-de-bord .suite > div { padding: 0 !important; }
+/* The request to the AI: a long raised pill, the sparkle at one end and the way to send at the other */
+.invite { display: flex; align-items: flex-end; gap: .7rem; margin: .4rem 1.1rem 1rem; padding: .45rem .5rem .45rem 1.3rem; border-radius: 32px; background: var(--carte-f); box-shadow: var(--saillie); }
+.invite > .ico { flex: none; width: 1.5rem; height: 1.5rem; margin-bottom: .72rem; color: var(--action); }
+.maison .invite textarea, .accueil .montage .invite textarea { flex: 1; min-width: 0; min-height: 0; max-height: 14rem; padding: .75rem .2rem; border: 0; border-radius: 12px; background: none; box-shadow: none; font-size: 1.0625rem; line-height: 1.45; resize: none; field-sizing: content; }
+.invite textarea:focus-visible { outline: 0 !important; } .invite:focus-within { outline: 2px solid var(--action); outline-offset: 2px; }
+.invite .b.fort { flex: none; justify-content: center; width: 2.95rem; height: 2.95rem; min-height: 0; padding: 0; border-radius: 50%; } .invite .b.fort .ico { width: 1.35rem; height: 1.35rem; margin: 0; }
+@media (max-width: 40rem) { .maison .invite textarea { min-height: 4.6rem; } }
+.compteur { display: grid; border-radius: 28px; background: var(--carte-f); box-shadow: var(--ombre); }
+.jauge { position: relative; place-items: center; padding: .7rem; } .jauge > svg { width: 100%; max-width: 11.5rem; border-radius: 50%; background: linear-gradient(150deg, var(--surf-1), var(--surf-2)); box-shadow: var(--ombre); }
+.jauge .creneau { stroke: light-dark(#cfd5df, #454c58); stroke-width: 5.5; stroke-linecap: round; } .jauge .plein { stroke: color-mix(in oklab, #ffa62b, var(--action) calc(var(--i) * 3%)); filter: drop-shadow(0 0 2.5px rgb(255 106 0 / .45)); animation: allume .5s backwards; animation-delay: calc(var(--i) * 14ms); }
+.jauge > div { position: absolute; display: grid; place-content: center; width: 6.7rem; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(150deg, var(--surf-1), var(--surf-2)); box-shadow: var(--creux), 0 0 0 .3rem var(--surf-1); text-align: center; }
+.jauge b { font-size: 1.9rem; font-weight: 700; line-height: 1.1; letter-spacing: -.03em; } .jauge b small { color: var(--second); font-size: 1.05rem; font-weight: 600; } .jauge span { color: var(--second); font-size: .8438rem; }
+.tubes { grid-template-rows: auto 1fr; gap: .7rem; padding: 1.1rem 1.2rem 1rem; } .maison .tubes h2 { margin: 0; font-size: 1.0625rem; font-weight: 700; }
+.maison .tubes li { display: flex; flex-direction: column; } .maison .tubes ul { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .4rem; text-align: center; font-size: .8438rem; }
+.tubes i { position: relative; display: block; flex: 1; width: 2.3rem; min-height: 4.2rem; margin: 0 auto .4rem; overflow: hidden; border-radius: .7rem; background: var(--plan-2); box-shadow: var(--creux); }
+.tubes i::after { content: ""; position: absolute; inset: auto 0 0; height: var(--h); border-radius: .25rem .25rem .7rem .7rem; background: var(--lit); box-shadow: var(--halo); animation: monte .7s cubic-bezier(.2, .8, .2, 1) backwards; }
+.tubes b { display: block; font-weight: 700; } .tubes span { color: var(--second); }
+.bord-de-bord :is(.compteur, .ailleurs, .invite) { animation: pose .5s cubic-bezier(.2, .8, .2, 1) backwards; } .bord-de-bord .tubes { animation-delay: .06s; } .bord-de-bord .ailleurs { animation-delay: .12s; } .bord-de-bord .invite { animation-delay: .18s; }
+@keyframes pose { from { opacity: 0; translate: 0 .8rem; box-shadow: none; } } @keyframes allume { from { stroke: light-dark(#cfd5df, #454c58); filter: none; } } @keyframes monte { from { height: 0; } } @keyframes etend { from { width: 0; } }
+@media (max-width: 64rem) { .maison .bord-de-bord { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .bord-de-bord .compteur { grid-row: 1; } .bord-de-bord .ailleurs { grid-column: auto; grid-row: auto !important; } }
+@media (max-width: 40rem) { .bord-de-bord .ailleurs { grid-column: 1 / -1; } }
+@media (max-width: 40rem) { .bord-de-bord { gap: .9rem; } .jauge { padding: .6rem; } .jauge > div { width: 5.6rem; } .jauge b { font-size: 1.4rem; } .tubes { padding: .9rem .6rem; } .tubes i { width: 1.4rem; } .tubes ul { gap: .1rem !important; } .tubes span { font-size: .8276rem; writing-mode: vertical-rl; rotate: 180deg; height: 4.9rem; margin: .3rem auto 0; text-align: right; } }
+@media (min-width: 64.01rem) { .accueil .montage.plat form { grid-template-rows: auto auto 1fr; } .accueil .plat .ailleurs[href$="catalogue"] { grid-row: 1 / 3 !important; } .accueil .plat .ailleurs[href$="importer"] { grid-row: 3 !important; } }
+.montage form > label { background: none; padding-bottom: 0; color: var(--second); }
+.produits b { background: none; padding-bottom: 0 !important; } .etape h2, .trois h3 { background: none; } .trois h3::before, .produits b::before { content: ""; display: inline-block; width: .6rem; height: .6rem; margin-right: .5rem; border-radius: 50%; background: var(--action); } .trois .repris h3::before { background: var(--oui); } .trois .approche h3::before { background: #f0b400; } .trois .complete h3::before { background: var(--non); }
+.vue { background: var(--plan-2); box-shadow: var(--creux); } .tuile .mini { box-shadow: 0 .75rem 2rem var(--sombre-o); }
+
+/* Bars and progress: a sunken track, filled with orange */
+.barres td:nth-child(2) { padding-block: .45rem; } .barres i { height: .8rem; border-radius: 99px; background: var(--lit); box-shadow: var(--halo); animation: etend .7s cubic-bezier(.2, .8, .2, 1) backwards; }
+.travail .rond { border-color: var(--plan-2); border-top-color: var(--action); }
+
+.rayonnage > nav [aria-current] { background: var(--carte-f); box-shadow: var(--saillie); }
+.b.doux:where(:not(.fort, .a *)) { background: var(--carte-f); }
+
+/* Editor */
+.cherche { box-shadow: var(--creux); } .s .cherche input:not(.a *) { background: none !important; box-shadow: none !important; }
+.grille .puce { background: var(--plan-2); box-shadow: none; }
+.arbre li > button.choisi { background: var(--carte-f); box-shadow: var(--saillie); } .arbre li > button.choisi .ico { color: var(--action); }
+.arbre li > button:hover:not(.choisi) { background: light-dark(rgb(120 135 163 / .12), rgb(255 255 255 / .06)); }
+.regles-liste button.choisi { background: var(--carte-f); box-shadow: var(--saillie); } .regles-liste { padding-top: .3rem; padding-right: .5rem; }
+.assistant { background: var(--plan-2) !important; box-shadow: var(--creux) !important; }
+.plan { background: radial-gradient(var(--plan-trait) 1.2px, transparent 1.2px) 0 0 / 22px 22px var(--plan); box-shadow: var(--creux); }
+.noeud, .carte { background: var(--carte-f); box-shadow: inset 1px 1px 1px var(--clair-o), .3rem .45rem 1rem var(--sombre-o); } .noeud:hover { box-shadow: inset 1px 1px 1px var(--clair-o), .3rem .45rem 1rem var(--sombre-o), 0 0 0 2px rgb(255 106 0 / .4); }
+.noeud.choisi { box-shadow: 0 0 0 2.5px var(--action), .3rem .6rem 1.4rem rgb(255 106 0 / .24); }
+.palette button { border-color: transparent; background: var(--carte-f); box-shadow: var(--saillie); } .palette button:hover:not(:disabled) { box-shadow: var(--saillie), 0 0 0 2px rgb(255 106 0 / .4); } .palette svg { background: var(--plan-2); box-shadow: var(--creux); }
+.palette { padding: .1rem; } .ajout i, .corps-n > i { box-shadow: inset 0 1px 1px var(--clair-o), .1rem .15rem .35rem var(--sombre-2); }
+.bord { background: var(--carte-f); }
+@media (max-width: 47.99rem) { .s .vues.vues.vues { background: linear-gradient(180deg, var(--surf-1), var(--surf-2)); box-shadow: 0 -.4rem 1.2rem var(--sombre-2); } .s .vues.vues [aria-pressed="true"] { color: var(--lien); } .s .vues.vues [aria-pressed="true"]::before { border-radius: 16px; background: var(--carte-f); box-shadow: var(--saillie); } }
+@media (prefers-reduced-motion: reduce) { .jauge .plein, .tubes i::after, .barres i, .bord-de-bord :is(.compteur, .ailleurs, .invite) { animation: none; } }
+@media print { :root { --carte-f: #fff; --ombre: none; --saillie: none; --creux: none; } }

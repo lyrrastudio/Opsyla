@@ -2023,4 +2023,8 @@ export const EN = {
   "Replier les réglages": "Fold the settings",
   "Afficher les réglages": "Show the settings",
   "Écrans et données": "Screens and data",
+  "publiées": "published",
+  "publiée": "published",
+  "État des applications": "Where they stand",
+  "Bonjour, {0}": "Hello, {0}",
 };

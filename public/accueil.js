@@ -1,7 +1,7 @@
 // Home: the request is plugged into what it produces, and each application is shown as it really is.
 import { esc, dessiner } from './rendu.js';
 import { donneesExemple } from './exemple.js';
-import { T, LANGUE, $, api, dire, racine, dialogue, MODES } from './commun.js';
+import { T, LANGUE, $, api, dire, racine, session, dialogue, MODES } from './commun.js';
 import { entete } from './pages.js';
 import { ic } from './icones.js';
 import { creations } from './travaux.js';
@@ -78,7 +78,7 @@ async function ranger(g, a, geste) {
 document.addEventListener('pointerdown', (ev) => { for (const m of document.querySelectorAll('.plus-app[open]')) if (!m.contains(ev.target)) m.open = false; });
 document.addEventListener('keydown', (ev) => { const m = ev.key === 'Escape' && $('.plus-app[open]'); if (m) { m.open = false; $('summary', m).focus(); } });
 export function poserRayon(g) {
-  const z = $('.rayon'); if (!z) return; z.outerHTML = rayon(g); const r = $('.rayon'); if (!g.apps.length) return; filtrer(g);
+  const z = $('.rayon'); if (!z) return; const k = $('.compteurs'), c = k && compteurs(g); if (k && (c !== montres || !k.firstChild)) { k.innerHTML = c; montres = c; } z.outerHTML = rayon(g); const r = $('.rayon'); if (!g.apps.length) return; filtrer(g);
   r.addEventListener('input', (ev) => { if (ev.target.id === 'cherche-app') { cherche = ev.target.value.trim(); filtrer(g); } });
   r.addEventListener('click', async (ev) => {
     const m = ev.target.closest('[data-montre]')?.dataset.montre; if (m) { montre = m; filtrer(g); $(`[data-montre=${m}]`).focus(); return; }
@@ -94,13 +94,21 @@ export function poserRayon(g) {
   r.addEventListener('dragend', () => { tenu = null; eteindre(); });
   r.addEventListener('drop', async (ev) => { const c = cible(ev), quoi = tenu; if (!c) return; ev.preventDefault(); tenu = null; eteindre(); try { await mettre(g, quoi, c.dataset.dossier); } catch (e) { dire(e.message, true); } });
 }
+// Where the applications stand: a gauge of the published ones, then one tube per state.
+const CRANS = 48; let montres = '';
+function compteurs(g) {
+  const l = g.apps.filter((a) => !a.archivee), p = l.filter((a) => a.publiee), n = l.length ? Math.round((p.length / l.length) * CRANS) : 0;
+  const etats = [[T`Brouillon`, l.length - p.length], ...Object.entries(MODES).map(([k, nom]) => [nom, p.filter((a) => a.mode === k).length])], traits = Array.from({ length: CRANS }, (_, i) => `<path class="creneau${i < n ? ' plein' : ''}" style="--i:${i}" d="M100 9v15" transform="rotate(${(i * 360) / CRANS} 100 100)"/>`).join('');
+  return `<div class="compteur jauge"><svg viewBox="0 0 200 200" aria-hidden="true">${traits}</svg><div><b>${p.length}<small> / ${l.length}</small></b><span>${p.length > 1 ? T`publiées` : T`publiée`}</span></div></div>
+    <div class="compteur tubes"><h2>${T`État des applications`}</h2><ul>${etats.map(([nom, k]) => `<li><i style="--h:${l.length ? (k / l.length) * 100 : 0}%"></i><b>${k}</b><span>${nom}</span></li>`).join('')}</ul></div>`;
+}
 export function pageAccueil(g, { galerie }) {
   document.title = 'Opsyla';
   racine.innerHTML = `<main class="maison${g.apps.length ? ' connue' : ''}">${entete('')}<section class="etabli">
-    <h1>${T`Décrivez l’application, Opsyla la construit`}</h1>
+    ${g.apps.length ? `<h1>${T`Bonjour, ${esc(session.compte?.prenom || session.compte?.email || '')}`}</h1><p class="bonjour">${T`Décrivez l’application, Opsyla la construit`}</p><div class="bord-de-bord"><div class="compteurs"></div>` : `<h1>${T`Décrivez l’application, Opsyla la construit`}</h1>`}
     <div class="montage">${formulaireCreation()}
       <svg class="cordons" viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true">${[50, 150, 250].map((y) => `<path d="M0 150C55 150 45 ${y} 100 ${y}"/>`).join('')}</svg>
-      <ul class="produits">${PRODUITS.map(([k, n, t]) => `<li class="${k}"><b>${n}</b><span>${t}</span></li>`).join('')}</ul></div></section>
+      <ul class="produits">${PRODUITS.map(([k, n, t]) => `<li class="${k}"><b>${n}</b><span>${t}</span></li>`).join('')}</ul></div>${g.apps.length ? '</div>' : ''}</section>
     <section class="rayon"></section></main>`; poserRayon(g);
   $('.montage').classList.toggle('actif', !!creations().length); brancherCreation($('.montage'), { galerie });
 }
