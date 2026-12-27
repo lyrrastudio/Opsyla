@@ -101,7 +101,7 @@ body.publiee > div, .cadre, .mini > div { container-type: inline-size; }
 .riche .a-fort b { font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .riche .a-fort small { margin-left: .4rem; color: var(--second); font-size: .8125rem; }
 /* forms */
-.riche form { max-width: 46rem; gap: 1.05rem 1rem; grid-template-columns: minmax(0, 1fr); }
+.riche form[data-formulaire] { max-width: none; } .riche form { max-width: 46rem; gap: 1.05rem 1rem; grid-template-columns: minmax(0, 1fr); }
 .riche .a-champ { gap: .4rem; align-content: start; }
 .riche .a-champ label { font-size: .9063rem; font-weight: 600; }
 .riche .a-champ label span { font-size: .8438rem; }
@@ -218,7 +218,7 @@ body.publiee > div, .cadre, .mini > div { container-type: inline-size; }
   .riche h1 { font-size: 2rem; }
   .riche .a-grille > :is(.t-graphique:has(+ .t-liste), .t-liste + .t-graphique) { position: sticky; top: var(--colle, 1rem); }
   .riche .a-chiffre strong { font-size: 2.25rem; }
-  .riche .t-formulaire.l12 { max-width: 52rem; padding: 1.6rem; } .riche .l12 form { max-width: none; }
+  .riche .t-formulaire.l12 { padding: 1.6rem; } .riche .l12 form { max-width: none; }
   .riche .l12 form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .riche .l12 form > :is([data-type=long], [data-type=fichier], [data-type=lignes], [data-type=signature], .a-erreur, .a-envoi, [data-type=texte]:first-child) { grid-column: 1 / -1; }
   .riche .l12 form .a-coche { align-self: end; min-height: 2.85rem; }
   .riche .a-puces { flex: 1 0 100%; order: 3; } .riche .a-cherche { order: 2; } .riche .l12 .a-puces { flex: 0 1 auto; order: 1; } .riche .a-gauche .a-puces { flex: 1 0 100%; order: 3; }
