@@ -15,7 +15,10 @@ r = await f('POST', 'apps', { app: { nom: 'Relances essai', roles: ['commercial'
 r = await f('GET', `apps/${crm}/utilisateurs`); v('profiles of the other applications do not move', r.utilisateurs.length === 2, r.utilisateurs);
 
 // The group's page.
-await aller(`#/groupes/${g}`); v('form in the group', await js(`return !!$('.montage.plat #creer') && $('#creer label').textContent === 'Créer une application dans ce groupe' && $('.connus').innerText.includes('Clients') && $('.connus').innerText.includes('Direction') && $('.connus').innerText.includes('2 utilisateurs')`), await js(`return $('.montage')?.innerText`));
+await aller(`#/groupes/${g}`);
+v('the request looks like a field, the facts like a card', await js(`const o = (s) => getComputedStyle($(s)).boxShadow.split(/,(?![^(]*\\))/).filter((x) => !x.includes('inset')).length; return [o('.invite') === 0, o('.connus') > 0].join()`) === 'true,true');
+v('a click beside the text focuses it', await js(`document.activeElement?.blur(); $('.invite > .ico').dispatchEvent(new MouseEvent('click', { bubbles: true })); return document.activeElement.id`) === 'demande'); await js(`document.activeElement.blur()`);
+v('form in the group', await js(`return !!$('.montage.plat #creer') && $('#creer label').textContent === 'Créer une application dans ce groupe' && $('.connus').innerText.includes('Clients') && $('.connus').innerText.includes('Direction') && $('.connus').innerText.includes('2 utilisateurs')`), await js(`return $('.montage')?.innerText`));
 await photo('groupe-creer'); await cliquer('#demande'); await ecrire('Planifier les visites chez nos clients');
 await js(`$('[data-champ=description]').value = 'Portail'; $('[data-champ=description]').dispatchEvent(new Event('change', { bubbles: true }))`); await pause(700); v('the text typed survives a setting', await js(`return $('#demande').value`) === 'Planifier les visites chez nos clients');
 await cliquer('#creer .fort'); await pause(400); v('request sent', await js(`return $('#demande').value === '' && $('.etat-ia').textContent.length > 10 && $('.travail.actif') !== null`)); v('the page shows it', await js(`return $('.montage').classList.contains('actif')`));

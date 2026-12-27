@@ -44,6 +44,7 @@ export function brancherCreation(zone, { galerie, groupe = null }) {
   const form = $('#creer', zone), texte = $('#demande', zone), ici = () => groupe && { id: groupe.id, nom: groupe.nom, gens: groupe.utilisateurs || 0, profils: !!$('[data-profils]', form)?.checked };
   const nommer = () => { $('#modele span', zone).textContent = T`Modèle visuel : ${modeleVoulu ? T(MODELES[modeleVoulu][0]) : T`au choix de l’IA`}`; }; nommer();
   const debut = sessionStorage.getItem('demande'); if (debut) { sessionStorage.removeItem('demande'); texte.value = debut; texte.focus(); texte.setSelectionRange(debut.length, debut.length); }
+  $('.invite', form).onclick = (ev) => { if (!ev.target.closest('button')) texte.focus(); }; // the whole field is clickable, not only its text
   $('#modele', zone).onclick = () => galerie(EXEMPLE, modeleVoulu, (m) => { modeleVoulu = m; nommer(); }, true);
   const idees = $('.idees', form); if (idees) idees.onclick = (ev) => { const i = ev.target.dataset.idee; if (i) { texte.value = EXEMPLES[i][1]; texte.focus(); } };
   for (const a of form.querySelectorAll('.ailleurs')) a.onclick = () => { if (groupe) vouloir(ici()); else oublierGroupe(); };
