@@ -24,6 +24,7 @@
 /* Palette: one tile per block, with what it looks like */
 .palette { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; } .palette.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .palette button { display: grid; align-content: start; gap: .35rem; padding: .35rem .35rem .5rem; border: 1px solid var(--trait); border-radius: 14px; background: var(--feuille); font-size: .8438rem; font-weight: 500; line-height: 1.25; text-align: center; }
+.droite .palette button:not(:disabled) { cursor: grab; } .palette .leve { opacity: .4; }
 .palette button:hover:not(:disabled) { border-color: light-dark(#ffb27d, #c9682a); box-shadow: var(--ombre); }
 .palette svg { width: 100%; border-radius: 9px; background: var(--plan-2); }
 .palette .t { fill: light-dark(#c4cad4, #717987); } .palette .f { fill: light-dark(#ff6a00, #ff8a33); } .palette .b { fill: var(--feuille); } .palette .n { font: 600 19px var(--police); fill: light-dark(#ff6a00, #ffc9a3); }

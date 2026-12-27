@@ -121,6 +121,12 @@ dialog.demandes-d { box-sizing: border-box; width: min(43rem, calc(100vw - 2rem)
 .poignee-b { position: absolute; z-index: 3; display: grid; place-items: center; width: 30px; height: 34px; padding: 0; border: 0; border-radius: 10px; background: var(--action); color: #fff; box-shadow: var(--ombre); cursor: grab; touch-action: none; }
 .poignee-b[hidden] { display: none; } .poignee-b .ico { stroke-width: 3; }
 .trait-depot { position: fixed; z-index: 50; border-radius: 3px; background: var(--action); pointer-events: none; } .trait-depot[hidden] { display: none; }
+.trait-depot.large, .trait-depot.dedans { box-sizing: border-box; border: 2px dashed var(--action); border-radius: 12px; background: rgb(255 106 0 / .2); box-shadow: 0 0 0 4px rgb(255 106 0 / .12); transition: left .12s, top .12s, width .12s, height .12s; }
+body > .fantome.fantome { position: fixed; z-index: 60; left: 0; top: 0; display: flex; align-items: center; gap: .45rem; max-width: 18rem; pointer-events: none; will-change: transform; }
+.fantome:not(.carte) { padding: .5rem .9rem .5rem .6rem; border-radius: 99px; background: var(--action); color: light-dark(#1f232b, #14161c); font-weight: 600; box-shadow: 0 .6rem 1.6rem rgb(31 35 43 / .3); } .fantome span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fantome > .ico { flex: none; width: 1.1rem; height: 1.1rem; }
+.fantome.carte .palette { display: block; width: 100%; padding: 0; rotate: -3deg; scale: 1.04; } .fantome.carte .palette button { width: 100%; box-shadow: 0 1rem 2.2rem rgb(31 35 43 / .32), 0 0 0 2px var(--action); }
+.cadre.accueille { outline: 3px solid rgb(255 106 0 / .55); outline-offset: 3px; } .cadre .leve { opacity: .35; } .arbre .leve { opacity: .5; }
+@media (prefers-reduced-motion: reduce) { .trait-depot { transition: none !important; } }
 body.glisse, body.glisse * { cursor: grabbing !important; user-select: none !important; }
 dialog.fenetre-p { width: min(76rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); box-sizing: border-box; overflow: auto; }
 .proposition { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr); gap: 1.5rem; margin-bottom: 1.25rem; }

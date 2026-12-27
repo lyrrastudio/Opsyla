@@ -108,14 +108,13 @@ dialog { border-radius: 28px; background: linear-gradient(150deg, var(--surf-1),
 .bord-de-bord .suite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.25rem; } .bord-de-bord .suite > div { padding: 0 !important; }
 /* The request to the AI: a long raised pill, the sparkle at one end and the way to send at the other */
 .invite { display: flex; align-items: flex-end; gap: .7rem; margin: .4rem 1.1rem 1rem; padding: .45rem .5rem .45rem 1.3rem; border-radius: 32px; background: var(--carte-f); box-shadow: var(--saillie); }
-.invite > .ico { flex: none; width: 1.5rem; height: 1.5rem; margin-bottom: .72rem; color: var(--action); }
-.maison .invite textarea, .accueil .montage .invite textarea { flex: 1; min-width: 0; min-height: 0; max-height: 14rem; padding: .75rem .2rem; border: 0; border-radius: 12px; background: none; box-shadow: none; font-size: 1.0625rem; line-height: 1.45; resize: none; field-sizing: content; }
+.invite > .ico { flex: none; align-self: flex-start; width: 1.5rem; height: 1.5rem; margin-top: .75rem; color: var(--action); }
+.maison .invite textarea, .accueil .montage .invite textarea { flex: 1; box-sizing: border-box; min-width: 0; min-height: calc(3lh + 1.5rem); max-height: 14rem; padding: .75rem .2rem; border: 0; border-radius: 12px; background: none; box-shadow: none; font-size: 1.0625rem; line-height: 1.45; resize: none; field-sizing: content; }
 .invite textarea:focus-visible { outline: 0 !important; } .invite:focus-within { outline: 2px solid var(--action); outline-offset: 2px; }
 .invite .b.fort { flex: none; justify-content: center; width: 2.95rem; height: 2.95rem; min-height: 0; padding: 0; border-radius: 50%; } .invite .b.fort .ico { width: 1.35rem; height: 1.35rem; margin: 0; }
 /* On a group page the request is sunken, like every field, and what the AI already knows is a raised card. */
 .invite { cursor: text; } .invite .b { cursor: pointer; }
 .invite:has(+ .suite .connus) { background: var(--plan-2); box-shadow: var(--creux); } .suite .connus { background: var(--carte-f); box-shadow: var(--saillie); }
-@media (max-width: 40rem) { .maison .invite textarea { min-height: 4.6rem; } }
 .compteur { display: grid; border-radius: 28px; background: var(--carte-f); box-shadow: var(--ombre); }
 .jauge { position: relative; place-items: center; padding: .7rem; } .jauge > svg { width: 100%; max-width: 11.5rem; border-radius: 50%; background: linear-gradient(150deg, var(--surf-1), var(--surf-2)); box-shadow: var(--ombre); }
 .jauge .creneau { stroke: light-dark(#cfd5df, #454c58); stroke-width: 5.5; stroke-linecap: round; } .jauge .plein { stroke: color-mix(in oklab, #ffa62b, var(--action) calc(var(--i) * 3%)); filter: drop-shadow(0 0 2.5px rgb(255 106 0 / .45)); animation: allume .5s backwards; animation-delay: calc(var(--i) * 14ms); }

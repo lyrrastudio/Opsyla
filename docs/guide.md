@@ -60,6 +60,8 @@ Un champ choisi dans un formulaire montre son nom, s'il est obligatoire, ses cho
 
 En mode « Essayer », remplissez un formulaire, le schéma s'allume étape par étape. Rien n'est écrit dans n8n pendant cet essai. « Recommencer l'essai » repart de zéro. Sous l'aperçu, choisissez ordinateur, tablette ou téléphone, et « Données d'exemple » pour voir l'écran rempli.
 
+Pour ajouter un bloc, prenez-le dans le panneau de droite et déposez-le à l'endroit voulu de l'écran. Il suit la souris et une bande orange montre où il va se poser. Un clic l'ajoute à la fin de l'écran. Les lignes de 2, 3 ou 4 colonnes se glissent de la même façon.
+
 Glissez les écrans et les blocs pour changer leur ordre, dans la liste de gauche ou dans l'aperçu. Au clavier : Alt et les flèches haut et bas.
 
 ### Lignes et colonnes

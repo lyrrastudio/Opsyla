@@ -17,6 +17,8 @@ r = await f('GET', `apps/${crm}/utilisateurs`); v('profiles of the other applica
 // The group's page.
 await aller(`#/groupes/${g}`);
 v('the request looks like a field, the facts like a card', await js(`const o = (s) => getComputedStyle($(s)).boxShadow.split(/,(?![^(]*\\))/).filter((x) => !x.includes('inset')).length; return [o('.invite') === 0, o('.connus') > 0].join()`) === 'true,true');
+const lignes = `const t = $('#demande'), c = getComputedStyle(t); return (t.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom)) / parseFloat(c.lineHeight)`;
+v('three lines to write in: group', await js(lignes) >= 2.99, await js(lignes)); await aller(''); v('three lines to write in: home', await js(lignes) >= 2.99, await js(lignes)); await aller(`#/groupes/${g}`);
 v('a click beside the text focuses it', await js(`document.activeElement?.blur(); $('.invite > .ico').dispatchEvent(new MouseEvent('click', { bubbles: true })); return document.activeElement.id`) === 'demande'); await js(`document.activeElement.blur()`);
 v('form in the group', await js(`return !!$('.montage.plat #creer') && $('#creer label').textContent === 'Créer une application dans ce groupe' && $('.connus').innerText.includes('Clients') && $('.connus').innerText.includes('Direction') && $('.connus').innerText.includes('2 utilisateurs')`), await js(`return $('.montage')?.innerText`));
 await photo('groupe-creer'); await cliquer('#demande'); await ecrire('Planifier les visites chez nos clients');

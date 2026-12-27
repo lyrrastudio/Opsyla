@@ -60,6 +60,8 @@ A field selected in a form shows its name, whether it is required, its choices, 
 
 In "Try" mode, fill in a form and the diagram lights up step by step. Nothing is written to n8n during this trial. "Restart the trial" starts over. Under the preview, choose computer, tablet or phone, and "Sample data" to see the screen filled in.
 
+To add a block, take it from the panel on the right and drop it where you want it on the screen. It follows the mouse, and an orange band shows where it will land. A click adds it at the end of the screen. Rows of 2, 3 or 4 columns are dragged the same way.
+
 Drag screens and blocks to change their order, in the list on the left or in the preview. On the keyboard: Alt and the up and down arrows.
 
 ### Rows and columns

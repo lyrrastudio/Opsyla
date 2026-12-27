@@ -5,7 +5,7 @@ await aller(''); await photo('h0'); v('first visit: large welcome', await js(`re
 const ids = []; for (const a of APPLICATIONS.slice(0, 5)) ids.push((await f('POST', 'apps', { app: construire(a, { langue: 'fr', agent: false }) })).app.id);
 const p = await f('POST', `apps/${ids[0]}/publier`, {});  if (!p.publieLe) console.log(p); v('published', !!p.publieLe);
 await aller('/ia'); await aller(''); await photo('h1');
-v('applications moved up', await js(`return $('.rayon h2').getBoundingClientRect().top`) < 540, await js(`return $('.rayon h2').getBoundingClientRect().top`));
+v('applications moved up', await js(`return $('.rayon h2').getBoundingClientRect().top`) < 600, await js(`return $('.rayon h2').getBoundingClientRect().top`));
 v('filters', await js(`return $('.filtres-app').innerText.replace(/\\s+/g, ' ')`) === 'Toutes 5 Publiées 1 Brouillons 4', await js(`return $('.filtres-app').innerText`));
 const visibles = () => js(`return $$('.rayon .tuile:not([hidden]) h3').map((x) => x.innerText)`), noms = await visibles();
 await js(`$('#cherche-app').focus()`); await ecrire(noms[2].normalize('NFD').replace(/\p{M}/gu, '').toUpperCase()); await pause(200); v('search without accents', (await visibles()).includes(noms[2]) && (await visibles()).length < 5, await visibles());

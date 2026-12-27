@@ -2029,4 +2029,5 @@ export const EN = {
   "Bonjour, {0}": "Hello, {0}",
   "Opsyla": "Opsyla",
   "Modèle officiel : reliefs gris clair, une couleur vive, boutons ronds à gauche, jauges et tubes. Convient à tout.": "Official template: soft light gray relief, one vivid color, round buttons on the left, gauges and tubes. Suits everything.",
+  "Glissez un bloc à l’endroit voulu de l’écran, ou cliquez dessus pour l’ajouter à la fin.": "Drag a block to where you want it on the screen, or click it to add it at the end.",
 };
