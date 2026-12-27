@@ -142,7 +142,7 @@ dialog { border-radius: 28px; background: linear-gradient(150deg, var(--surf-1),
 
 /* Editor */
 .cherche { box-shadow: var(--creux); } .s .cherche input:not(.a *) { background: none !important; box-shadow: none !important; }
-.grille .puce { background: var(--plan-2); box-shadow: none; }
+.grille .puce { background: var(--plan-2); box-shadow: none; } .case.oui { border-color: transparent; background: var(--lit); box-shadow: var(--halo); }
 .arbre li > button.choisi { background: var(--carte-f); box-shadow: var(--saillie); } .arbre li > button.choisi .ico { color: var(--action); }
 .arbre li > button:hover:not(.choisi) { background: light-dark(rgb(120 135 163 / .12), rgb(255 255 255 / .06)); }
 .regles-liste button.choisi { background: var(--carte-f); box-shadow: var(--saillie); } .regles-liste { padding-top: .3rem; padding-right: .5rem; }
