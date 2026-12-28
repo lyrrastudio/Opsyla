@@ -11,7 +11,7 @@ import { ouvrirPartage } from './sources.js';
 
 const ICONES = { texte: 'titre', long: 'texte', nombre: 'chiffre', date: 'calendrier', choix: 'choix', fiche: 'table', ouinon: 'coche', fichier: 'trombone', calcul: 'calcul', lignes: 'lignes', signature: 'signature' }, sorte = (c) => ('formule' in c ? 'calcul' : c.signature ? 'signature' : c.type);
 const GENRE = (type) => ({ nombre: 'n', calcul: 'n', ouinon: 'b' }[type] || 's'); // what n8n stores in the column: it cannot change type
-const LARGEURS = { long: 260, nombre: 170, ouinon: 120, date: 150 }, PAQUET = 200;
+const LARGEURS = { long: 260, nombre: 170, ouinon: 135, date: 150 }, PAQUET = 200;
 const OPS = { contient: T`contient`, egal: T`est égal à`, different: T`est différent de`, superieur: T`est supérieur à`, inferieur: T`est inférieur à`, vide: T`est vide`, rempli: T`est rempli` };
 const opsDe = (type) => (type === 'ouinon' ? ['egal'] : ['fichier', 'lignes'].includes(type) ? ['rempli', 'vide'] : ['nombre', 'date'].includes(type) ? ['egal', 'different', 'superieur', 'inferieur', 'vide', 'rempli'] : ['contient', 'egal', 'different', 'vide', 'rempli']);
 const sansValeur = (op) => ['vide', 'rempli'].includes(op);

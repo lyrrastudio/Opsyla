@@ -35,7 +35,7 @@ node serveur/server.js
 ```
 
 1. In n8n, an owner or admin opens the settings, then "Instance-level MCP", and enables MCP access. See the [n8n documentation](https://docs.n8n.io/connect/connect-to-n8n-mcp-server).
-2. Open http://localhost:8090 and enter the address of your n8n.
+2. Open http://localhost:8090. A page introduces Opsyla; "Open the studio" leads to the studio (http://localhost:8090/studio), where you enter the address of your n8n.
 3. Sign in with an n8n owner or admin account, then allow Opsyla to create workflows and tables.
 
 After that, everyone signs in with their usual n8n account, including two-factor codes. The password is passed to n8n and is not kept.

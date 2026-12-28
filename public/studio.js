@@ -186,11 +186,11 @@ function etatHaut() {
 }
 racine.addEventListener('click', async (ev) => {
   const q = ev.target.closest('[data-moi]')?.dataset.moi; if (!q) return;
-  if (q === 'sortir') { await api('deconnexion', {}).catch(() => {}); location.href = '/'; }
+  if (q === 'sortir') { await api('deconnexion', {}).catch(() => {}); location.href = '/studio'; }
   if (q === 'detacher') {
     const m = $('.moi'); if (m) m.open = false;
     const d = dialogue(`<h2>${T`Rattacher un autre n8n`}</h2><p>${T`Le studio oublie ${esc(session.n8n)} et tout le monde est déconnecté. Rien n’est supprimé dans ce n8n.`}</p><p>${T`Les applications publiées s’arrêtent jusqu’à ce que vous les publiiez dans le nouveau n8n. Leurs dossiers restent dans l’ancien.`}</p><div class="fin"><button class="b" data-fin>${T`Garder ce n8n`}</button><button class="b fort" data-ok>${T`Détacher ce n8n`}</button></div>`);
-    $('[data-ok]', d).onclick = async () => { try { await api('n8n/detacher', {}); location.href = '/'; } catch (e) { d.close(); dire(e.message, true); } };
+    $('[data-ok]', d).onclick = async () => { try { await api('n8n/detacher', {}); location.href = '/studio'; } catch (e) { d.close(); dire(e.message, true); } };
   }
 });
 racine.addEventListener('change', (ev) => { if ('branche' in ev.target.dataset && ev.target.closest('.haut')) location.hash = sel.quoi === 'app' ? `#/${sel.page}/${ev.target.value}` : ev.target.value; });
@@ -284,14 +284,14 @@ function apercu(suivre) {
   $('.barre-scene').innerHTML = `${lecture() || ['regles', 'connexion'].includes(sel.quoi) ? '' : `<div class="formats modes" role="group" aria-label="${T`Usage de l’aperçu`}">${[['modifier', T`Modifier`, T`Un clic choisit un élément et ouvre ses réglages`], ['essayer', T`Essayer`, T`L’aperçu se comporte comme l’application`]].map(([k, nom, aide]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}" title="${aide}">${nom}</button>`).join('')}</div>`}<div class="formats" role="group" aria-label="${T`Format de l’aperçu`}">${Object.entries(LARGEURS).map(([k, [nom, i]]) => `<button type="button" data-largeur="${k}" aria-pressed="${k === largeurDe()}" title="${nom}" aria-label="${nom}">${ic(i)}</button>`).join('')}</div>${sel.quoi === 'connexion' ? '' : `<button type="button" class="b petit" data-exemples aria-pressed="${exemples}">${T`Données d’exemple`}</button><button type="button" class="b petit rejouer">${T`Recommencer l’essai`}</button>`}`;
   const c = $('.cadre'), y = $('main', c)?.scrollTop || 0; essai.ecran = ecran().id; if (!app().roles.includes(essai.role)) essai.role = app().roles[0];
   if (sel.quoi === 'connexion') { c.innerHTML = dessinerConnexion(app(), {}); $('main', c).inert = true; c.className = `cadre ${lecture() ? '' : 'modifie '}${app().format} l-${largeurDe()}`; poserChangeur(c, 'connexion'); cadrer(); return; }
-  c.innerHTML = dessiner(app(), essai, { bloc: sel.quoi === 'bloc' && modifie() ? sel.bloc : null }); marquerChamp(); if (modifie()) poserChangeur(c, 'accueil'); c.className = `cadre ${modifie() ? 'modifie ' : ''}${app().format} l-${largeurDe()}${suivre === true ? ' arrive' : ''}`; montrerOnglet(c); $('main', c).scrollTop = suivre === true ? 0 : y; cadrer(); voyants(); if (suivre && sel.quoi === 'regles' && $('.atelier').dataset.regle?.split('/')[0] !== sel.ecran) schema(); arriver?.();
+  c.innerHTML = dessiner(app(), essai, { bloc: sel.quoi === 'bloc' && modifie() ? sel.bloc : null }); marquerChamp(); c.className = `cadre ${modifie() ? 'modifie ' : ''}${app().format} l-${largeurDe()}${suivre === true ? ' arrive' : ''}`; if (modifie()) poserChangeur(c, 'accueil'); montrerOnglet(c); $('main', c).scrollTop = suivre === true ? 0 : y; cadrer(); voyants(); if (suivre && sel.quoi === 'regles' && $('.atelier').dataset.regle?.split('/')[0] !== sel.ecran) schema(); arriver?.();
 }
 // A visible way in, even for the templates that show no picture on their first screen until one is chosen.
 function poserChangeur(c, place) {
   const z = $(place === 'connexion' ? '.a-entree > header' : '.a-tete.grand', c); if (!z || lecture()) return;
   z.insertAdjacentHTML('beforeend', `<button type="button" class="a-changer" data-changer="${place}">${ic('image')}${place === 'connexion' || app().images?.accueil || $('.a-image', z).offsetHeight ? T`Changer l’image` : T`Ajouter une image`}</button>`);
   // The button never covers a button of the application: other corner, otherwise in the flow of the heading.
-  const b = z.lastElementChild, gene = () => { const r = b.getBoundingClientRect(); return [...z.querySelectorAll('[data-bouton]')].some((x) => { const q = x.getBoundingClientRect(); return q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; }); };
+  const b = z.lastElementChild, gene = () => { const r = b.getBoundingClientRect(); return [...z.querySelectorAll('.a-bouton')].some((x) => { const q = x.getBoundingClientRect(); return q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; }); };
   for (const place of ['en-bas', 'en-haut', 'en-ligne']) { if (!gene()) break; b.className = `a-changer ${place}`; }
   z.toggleAttribute('data-image-choisie', sel.quoi === 'image' && sel.image === place);
 }
@@ -642,7 +642,7 @@ function reglagesNoeud(n, p) {
       + `<h3>${T`Champs à remplir`}</h3>${remplis.map((k) => appartenir(k.nom, n, 'champs', k.id)).join('')}<p class="aide">${T`Rien de coché : l’agent écrit seulement son avis dans le suivi.`}</p><h3>${T`Ce qu’il peut lire`}</h3>${t?.champs.some((k) => k.type === 'fichier' && !k.signature) ? coche(T`Les documents joints au dossier`, n, 'documents') : `<p class="aide">${T`Pour lire une facture, ajoutez à la table un champ « Document ».`}</p>`}${autresTables.map((x) => appartenir(T`Table « ${x.nom} »`, n, 'tables', x.id)).join('')}
       <h3>${T`Coût estimé`}</h3><p class="aide">${m ? (m.entree || m.sortie ? T`Environ ${euros(c.euros)} par dossier avec ${m.id} (${nombre(c.entree)} tokens lus, ${nombre(c.sortie)} écrits).` : T`${m.id} (${NOMS_IA[fournisseur]}) : aucun coût compté.`) : T`Aucun modèle n’est indiqué pour ${NOMS_IA[fournisseur]}.`}</p>${m?.entree ? `<details><summary>${T`Comparer les modèles, pour 1 000 dossiers`}</summary><table>${Object.values(g.ia.fournisseurs).flatMap((x) => x.modeles).filter((x) => x.entree).map((x) => `<tr><td>${esc(x.id)}</td><td class="n">${euros(coutAgent(n, t, x).euros * 1000)}</td></tr>`).join('')}</table></details>` : ''}`;
   }
-  const autres = Object.fromEntries(p.noeuds.filter((x) => x !== n && x.type !== 'depart').map((x) => [x.id, `${NOEUDS[x.type][0]} : ${resumer(x, t)}`.slice(0, 60)]));
+  const autres = Object.fromEntries(p.noeuds.filter((x) => x !== n && x.type !== 'depart').map((x) => [x.id, (x.type === 'tache' ? resumer(x, t) : `${NOEUDS[x.type][0]} : ${resumer(x, t)}`).slice(0, 60)]));
   h += `<h3>${T`Ensuite`}</h3>${sortiesDe(n).map(([k, nom]) => { const v = p.liens.filter((l) => l.de === n.id && l.sortie === k), id = `suite-${k}`; return `<div class="r"><label for="${id}">${nom ? T`Si « ${nom} »` : T`Étape suivante`}</label><select id="${id}" data-suite="${k}">${options({ '': T`Fin du processus`, ...autres }, v[0]?.vers)}</select>${v.length > 1 ? `<small>${T`${v.length} étapes partent d’ici en parallèle.`}</small>` : ''}</div>`; }).join('')}`;
   return h + (n.type === 'depart' ? '' : actions(['oter', T`Supprimer l’étape`, 1]));
 }
@@ -717,5 +717,5 @@ async function aller() {
 }
 window.addEventListener('hashchange', aller);
 const retour = new URLSearchParams(location.search).get('n8n');
-if (retour) { const id = sessionStorage.getItem('reprendre') || ''; sessionStorage.removeItem('reprendre'); history.replaceState(null, '', `/${id ? `#${id}` : ''}`); setTimeout(() => dire(retour === 'ok' ? T`Le studio est relié à n8n. Vous pouvez publier.` : retour, retour !== 'ok'), 300); }
+if (retour) { const id = sessionStorage.getItem('reprendre') || ''; sessionStorage.removeItem('reprendre'); history.replaceState(null, '', `/studio${id ? `#${id}` : ''}`); setTimeout(() => dire(retour === 'ok' ? T`Le studio est relié à n8n. Vous pouvez publier.` : retour, retour !== 'ok'), 300); }
 aller();

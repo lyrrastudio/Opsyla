@@ -25,7 +25,7 @@ export function pageEntree() {
   };
   const dessiner = () => {
     document.title = T`Connexion à Opsyla`;
-    racine.innerHTML = `<main class="porte"><div class="coin"><span class="enseigne">${LOGO}</span>${menuLangue()}</div><h1>${premiere ? T`Reliez Opsyla à votre n8n` : session.compte ? T`Autorisez Opsyla dans n8n` : T`Connectez-vous à Opsyla`}</h1><ol>${etapes()}</ol></main>`;
+    racine.innerHTML = `<main class="porte"><div class="coin"><a class="enseigne" href="/" title="${T`Présentation d’Opsyla`}">${LOGO}</a>${menuLangue()}</div><h1>${premiere ? T`Reliez Opsyla à votre n8n` : session.compte ? T`Autorisez Opsyla dans n8n` : T`Connectez-vous à Opsyla`}</h1><ol>${etapes()}</ol></main>`;
     $('.active input')?.focus();
   };
   const memoire = {}; // the password waits here while the two-factor code is being typed
@@ -40,7 +40,7 @@ export function pageEntree() {
           if (!double) Object.assign(memoire, v); email = memoire.email;
           const r = await api('connexion', { adresse, ...memoire, ...(double ? { code: v.code } : {}) }); delete memoire.motDePasse;
           if (r.relie && suite()) { location.href = suite(); return; }
-          location.replace(`/${location.hash}`); if (!location.search) location.reload();
+          location.replace(`/studio${location.hash}`); if (!location.search) location.reload();
         } catch (e) {
           if (e.double && !double) { double = true; dessiner(); return; }
           if (double && !e.double) { double = false; dessiner(); }

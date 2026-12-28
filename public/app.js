@@ -20,7 +20,7 @@ function redessiner(haut) {
 // Session over, account changed or branch mode changed: go back through the entrance.
 function perdu(err) {
   if (err.connexion) { quitter(); langue = err.connexion.langue; entree.montrer({ ...err, message: err.message }); return true; }
-  if (err.studio) { location.href = `/?suite=${encodeURIComponent(location.pathname)}`; return true; }
+  if (err.studio) { location.href = `/studio?suite=${encodeURIComponent(location.pathname)}`; return true; }
   return false;
 }
 async function rafraichir(ouvre) {

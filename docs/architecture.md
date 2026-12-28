@@ -96,7 +96,8 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `serveur/sauvegardes.js`, `public/sauvegardes.js` | Sauvegarde de chaque nuit et restauration |
 | `serveur/grille.js`, `serveur/classeur.js` | Lignes des tables, lecture Excel et CSV |
 | `serveur/importer/` | Lecture des exports, un fichier par système |
-| `public/studio.js`, `public/studio.css` | Éditeur |
+| `public/presentation.js`, `public/presentation.css`, `public/vitrine.js`, `public/aiguillage.js` | Page de présentation, à la racine ; aperçus partagés avec le catalogue ; anciens liens renvoyés vers `/studio` |
+| `public/studio.js`, `public/studio.css` | Éditeur, à l'adresse `/studio` |
 | `public/rendu.js`, `public/riche.js`, `public/app.js` | Dessin des applications, dans l'aperçu et une fois publiées |
 | `public/creation.js` | Formulaire de création, sur l'accueil et dans un groupe |
 | `public/groupe.js`, `public/guichet.js` | Page parent d'un groupe ; connexion et mot de passe oublié |

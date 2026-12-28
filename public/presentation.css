@@ -1,0 +1,74 @@
+/* The presentation page, at the root. Same surfaces as the studio (relief.css): raised, sunken, lit. */
+html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+.presente { max-width: 86rem; margin: 0 auto; padding: 1.1rem 1.5rem 2.5rem; }
+.presente :is(h1, h2, h3, p, ul, ol, figure):where(:not(.a, .a *)) { margin: 0; padding: 0; list-style: none; }
+.presente :is(h1, h2):where(:not(.a *)) { font-weight: 600; letter-spacing: -.035em; text-wrap: balance; }
+.presente h2:where(:not(.a *)) { max-width: 24ch; font-size: clamp(1.8rem, 3.2vw, 2.7rem); line-height: 1.08; }
+.presente h3:where(:not(.a *)) { font-size: 1.2rem; font-weight: 600; line-height: 1.25; }
+.presente p:where(:not(.a *)) { max-width: 62ch; color: var(--second); line-height: 1.55; text-wrap: pretty; }
+.presente main > section { margin-top: clamp(5rem, 10vw, 8.5rem); }
+.presente a.b { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.9rem; padding-inline: 1.35rem; color: inherit; text-decoration: none; }
+
+.tete-p { position: sticky; z-index: 5; top: .8rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .55rem .6rem .55rem 1.2rem; border-radius: 99px; background: linear-gradient(180deg, var(--surf-1), var(--surf-2)); box-shadow: var(--ombre); }
+.tete-p nav { display: flex; gap: .2rem; } .tete-p nav a { padding: .55rem .95rem; border-radius: 99px; color: var(--second); font-weight: 600; text-decoration: none; white-space: nowrap; } .tete-p nav a:hover { color: var(--lien); box-shadow: var(--saillie); }
+.tete-p > div { display: flex; align-items: center; gap: .6rem; } .tete-p select { min-height: 2.6rem; padding: 0 .8rem; border: 0; border-radius: 99px; background: var(--plan-2); box-shadow: var(--creux); color: inherit; font: inherit; }
+.tete-p a.b { min-height: 2.6rem; }
+
+/* Opening: the sentence on the left, what it becomes on the right */
+.presente main > .ouverture { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4rem); align-items: center; margin-top: clamp(2rem, 6vh, 4rem); }
+.ouverture h1 { font-size: clamp(2.3rem, 4.3vw, 3.75rem); line-height: 1.02; }
+.ouverture .chapo { margin-top: 1.2rem !important; font-size: 1.2rem; }
+.ouverture form { display: grid; gap: .55rem; margin-top: 1.8rem; padding: 1.1rem; border-radius: 26px; background: var(--carte-f); box-shadow: var(--ombre); }
+.ouverture label { font-weight: 600; }
+.ouverture textarea { width: 100%; min-height: calc(4lh + 1.6rem); padding: .8rem 1rem; border: 0; border-radius: 16px; background: var(--plan-2); box-shadow: var(--creux); color: inherit; font: inherit; font-size: 1.05rem; line-height: 1.5; resize: vertical; }
+.ouverture textarea:focus-visible { outline: 2px solid var(--action); outline-offset: 0; }
+.ouverture form .b { justify-self: end; font: inherit; font-weight: 700; min-height: 2.9rem; padding-inline: 1.35rem; }
+.exemples, .modeles-p { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.1rem; }
+.presente :is(.exemples, .modeles-p) button { min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 99px; background: var(--carte-f); box-shadow: var(--saillie); color: inherit; font: inherit; font-weight: 600; }
+.presente :is(.exemples, .modeles-p) button:hover { color: var(--lien); }
+.presente :is(.exemples, .modeles-p) button[aria-pressed="true"] { background: var(--lit); box-shadow: var(--halo); color: #fff; }
+
+.presente .vue { height: auto; padding: .7rem; border-radius: 28px; background: var(--carte-f); box-shadow: var(--ombre); }
+.presente .vue .mini { position: relative; left: auto; top: auto; translate: none; width: 100%; height: auto; aspect-ratio: 1080 / 690; container-type: inline-size; border-radius: 19px; box-shadow: none; }
+.presente .vue .mini > div { position: absolute; width: 1080px; height: 690px; transform: scale(calc(100cqw / 1080px)); }
+.resultat figcaption { margin-top: 1rem; color: var(--second); }
+.chemin { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin-top: 1rem !important; }
+.chemin li { display: flex; align-items: center; gap: .65rem; min-width: 0; padding: .7rem .8rem; border-radius: 18px; background: var(--carte-f); box-shadow: var(--saillie); }
+.chemin i { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 11px; background: var(--lit); color: #fff; box-shadow: var(--halo); }
+.chemin span { min-width: 0; line-height: 1.3; } .chemin b { display: block; color: var(--second); font-size: .8707rem; font-weight: 500; } .chemin em { display: block; font-style: normal; font-weight: 600; overflow-wrap: anywhere; }
+/* The process runs once: the light goes from step to step. */
+@media (prefers-reduced-motion: no-preference) {
+  .chemin i { animation: allumer .35s calc(.35s + var(--i) * .22s) backwards ease-out; } @keyframes allumer { from { background: var(--plan-2); color: var(--second); box-shadow: var(--creux); } }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.etapes-p > ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 3.5vw, 3.5rem); margin-top: 2.4rem; counter-reset: pas; }
+.etapes-p > ol > li { counter-increment: pas; } .etapes-p > ol > li::before { content: counter(pas); display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: 1.1rem; border-radius: 50%; background: var(--carte-f); box-shadow: var(--saillie); color: var(--lien); font-size: 1.25rem; font-weight: 700; }
+.etapes-p li p { margin-top: .5rem; }
+.regle-p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.2rem 2rem; margin-top: 3rem; padding: 1.5rem 1.7rem; border-radius: 26px; background: var(--plan-2); box-shadow: var(--creux); }
+.regle-p > div { display: flex; flex-wrap: wrap; gap: .7rem; } .presente .regle-p p { padding: .75rem 1.1rem; border-radius: 16px; background: var(--f); color: var(--encre); font-weight: 500; } .regle-p b { margin-right: .3rem; font-weight: 700; }
+
+.apparence-p { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4rem); align-items: center; }
+.apparence-p h2 + p { margin-top: 1rem; } .modeles-p { margin-top: 1.6rem; } .dit-modele { min-height: 5em; margin-top: 1.3rem !important; }
+
+.forces-p ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(2rem, 5vw, 5rem); margin-top: 2.2rem; padding: .8rem clamp(1.2rem, 3vw, 2.5rem); border-radius: 30px; background: var(--carte-f); box-shadow: var(--ombre); }
+.forces-p li { display: flex; gap: 1.1rem; padding: 1.5rem 0; border-top: 1px solid var(--trait); } .forces-p li:nth-child(-n + 2) { border-top: 0; }
+.forces-p .ico { width: 1.6rem; height: 1.6rem; margin-top: .05rem; color: var(--action); } .forces-p li p { margin-top: .35rem; }
+
+.chez-vous ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 3.5vw, 3.5rem); margin-top: 2rem; } .chez-vous li { padding-top: 1.2rem; border-top: .3rem solid var(--plan-trait); } .chez-vous li:nth-child(-n + 2) { border-color: var(--action); } .chez-vous li p { margin-top: .5rem; }
+
+.fin-p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2rem; padding: clamp(1.8rem, 4vw, 3.5rem); border-radius: 34px; background: var(--carte-f); box-shadow: var(--ombre); } .fin-p h2 + p { margin-top: .9rem; } .fin-p > div:first-child { flex: 1 1 26rem; } .fin-p > div:last-child { display: flex; flex-wrap: wrap; gap: .7rem; }
+.pied-p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 3rem; }
+
+@media (max-width: 64rem) {
+  .tete-p nav { display: none; }
+  .presente main > .ouverture, .apparence-p { grid-template-columns: minmax(0, 1fr); }
+  .dit-modele { min-height: 0; }
+}
+@media (max-width: 44rem) {
+  .presente { padding: .7rem 1rem 2rem; } .tete-p { padding-left: .9rem; gap: .5rem; } .tete-p .enseigne svg { height: 1.35rem; } .tete-p .enseigne img { width: 1.7rem; height: 1.7rem; } .tete-p a.b { padding-inline: .85rem; } .tete-p select { width: 6.6rem; padding: 0 .5rem; } .tete-p > div { gap: .4rem; }
+  .etapes-p > ol, .chez-vous ul, .forces-p ul, .chemin { grid-template-columns: minmax(0, 1fr); } .forces-p li:nth-child(2) { border-top: 1px solid var(--trait); }
+  .regle-p > div { display: grid; width: 100%; } .fin-p a.b { width: 100%; } .fin-p > div:last-child { width: 100%; }
+  /* On a phone, the preview is the application's own phone layout, at its real size. */
+  .presente .vue { padding: .45rem; } .presente .vue .mini { aspect-ratio: auto; height: 35rem; } .presente .vue .mini > div { width: 100%; height: 100%; transform: none; }
+}

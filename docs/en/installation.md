@@ -25,7 +25,7 @@ cd Opsyla
 node serveur/server.js
 ```
 
-Open http://localhost:8090. To stop the studio, press Ctrl+C in the terminal.
+Open http://localhost:8090, the introduction page, then "Open the studio". The studio has its own address, http://localhost:8090/studio. To stop the studio, press Ctrl+C in the terminal.
 
 To use another port:
 

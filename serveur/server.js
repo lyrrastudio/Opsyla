@@ -495,7 +495,7 @@ const service = http.createServer((req, res) => avecLangue(langueDe(req), async 
     if (q.studio?.prolonger) q.studio.prolonger(res, '/');
     if (u.pathname === '/n8n/retour') {
       let suite = 'ok'; try { rattachable(q); await mcp.terminer(u.searchParams); } catch (e) { suite = e.message; }
-      res.writeHead(302, { location: `/?n8n=${encodeURIComponent(suite)}` }); return res.end();
+      res.writeHead(302, { location: `/studio?n8n=${encodeURIComponent(suite)}` }); return res.end();
     }
     for (const r of table) { const m = r.m === req.method && r.re.exec(u.pathname); if (!m) continue;
       if (u.pathname.startsWith('/api/') && !q.studio && !LIBRES.has(`${req.method} ${u.pathname}`)) throw new Erreur(401, T`Votre session est terminée. Rechargez la page pour vous reconnecter.`);
@@ -522,7 +522,8 @@ const service = http.createServer((req, res) => avecLangue(langueDe(req), async 
     }
     const ig = /^\/groupe\/([a-z][a-z0-9_]{0,29})\/image\/([0-9a-f]{36}\.(?:png|jpg|webp))$/.exec(u.pathname);
     if (ig) { const g = groupes.trouver(ig[1]); if (g.images?.connexion?.fichier !== ig[2] && !(q.studio && groupes.voit(g, q.studio))) accueillir({ id: g.id }, q); return image(ig[2], `groupe.${g.id}`, res); }
-    const f = u.pathname === '/' ? 'studio.html' : /^\/app\/[a-z0-9_]+\/?$/.test(u.pathname) ? 'app.html' : /^\/groupe\/[a-z0-9_]+\/?$/.test(u.pathname) ? 'groupe.html' : /^\/polices\/[A-Za-z-]+\.(ttf|woff2)$/.test(u.pathname) ? u.pathname.slice(1) : path.basename(u.pathname);
+    if (u.pathname === '/' && (u.searchParams.has('suite') || u.searchParams.has('n8n'))) { res.writeHead(302, { location: `/studio${u.search}` }); return res.end(); }
+    const f = u.pathname === '/' ? 'presentation.html' : /^\/studio\/?$/.test(u.pathname) ? 'studio.html' : /^\/app\/[a-z0-9_]+\/?$/.test(u.pathname) ? 'app.html' : /^\/groupe\/[a-z0-9_]+\/?$/.test(u.pathname) ? 'groupe.html' : /^\/polices\/[A-Za-z-]+\.(ttf|woff2)$/.test(u.pathname) ? u.pathname.slice(1) : path.basename(u.pathname);
     const c = path.join(PUBLIC, f); if (!MIME[path.extname(c)] || !fs.existsSync(c)) throw new Erreur(404, T`Page introuvable.`);
     res.writeHead(200, { 'content-type': MIME[path.extname(c)], 'cache-control': f.startsWith('polices/') ? 'public, max-age=2592000' : 'no-cache' }); res.end(fs.readFileSync(c));
   } catch (e) { if (!(e instanceof Erreur)) console.error(e); if (!res.headersSent) json(e instanceof Erreur ? e.code : 500, { erreur: e instanceof Erreur ? e.message : T`Erreur interne du studio.`, ...(e instanceof Erreur ? e.plus : {}) }); }

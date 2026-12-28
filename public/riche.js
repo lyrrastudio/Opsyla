@@ -53,7 +53,7 @@ function chiffre(b, t, app, e) {
     if (ages.length > 2) { const cumul = Array.from({ length: 20 }, (_, i) => poids(ls.filter((l) => (Date.now() - new Date(l.createdAt)) / 864e5 >= long * (1 - i / 19) - 1e-6))); const { ligne, aire } = trace(cumul, 120, 36); suite = `<svg class="a-tendance" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"><path class="g-aire" d="${aire}"/><path class="g-ligne" d="${ligne}"/></svg>`; }
     if (recents > 0) suite += `<em>${esc(T`+${nombreCourt(recents)} en 7 jours`)}</em>`;
   }
-  return `<div class="a-chiffre"><span>${esc(b.texte)}</span><strong>${nombreCourt(n)}${b.unite ? `<small>${esc(b.unite)}</small>` : ''}</strong>${suite}</div>`;
+  return `<div class="a-chiffre"><span>${esc(b.texte)}</span><strong style="--n:${(String(nombreCourt(n)).length * .57 + (b.unite ? .3 + b.unite.length * .42 : 0)).toFixed(2)}">${nombreCourt(n)}${b.unite ? `<small>${esc(b.unite)}</small>` : ''}</strong>${suite}</div>`;
 }
 // "Montant (€)": the unit moves next to the number.
 const UNITE = /\s*\(([^)]{1,4})\)\s*$/, unite = (c) => UNITE.exec(c.nom)?.[1] || '';

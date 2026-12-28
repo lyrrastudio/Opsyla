@@ -15,6 +15,10 @@ Ce guide suit l'exemple « Demandes de formation » : un salarié demande une fo
 
 ## Commencer
 
+À la racine du studio, une page présente Opsyla avec de vrais écrans : une phrase d'exemple devient une application et son processus, et les treize modèles visuels s'essaient d'un clic. Écrivez votre propre phrase, puis « Créer cette application » : elle vous attend dans le studio, après la connexion. Les anciens liens du studio, qui passaient par la racine, fonctionnent toujours.
+
+![La page de présentation, à la racine](images/presentation.webp)
+
 Les pages du studio s'ouvrent depuis la barre de boutons ronds, à gauche ; sur une fenêtre étroite, elle passe en haut. L'accueil montre combien d'applications sont publiées, et combien sont en brouillon, en test, en intégration ou en production. Quatre chemins y mènent à une application.
 
 ![L'accueil du studio](images/accueil.webp)

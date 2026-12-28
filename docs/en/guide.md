@@ -15,6 +15,10 @@ This guide follows the "Demandes de formation" (training requests) example: an e
 
 ## Getting started
 
+At the root of the studio, a page introduces Opsyla with real screens: a sample sentence becomes an application and its process, and the thirteen visual templates can be tried with a click. Write your own sentence, then "Create this app": it waits for you in the studio, after signing in. Old studio links, which went through the root, still work.
+
+![The introduction page, at the root](../images/presentation.webp)
+
 The studio's pages open from the bar of round buttons on the left; in a narrow window, it moves to the top. The home page shows how many applications are published, and how many are drafts, in test, in integration or in production. Four paths lead to an application.
 
 ![The studio's home page](../images/accueil.webp)

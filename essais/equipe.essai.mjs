@@ -48,7 +48,7 @@ await js(`const s = $('[data-tous]'); s.value = 'consulter'; s.dispatchEvent(new
 await js(`$('[data-retirer="nouvelle@example.test"]').click()`); v('person removed', await attendre(`!$('[data-de="nouvelle@example.test"]')`));
 // Screens, on the member's side.
 await js(`await fetch('/api/deconnexion', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); await fetch('/api/connexion', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(${JSON.stringify(M)}) })`);
-await cdp('Page.navigate', { url: `${B}/?m#` }); await pause(1500); await photo('e3');
+await cdp('Page.navigate', { url: `${B}/studio?m#` }); await pause(1500); await photo('e3');
 let t = await js(`const l = $('[data-app="${id}"]'); return l && $$('[data-app="${id}"] :is(.plus-app, .pied)').map((x) => x.textContent).join(' ')`); v('card without reserved actions', typeof t === 'string' && !/Utilisateurs|Suivi|Archiver|Partager/.test(t), t);
 await aller(`#${id}`); await attendre(`$('.s.lecture')`); t = await js(`return { pub: !!$('[data-a=publier]'), ia: getComputedStyle($('.assistant')).display, note: $('.haut .note').textContent, champ: $('.droite input').disabled }`); v('editor for viewing', !t.pub && t.ia === 'none' && /consultation/.test(t.note) && t.champ, t); await photo('e4');
 await js(`$('[data-choix-app]').click()`); await pause(300); t = await js(`return $('.bas-arbre').innerText`); v('neither Users nor Team', !/Utilisateurs|Équipe/.test(t), t);

@@ -96,7 +96,8 @@ The server is written in JavaScript for Node.js, without dependencies. The inter
 | `serveur/sauvegardes.js`, `public/sauvegardes.js` | Nightly backup and restoration |
 | `serveur/grille.js`, `serveur/classeur.js` | Table rows, reading Excel and CSV |
 | `serveur/importer/` | Reading exports, one file per system |
-| `public/studio.js`, `public/studio.css` | Editor |
+| `public/presentation.js`, `public/presentation.css`, `public/vitrine.js`, `public/aiguillage.js` | Introduction page, at the root; previews shared with the catalogue; old links sent on to `/studio` |
+| `public/studio.js`, `public/studio.css` | Editor, at `/studio` |
 | `public/rendu.js`, `public/riche.js`, `public/app.js` | Drawing applications, in the preview and once published |
 | `public/creation.js` | Creation form, on the home page and in a group |
 | `public/groupe.js`, `public/guichet.js` | Parent page of a group; signing in and forgotten password |

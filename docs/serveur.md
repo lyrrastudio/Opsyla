@@ -46,7 +46,7 @@ Deux conteneurs démarrent. Caddy reçoit les visiteurs, obtient le certificat h
 
 ## Premier démarrage
 
-1. Ouvrez `https://studio.exemple.fr` et entrez avec un compte n8n propriétaire ou administrateur.
+1. Ouvrez `https://studio.exemple.fr/studio` et entrez avec un compte n8n propriétaire ou administrateur.
 2. Autorisez le studio sur la page de n8n.
 3. Dans « Réglages de l'IA », choisissez Anthropic, OpenAI ou une IA locale : Claude Code n'est pas dans l'image. La clé se saisit dans n8n.
 

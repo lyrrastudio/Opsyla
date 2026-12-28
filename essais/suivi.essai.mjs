@@ -28,5 +28,5 @@ r = await f('GET', `${A}donnees`); v('nothing internal sent to users', !JSON.str
 await cdp('Page.navigate', { url: `${B}/app/${id}` }); await pause(1500); await js(`const s = $('select'); s.value = 'Chef'; s.dispatchEvent(new Event('change', { bubbles: true }))`); await pause(700); await photo('s5');
 v('due date in the application', await js(`return $$('.a-limite').length`) >= 2 && await js(`return !!$('.a-limite.passee')`)); const t0 = await js(`return document.title`); v('count', /^\(3\) /.test(t0), t0);
 await env('Lampe'); v('new decision announced', await attendre(`document.body.innerText.includes('Une nouvelle décision vous attend')`, 20000)); v('count follows', /^\(4\) /.test(await js(`return document.title`)), await js(`return document.title`)); await photo('s6');
-await cdp('Page.navigate', { url: `${B}/` }); await pause(1200); v('link on the home page', await js(`return !!$('a[href="#/suivi/${id}"]')`)); await aller(id); v('button in the editor', await js(`return !!$('.haut [data-choix-app=suivi]')`));
+await cdp('Page.navigate', { url: `${B}/studio` }); await pause(1200); v('link on the home page', await js(`return !!$('a[href="#/suivi/${id}"]')`)); await aller(id); v('button in the editor', await js(`return !!$('.haut [data-choix-app=suivi]')`));
 fin();

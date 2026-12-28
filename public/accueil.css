@@ -70,7 +70,7 @@ html:has(.tete) { scroll-padding-top: 5.5rem; }
 .rayon { padding: 2.75rem max(1.5rem, (100% - 76rem) / 2) 5rem; }
 .rayon h2 { font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; }
 .tete-rayon { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.25rem; margin-bottom: 1.25rem; }
-.cherche-app { position: relative; flex: 0 1 19rem; margin-left: auto; } .cherche-app .ico { position: absolute; left: .9rem; top: 50%; translate: 0 -50%; color: var(--second); pointer-events: none; }
+.cherche-app { position: relative; flex: 0 1 19rem; min-width: 18.2rem; margin-left: auto; } .cherche-app .ico { position: absolute; left: .9rem; top: 50%; translate: 0 -50%; color: var(--second); pointer-events: none; }
 .tete-rayon .cherche-app input { box-sizing: border-box; width: 100%; min-height: 2.6rem; padding: .4rem 1rem .4rem 2.6rem; border: 1px solid var(--bord); border-radius: 99px; background: var(--feuille); color: inherit; font: inherit; }
 .filtres-app { display: flex; flex-wrap: wrap; padding: .2rem; border-radius: 99px; background: light-dark(rgb(255 255 255 / .6), rgb(43 48 57 / .6)); }
 .filtres-app button { min-height: 2.2rem; padding: 0 .85rem; border: 0; border-radius: 99px; background: none; color: var(--second); font-weight: 500; } .filtres-app span { opacity: .75; font-weight: 400; }
@@ -132,8 +132,8 @@ html:has(.tete) { scroll-padding-top: 5.5rem; }
 .tuile { position: relative; display: grid; grid-template-rows: auto auto 1fr auto; }
 .vue { position: relative; height: 15.5rem; overflow: hidden; border-radius: 22px; background: color-mix(in srgb, var(--teinte) 18%, var(--feuille)); }
 .tuile .mini { position: absolute; left: 50%; top: 1.75rem; translate: -50% 0; box-shadow: 0 .75rem 2rem rgb(78 92 120 / .22); transition: top .25s; }
-.tuile .web .mini { width: 324px; height: 260px; border-radius: 7px; }
-.tuile .web .mini > div { width: 1080px; height: 867px; transform: scale(.3); }
+.tuile .web .mini { width: min(324px, 100% - 1.5rem); height: 260px; container-type: inline-size; border-radius: 7px; }
+.tuile .web .mini > div { width: 1080px; height: 1100px; transform: scale(calc(100cqw / 1080px)); }
 .tuile .mobile .mini { width: 195px; height: 364px; border-radius: 18px; }
 .tuile .mobile .mini > div { width: 375px; height: 700px; transform: scale(.52); }
 .tuile:hover .mini { top: 1.25rem; }
@@ -142,7 +142,7 @@ html:has(.tete) { scroll-padding-top: 5.5rem; }
 .tuile h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 22px; }
 .tuile h3 a:focus-visible { outline: 0; }
 .tuile h3 a:focus-visible::after { outline: 3px solid var(--lien); outline-offset: 4px; }
-.tuile > p { margin-top: .2rem; color: var(--second); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tuile > p { margin-top: .2rem; color: var(--second); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .pied { display: grid; gap: .6rem; margin-top: .7rem; } .pied p { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; min-width: 0; margin: 0; }
 .pied a { position: relative; } .pied .b { display: inline-flex; align-items: center; min-height: 2.15rem; padding: 0 .75rem; color: inherit; font-size: .9063rem; text-decoration: none; } .pied .b.doux { color: light-dark(#a83f00, #ffc9a3); } .pied .b .ico { width: 1.05rem; height: 1.05rem; }
 /* A small labeled shape: where something belongs. As a link, it reacts like a button. */
@@ -218,7 +218,9 @@ dialog a.b { display: inline-grid; place-items: center; color: inherit; text-dec
   .etape + .etape::after { left: calc(1.5rem - 5.5px); top: -7px; }
   /* Narrow screen: on scroll, the row of pages stays and the logo row leaves. */
   .tete { top: -3.2rem; }
-  .tete nav { order: 1; width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .tete nav a { flex: 1 0 auto; padding-inline: .4rem; font-size: .875rem; text-align: center; white-space: nowrap; }
+  .tete nav { order: 1; box-sizing: border-box; width: 100%; flex-wrap: nowrap; }
+  /* Five pages on a phone: a sign for each, and the name of the open one. */
+  .tete nav a { flex: 1 1 0; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: 0 .4rem; white-space: nowrap; } header.tete nav a .ico { display: block; width: 1.3rem; height: 1.3rem; } .tete nav a:not([aria-current]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .tete nav [aria-current] { flex: 0 0 auto; padding-inline: .9rem; }
 }
 
 
@@ -317,3 +319,5 @@ dialog a.b { display: inline-grid; place-items: center; color: inherit; text-dec
 :is(details:not([class], .suivi-l *), .ignores, .reprendre, .soucis-d) > summary::after { content: ""; flex: none; width: .4rem; height: .4rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; translate: 0 -.12rem; }
 :is(details:not([class], .suivi-l *), .ignores, .reprendre, .soucis-d)[open] > summary::after { rotate: 225deg; translate: 0 .12rem; }
 :is(details:not([class], .suivi-l *), .ignores, .reprendre, .soucis-d) > summary:hover { background: light-dark(#ffffff, #353b44); border-color: light-dark(#ffb27d, #c9682a); }
+/* "New folder" sits at the end of the heading line when no folder is open */
+@media (min-width: 64.01rem) { .maison .tete-rayon { flex-wrap: nowrap; padding-right: 11.5rem; min-height: 2.6rem; } .maison .fil:has(> .b:only-child) { height: 2.6rem; margin-top: -3.85rem; margin-bottom: 1.25rem; pointer-events: none; } .maison .fil:has(> .b:only-child) > .b { pointer-events: auto; } }

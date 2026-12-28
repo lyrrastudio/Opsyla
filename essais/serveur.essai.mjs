@@ -18,7 +18,7 @@ r = await f('POST', '/api/connexion', J, { origin: 'https://pirate.example.test'
 r = await f('POST', '/api/n8n/reconnaitre', { adresse: 'http://127.0.0.1:8097' }); v('the visitor does not choose the n8n', r.adresse === 'http://localhost:5699', r);
 r = await f('POST', '/api/connexion', { ...J, adresse: 'http://127.0.0.1:1' }); v('the owner enters', r.code === 200, r); v('Secure, HttpOnly cookie', /; Secure/.test(r.brut) && /HttpOnly/.test(r.brut), r.brut);
 r = await f('POST', '/api/n8n/connecter', {}); v('n8n returns to the public address', new URL(r.adresse).searchParams.get('redirect_uri') === `https://${N}/n8n/retour`, r);
-const vue = await fetch(r.adresse, { redirect: 'manual' }), lieu = new URL(vue.headers.get('location')); r = await f('GET', lieu.pathname + lieu.search); v('authorization completed', r.h.location === '/?n8n=ok', r);
+const vue = await fetch(r.adresse, { redirect: 'manual' }), lieu = new URL(vue.headers.get('location')); r = await f('GET', lieu.pathname + lieu.search); v('authorization completed', r.h.location === '/studio?n8n=ok', r);
 r = await f('GET', '/api/session'); v('studio linked', r.relie, r);
 r = await fetch('http://127.0.0.1:8097/sante').then((x) => x.json()); v('health, without saying anything else', JSON.stringify(r) === '{"ok":true}', r);
 ip = '198.51.100.9'; for (let i = 0; i < 30; i++) await f('POST', '/api/connexion', { email: `p${i}@example.test`, motDePasse: 'x' }); r = await f('POST', '/api/connexion', { email: 'p99@example.test', motDePasse: 'x' }); v('an address that tries many accounts has to wait', r.code === 429, r);

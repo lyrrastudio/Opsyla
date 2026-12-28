@@ -1,5 +1,5 @@
 /* The editor's panels: rails, the request to the AI, the palette of blocks, then the medium screen and the phone. */
-.s { --g: 16.5rem; --d: 19.5rem; grid-template-columns: var(--g) minmax(0, 1fr) var(--d); }
+.s { --g: 19.6rem; --d: 19.5rem; grid-template-columns: var(--g) minmax(0, 1fr) var(--d); }
 .s.sans-gauche { --g: 3.35rem; } .s.sans-droite { --d: 3.35rem; }
 .s.sans-gauche .gauche, .s.sans-droite .droite { display: none; }
 .rail { display: none; flex-direction: column; align-items: center; gap: .4rem; padding: .5rem 0; border-radius: 22px; background: light-dark(rgb(255 255 255 / .82), rgb(43 48 57 / .82)); box-shadow: inset 0 0 0 1px var(--reflet), var(--ombre); }
@@ -15,10 +15,10 @@
 .bord.g .ico, .s.sans-droite .bord.d .ico { rotate: -90deg; } .bord.d .ico, .s.sans-gauche .bord.g .ico { rotate: 90deg; }
 
 .assistant-t { align-items: center; margin: 0; }
-.assistant-b { display: flex; flex: 1; align-items: center; gap: .45rem; min-width: 0; min-height: 2rem; padding: 0; border: 0; border-radius: 10px; background: none; font-weight: 600; line-height: 1.25; text-align: left; }
+.assistant-b { display: flex; flex: 1; align-items: center; gap: .45rem; min-width: 0; min-height: 2rem; padding: 0; border: 0; border-radius: 10px; background: none; font-weight: 600; font-size: .9063rem; line-height: 1.25; letter-spacing: -.02em; white-space: nowrap; text-align: left; }
 .assistant-b .ico:first-child { color: var(--signe); } .assistant-b .ico:last-child { width: .95rem; height: .95rem; margin-left: auto; color: var(--second); }
 .assistant.ouvert .assistant-b .ico:last-child { rotate: 180deg; }
-.assistant { padding: .6rem .85rem; } .assistant.ouvert { padding-block: .7rem .85rem; } .assistant.ouvert .assistant-t { margin-bottom: .5rem; }
+.assistant { padding: .6rem .7rem; } .assistant.ouvert { padding-block: .7rem .85rem; } .assistant.ouvert .assistant-t { margin-bottom: .5rem; }
 .assistant:not(.ouvert) :is(textarea, .bas) { display: none; }
 
 /* Palette: one tile per block, with what it looks like */
@@ -58,7 +58,7 @@
   .s .haut { display: flex; flex-wrap: wrap; gap: .4rem; padding: .5rem; border-radius: 20px; } .haut .cote { display: contents; }
   .haut .nom { flex: 1 1 calc(100% - 10.5rem); margin: 0 .15rem; } .s .haut :is(.b, .rond-b, select) { min-height: 2.75rem; } .s .haut .rond-b { width: 2.75rem; } .haut .note { overflow: hidden; } .haut [data-a="publier"] { order: 1; padding-inline: .9rem; }
   .haut .cote > :is(.branche, [data-choix-app], [data-a]:not([data-a="publier"]), a.b) { order: 2; } .s.en-app .haut [data-choix-app] { display: inline-grid; }
-  .haut .branche { flex: 1 1 7rem; min-width: 0; } .haut .branche select { min-width: 0; width: 100%; } .s .haut a.b { gap: 0; width: 2.75rem; padding: 0; font-size: 0; } .haut [data-a="retablir"] { display: none; }
+  .haut .branche { flex: 1 1 7rem; min-width: 0; padding-left: 0; } .haut .branche > .ico { display: none; } .haut .branche select { min-width: 0; width: 100%; } .s .haut a.b { gap: 0; width: 2.75rem; padding: 0; font-size: 0; } .haut [data-a="retablir"] { display: none; }
   .s:is(.s, .en-app) .haut .vues.vues { position: fixed; justify-self: stretch; z-index: 12; left: 0; right: 0; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .25rem; padding: .4rem .5rem calc(.4rem + env(safe-area-inset-bottom)); border-radius: 0; background: var(--feuille); box-shadow: 0 -1px 0 var(--trait), 0 -.5rem 1.5rem rgb(78 92 120 / .08); }
   .vues button { display: grid; justify-items: center; align-content: center; gap: .1rem; min-height: 3.2rem; padding: 0; border-radius: 14px; font-size: .8438rem; } .s .vues [aria-pressed="true"] { background: var(--doux); color: light-dark(#a83f00, #ffc9a3); box-shadow: none; }
 

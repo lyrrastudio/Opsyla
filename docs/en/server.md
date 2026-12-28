@@ -46,7 +46,7 @@ Two containers start. Caddy receives the visitors, obtains the https certificate
 
 ## First start
 
-1. Open `https://studio.example.com` and sign in with an n8n owner or administrator account.
+1. Open `https://studio.example.com/studio` and sign in with an n8n owner or administrator account.
 2. Authorize the studio on n8n's page.
 3. In "AI settings", choose Anthropic, OpenAI or a local AI: Claude Code is not in the image. The key is entered in n8n.
 

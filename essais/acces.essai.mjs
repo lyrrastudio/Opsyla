@@ -18,7 +18,7 @@ try {
   r = await chef('POST', 'connexion', { ...A, email: 'membre@example.test', motDePasse: 'Essai-membre-1' }); v('a plain member cannot link', r.code === 403, r);
   r = await chef('POST', 'connexion', A); v('the owner links and enters', r.code === 200 && r.relie === false, r);
   v('protected cookie', /HttpOnly; SameSite=Lax/.test(chef.jar.studio_8099.brut), chef.jar);
-  r = await chef('POST', 'n8n/connecter'); r = await fetch(r.adresse, { redirect: 'manual' }); r = await chef('GET', r.headers.get('location').replace('http://localhost:8099', '')); v('authorization given', r.loc === '/?n8n=ok', r);
+  r = await chef('POST', 'n8n/connecter'); r = await fetch(r.adresse, { redirect: 'manual' }); r = await chef('GET', r.headers.get('location').replace('http://localhost:8099', '')); v('authorization given', r.loc === '/studio?n8n=ok', r);
   r = await chef('GET', 'session'); v('studio linked', r.relie && r.compte.gestion && r.compte.prenom === 'Camille Essai', r);
   const membre = client(); r = await membre('POST', 'connexion', { email: 'membre@example.test', motDePasse: 'Essai-membre-1' }); v('a member enters afterwards', r.code === 200, r);
   r = await membre('POST', 'n8n/detacher'); v('a member cannot unlink', r.code === 403, r); r = await membre('PUT', 'ia/reglages', {}); v('a member cannot set up the AI', r.code === 403, r);

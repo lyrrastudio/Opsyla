@@ -29,7 +29,7 @@ cd Opsyla
 node serveur/server.js
 ```
 
-Ouvrez ensuite http://localhost:8090. Le studio demande l'adresse de votre n8n, puis votre compte n8n. L'[installation pas à pas](docs/installation.md) détaille chaque étape, y compris le choix de l'IA.
+Ouvrez ensuite http://localhost:8090. Une page présente Opsyla ; « Ouvrir le studio » mène au studio (http://localhost:8090/studio), qui demande l'adresse de votre n8n, puis votre compte n8n. L'[installation pas à pas](docs/installation.md) détaille chaque étape, y compris le choix de l'IA.
 
 ## Tour des fonctionnalités
 

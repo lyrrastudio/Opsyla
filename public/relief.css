@@ -103,7 +103,7 @@ dialog { border-radius: 28px; background: linear-gradient(150deg, var(--surf-1),
 .compteurs { display: contents; } .maison .bord-de-bord { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr) minmax(0, 1fr); gap: 1.1rem 1.25rem; margin-top: 1.1rem; }
 .maison .bord-de-bord :is(.montage, .montage form) { display: contents; } .bord-de-bord .compteur { grid-row: 1 / 3; }
 .bord-de-bord .ailleurs { grid-column: 3; border: 0 !important; border-radius: 24px !important; background: var(--carte-f); box-shadow: var(--ombre); padding: .8rem 1.2rem; font-size: .8438rem; line-height: 1.35; } .bord-de-bord .ailleurs[href$="catalogue"] { grid-row: 1; } .bord-de-bord .ailleurs[href$="importer"] { grid-row: 2; }
-.bord-de-bord .ailleurs:hover { box-shadow: var(--ombre), 0 0 0 2px rgb(255 106 0 / .45); } .bord-de-bord .ailleurs > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } .bord-de-bord .ailleurs b { font-size: .9688rem; }
+.bord-de-bord .ailleurs:hover { box-shadow: var(--ombre), 0 0 0 2px rgb(255 106 0 / .45); } .bord-de-bord .ailleurs > span { min-width: 0; } .bord-de-bord .ailleurs b { font-size: .9688rem; }
 .maison.connue .bord-de-bord form > :is(.invite, .suite) { grid-column: 1 / -1; } .bord-de-bord .invite { margin: .1rem 0 0; background: var(--carte-f); box-shadow: var(--ombre); }
 .bord-de-bord .suite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.25rem; } .bord-de-bord .suite > div { padding: 0 !important; }
 /* The request to the AI: a long raised pill, the sparkle at one end and the way to send at the other */
