@@ -57,6 +57,10 @@ Les panneaux de gauche et de droite se replient avec le petit bouton placé sur 
 
 Quand vous ouvrez une application, l'éditeur reprend la vue choisie en dernier et montre le schéma en entier.
 
+Dans la vue « Écran », tous les écrans de l'application, et sa page de connexion, sont en miniature sous l'aperçu. Un clic sur une miniature affiche cet écran. Sur un téléphone, la liste est dans « Contenu ».
+
+![Les écrans en miniature sous l'aperçu](images/miniatures.webp)
+
 Sous l'aperçu, deux boutons disent à quoi il sert :
 
 - **Modifier** : un clic choisit un élément et ouvre ses réglages à droite. Rien d'autre ne se passe : un champ document ne demande pas de fichier, une liste ne s'ouvre pas, un bouton ne change pas d'écran.

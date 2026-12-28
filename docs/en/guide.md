@@ -57,6 +57,10 @@ The left and right panels fold with the small button on their edge. A strip of i
 
 When you open an application, the editor returns to the view you last chose and shows the whole diagram.
 
+In the "Screen" view, every screen of the application, and its sign-in page, is shown in miniature under the preview. Click a miniature to show that screen. On a phone, the list is under "Contents".
+
+![The screens in miniature under the preview](../images/miniatures.webp)
+
 Under the preview, two buttons say what it is for:
 
 - **Edit**: a click selects an element and opens its settings on the right. Nothing else happens: a document field does not ask for a file, a list does not open, a button does not change screen.

@@ -102,7 +102,7 @@ async function ouvrir(id) {
   g = e; f = r; passe = []; futur = []; sel = { ecran: r.app.ecrans[0].id, processus: r.app.processus[0]?.id, quoi: 'ecran' }; mode = lecture() ? 'essayer' : 'modifier'; remettreEssai();
   oublierVues(); vuePetite = 'ecran'; racine.innerHTML = `<div class="s${lecture() ? ' lecture' : ''}"><header class="haut"></header>${bords(lecture())}
     <aside class="gauche"><div class="arbre"></div><div class="arbre bas-arbre"></div><form class="assistant"><div class="assistant-t"><button type="button" class="assistant-b" aria-expanded="false" aria-controls="modif">${ic('etincelle')}${T`Demander une modification`}${ic('chevron')}</button><button type="button" class="histo" title="${T`Historique des demandes`}" aria-label="${T`Historique des demandes`}">${ic('versions')}</button></div><textarea id="modif" aria-label="${T`Demander une modification`}" placeholder="${T`Par exemple : si le montant dépasse 10 000 euros, affiche une justification obligatoire`}"></textarea><div class="bas"><button class="b doux">${T`Modifier avec l’IA`}</button>${dictee() ? `<button type="button" class="b" data-dicter="modif" aria-pressed="false" title="${T`Le son est traité par votre navigateur.`}">${T`Dicter`}</button>` : ''}</div><p role="status"></p></form><p class="note-petit">${T`Sur un téléphone, vous consultez, essayez et publiez. Pour construire l’application, ouvrez-la sur un ordinateur.`}</p></aside>
-    <main class="centre"><div class="scene"><div class="cadre"></div>${poignee()}<div class="barre-scene"></div></div><section class="atelier" aria-label="${T`Schéma du processus`}"></section><section class="tableur" aria-label="${T`Données`}"></section><section class="fiche-app" aria-label="${T`Réglages de l’application`}"></section></main>
+    <main class="centre"><div class="scene"><div class="cadre"></div>${poignee()}<div class="barre-scene"></div></div><nav class="ecrans-b" aria-label="${T`Écrans de l’application`}"></nav><section class="atelier" aria-label="${T`Schéma du processus`}"></section><section class="tableur" aria-label="${T`Données`}"></section><section class="fiche-app" aria-label="${T`Réglages de l’application`}"></section></main>
     <aside class="droite" aria-label="${T`Réglages`}"></aside></div>`;
   arriver = null; arriver = brancher($('.cadre'), () => ({ app: app(), e: essai }), apercu, {
     edition: true, observer: voyants, trace: eclair,
@@ -139,7 +139,7 @@ async function ouvrir(id) {
 }
 // On a phone, one view at a time: the outline, the screen or the process.
 const vueDe = () => (petit() ? vuePetite : vue);
-function poserVue() { const k = vueDe(), s = $('.s'); if (!s) return; $('.centre').className = `centre ${k === 'plan' ? 'ecran' : k}`; s.classList.toggle('au-plan', k === 'plan' && !['table', 'app'].includes(sel.quoi)); s.classList.toggle('choix-regle', ['bloc', 'noeud', 'lien', 'image'].includes(sel.quoi)); }
+function poserVue() { const k = vueDe(), s = $('.s'); if (!s) return; $('.centre').className = `centre ${k === 'plan' ? 'ecran' : k}`; s.classList.toggle('au-plan', k === 'plan' && !['table', 'app'].includes(sel.quoi)); s.classList.toggle('choix-regle', ['bloc', 'noeud', 'lien', 'image'].includes(sel.quoi)); bandeEcrans(); }
 function rafraichir(tout) { if (sel.quoi === 'table' && !table(sel.table)) sel.quoi = 'ecran'; poserVue(); $('.s')?.classList.toggle('regles', sel.quoi === 'regles'); $('.s')?.classList.toggle('en-table', sel.quoi === 'table'); $('.s')?.classList.toggle('en-app', sel.quoi === 'app'); document.title = `${app().nom} - Opsyla`; etatHaut(); arbre(); apercu(); schema(); dessinerDonnees(); if (tout) reglages(); else vignettes(); }
 function ouvrirPage(page) { choisir({ quoi: 'app', page: visible(page) ? page : 'general' }); $('.fiche-app').scrollTop = 0; $('.bas-arbre .choisi')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 // The address follows the open page: reloading does not leave the application.
@@ -279,6 +279,7 @@ racine.addEventListener('click', (ev) => {
 
 /* ---------- preview ---------- */
 function apercu(suivre) {
+  bandeEcrans();
   if (suivre && app().ecrans.some((x) => x.id === essai.ecran) && essai.ecran !== sel.ecran) { sel.ecran = essai.ecran; sel.regle = null; if (sel.quoi === 'bloc') sel.quoi = 'ecran'; arbre(); reglages(); }
   if (exemples && essai.tables !== JSON.stringify(app().tables)) { const { ecran: ou, dossier } = essai; remettreEssai(); Object.assign(essai, { ecran: ou, dossier }); }
   $('.barre-scene').innerHTML = `${lecture() || ['regles', 'connexion'].includes(sel.quoi) ? '' : `<div class="formats modes" role="group" aria-label="${T`Usage de l’aperçu`}">${[['modifier', T`Modifier`, T`Un clic choisit un élément et ouvre ses réglages`], ['essayer', T`Essayer`, T`L’aperçu se comporte comme l’application`]].map(([k, nom, aide]) => `<button type="button" data-mode="${k}" aria-pressed="${k === mode}" title="${aide}">${nom}</button>`).join('')}</div>`}<div class="formats" role="group" aria-label="${T`Format de l’aperçu`}">${Object.entries(LARGEURS).map(([k, [nom, i]]) => `<button type="button" data-largeur="${k}" aria-pressed="${k === largeurDe()}" title="${nom}" aria-label="${nom}">${ic(i)}</button>`).join('')}</div>${sel.quoi === 'connexion' ? '' : `<button type="button" class="b petit" data-exemples aria-pressed="${exemples}">${T`Données d’exemple`}</button><button type="button" class="b petit rejouer">${T`Recommencer l’essai`}</button>`}`;
@@ -286,12 +287,32 @@ function apercu(suivre) {
   if (sel.quoi === 'connexion') { c.innerHTML = dessinerConnexion(app(), {}); $('main', c).inert = true; c.className = `cadre ${lecture() ? '' : 'modifie '}${app().format} l-${largeurDe()}`; poserChangeur(c, 'connexion'); cadrer(); return; }
   c.innerHTML = dessiner(app(), essai, { bloc: sel.quoi === 'bloc' && modifie() ? sel.bloc : null }); marquerChamp(); c.className = `cadre ${modifie() ? 'modifie ' : ''}${app().format} l-${largeurDe()}${suivre === true ? ' arrive' : ''}`; if (modifie()) poserChangeur(c, 'accueil'); montrerOnglet(c); $('main', c).scrollTop = suivre === true ? 0 : y; cadrer(); voyants(); if (suivre && sel.quoi === 'regles' && $('.atelier').dataset.regle?.split('/')[0] !== sel.ecran) schema(); arriver?.();
 }
+// Under the screen shown alone, every screen in miniature: a click shows it. Drawn a moment later, so that typing stays smooth.
+let aDessiner = 0;
+function bandeEcrans() {
+  const z = $('.ecrans-b'); if (!z || !f || vueDe() !== 'ecran' || petit() || ['table', 'app'].includes(sel.quoi)) return;
+  const l = [...app().ecrans.map((e) => [e.id, e.nom]), ['', T`Page de connexion`]], cle = JSON.stringify([app().id, app().format, l]), ici = () => (sel.quoi === 'connexion' ? '' : ecran().id);
+  if (z.dataset.cle !== cle) { z.dataset.cle = cle; z.className = `ecrans-b ${app().format}`; z.innerHTML = l.map(([id, nom]) => `<button type="button" data-vignette="${esc(id)}" title="${esc(nom)}"><span class="mini" inert aria-hidden="true"><div></div></span><span class="nom">${esc(nom)}</span></button>`).join(''); }
+  clearTimeout(aDessiner); aDessiner = setTimeout(() => {
+    if (!f || !z.isConnected) return; const choisi = [...z.children].find((b) => b.dataset.vignette === ici());
+    for (const b of z.children) b.toggleAttribute('aria-current', b === choisi);
+    if (choisi) { choisi.setAttribute('aria-current', 'true'); const a = choisi.offsetLeft - z.offsetLeft, w = choisi.offsetWidth; if (a < z.scrollLeft || a + w > z.scrollLeft + z.clientWidth) z.scrollLeft = a - (z.clientWidth - w) / 2; }
+    for (const b of z.children) {
+      const e = app().ecrans.find((x) => x.id === b.dataset.vignette), html = e ? dessiner(app(), { ...essai, ecran: e.id, dossier: null, role: !e.roles.length || e.roles.includes(essai.role) ? essai.role : e.roles[0] }) : dessinerConnexion(app(), {});
+      if (b.dessin === html) continue; b.dessin = html;
+      // Parsed apart and without names, so that no field of a miniature is mistaken for one of the preview.
+      const t = document.createElement('template'); t.innerHTML = html; for (const x of t.content.querySelectorAll('[id], [name], [for]')) for (const k of ['id', 'name', 'for']) x.removeAttribute(k);
+      $('.mini > div', b).replaceChildren(t.content);
+    }
+  }, 120);
+}
+racine.addEventListener('click', (ev) => { const b = ev.target.closest('.ecrans-b > button'); if (!b) return; choisir(b.dataset.vignette ? { quoi: 'ecran', ecran: b.dataset.vignette, regle: null } : { quoi: 'connexion' }); });
 // A visible way in, even for the templates that show no picture on their first screen until one is chosen.
 function poserChangeur(c, place) {
   const z = $(place === 'connexion' ? '.a-entree > header' : '.a-tete.grand', c); if (!z || lecture()) return;
   z.insertAdjacentHTML('beforeend', `<button type="button" class="a-changer" data-changer="${place}">${ic('image')}${place === 'connexion' || app().images?.accueil || $('.a-image', z).offsetHeight ? T`Changer l’image` : T`Ajouter une image`}</button>`);
-  // The button never covers a button of the application: other corner, otherwise in the flow of the heading.
-  const b = z.lastElementChild, gene = () => { const r = b.getBoundingClientRect(); return [...z.querySelectorAll('.a-bouton')].some((x) => { const q = x.getBoundingClientRect(); return q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; }); };
+  // The button never covers a button or a text of the application: other corner, otherwise in the flow of the heading.
+  const b = z.lastElementChild, textes = [...z.querySelectorAll('h1, h2, p')].flatMap((x) => { const r = document.createRange(); r.selectNodeContents(x); return [...r.getClientRects()]; }), gene = () => { const r = b.getBoundingClientRect(); return [...z.querySelectorAll('.a-bouton')].map((x) => x.getBoundingClientRect()).concat(textes).some((q) => { return q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; }); };
   for (const place of ['en-bas', 'en-haut', 'en-ligne']) { if (!gene()) break; b.className = `a-changer ${place}`; }
   z.toggleAttribute('data-image-choisie', sel.quoi === 'image' && sel.image === place);
 }

@@ -537,3 +537,17 @@ dialog li > button:focus-visible { outline-offset: -2px; }
 /* Narrow window: the name of the application keeps its room in the bar */
 @media (min-width: 60.01rem) and (max-width: 84rem) { .s:not(.en-app) .haut, .s.en-app .haut { grid-template-columns: minmax(0, 1fr) auto auto; gap: .75rem; } .haut [data-branche] { max-width: 9.5rem; } }
 .outils .duo { grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); }
+/* Every screen in miniature, under the screen shown alone. */
+.ecrans-b { display: none; }
+.centre.ecran { grid-template-rows: minmax(0, 1fr) auto; }
+.s:not(.en-app, .en-table) .centre.ecran .ecrans-b { --l: 8.6rem; display: flex; justify-content: safe center; gap: .75rem; min-width: 0; padding: .5rem .75rem .75rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.ecrans-b > button { display: grid; flex: none; justify-items: center; align-content: start; gap: .4rem; min-width: calc(var(--l) + .7rem); padding: .35rem .35rem .45rem; border: 0; border-radius: 14px; background: var(--carte-f, var(--feuille)); box-shadow: var(--saillie, var(--ombre)); color: var(--second); font: inherit; font-size: .8621rem; cursor: pointer; }
+.ecrans-b > button > .nom { padding: 0 .4rem; white-space: nowrap; }
+.ecrans-b > button > .mini { display: block; width: var(--l); height: auto; aspect-ratio: 1080 / 661; container-type: inline-size; border-radius: 9px; box-shadow: none; }
+.ecrans-b > button > .mini > div { position: absolute; width: 1080px; height: 661px; transform: scale(calc(100cqw / 1080px)); }
+.ecrans-b.mobile > button > .mini { width: calc(var(--l) * .36); aspect-ratio: 375 / 700; border-radius: 8px; } .ecrans-b.mobile > button > .mini > div { width: 375px; height: 700px; transform: scale(calc(100cqw / 375px)); } .ecrans-b.mobile > button { min-width: 6.6rem; }
+.ecrans-b > button:hover { color: var(--encre); }
+.ecrans-b > [aria-current] { color: var(--encre); font-weight: 600; box-shadow: 0 0 0 2.5px var(--action); }
+.ecrans-b > button:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; }
+@media (max-height: 780px) { .s:not(.en-app, .en-table) .centre.ecran .ecrans-b { --l: 6.2rem; } }
+@media print { .ecrans-b { display: none !important; } }

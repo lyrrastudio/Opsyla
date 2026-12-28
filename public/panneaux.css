@@ -78,3 +78,4 @@
   .s .haut-d { gap: .4rem; } .s .outils-d { margin: 0; flex-wrap: wrap; }
   body:has(.s) #avis, body:has(.s) #travaux ul { bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }
+@media (max-width: 47.99rem) { .s.s:not(.en-app, .en-table) .centre.ecran .ecrans-b { display: none; } }

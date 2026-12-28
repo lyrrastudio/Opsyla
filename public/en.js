@@ -2091,4 +2091,5 @@ export const EN = {
   "Voir le code sur GitHub": "View the code on GitHub",
   "Développé par Lyrra Studio.": "Developed by Lyrra Studio.",
   "Exemple du catalogue : {0}. Son écran d’accueil, et son processus dans n8n.": "Catalog example: {0}. Its home screen, and its process in n8n.",
+  "Écrans de l’application": "Screens of the application",
 };
