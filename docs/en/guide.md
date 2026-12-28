@@ -17,7 +17,9 @@ This guide follows the "Demandes de formation" (training requests) example: an e
 
 The studio's pages open from the bar of round buttons on the left; in a narrow window, it moves to the top. The home page shows how many applications are published, and how many are drafts, in test, in integration or in production. Four paths lead to an application.
 
-- **Describe it.** Say who uses it, what they enter and who decides. "Visual template" sets the look, or leaves it to the AI. "Dictate" appears if your browser supports it. The round button at the end of the bar sends the request.
+![The studio's home page](../images/accueil.webp)
+
+- **Describe it.** Say who uses it, what they enter and who decides. "Visual template" sets the look, or leaves it to the AI. "Dictate" appears if your browser supports it. The round button at the bottom right of the field sends the request.
 - **[Pick a ready-made application](catalogue.md)**, by industry or by area of use.
 - **Start from a blank page.**
 - **[Import an existing process](import.md).**
@@ -62,6 +64,8 @@ In "Try" mode, fill in a form and the diagram lights up step by step. Nothing is
 
 To add a block, take it from the panel on the right and drop it where you want it on the screen. It follows the mouse, and an orange band shows where it will land. A click adds it at the end of the screen. Rows of 2, 3 or 4 columns are dragged the same way.
 
+![A "Figure" block dragged to the screen, with the band showing its place](../images/glisser.webp)
+
 Drag screens and blocks to change their order, in the list on the left or in the preview. On the keyboard: Alt and the up and down arrows.
 
 ### Rows and columns
@@ -71,7 +75,7 @@ Drag screens and blocks to change their order, in the list on the left or in the
 - **Side by side**: in the preview, drag a block and drop it at the left or right edge of another. Above or below, it takes a whole row. On the keyboard, in the list on the left: Alt and the right arrow puts the block beside the previous one, Alt and the left arrow puts it back on its own.
 - **Add a row**: select the screen, then 2, 3 or 4 columns. Free slots appear. Drag a block into one, or select a slot to put a new block there. A slot left free keeps its empty space in the application.
 - **Width**: in the settings of a block or a field, from one sixth to the full row. If you choose nothing, the space is shared. A row holds six elements at most.
-- **In a form**: choose 1, 2 or 3 columns at once, or drag the fields one by one. "Like the template" restores the original layout.
+- **In a form**: choose 1, 2 or 3 columns at once, or drag the fields one by one. "Like the template" restores the original layout. The form takes the whole width of the screen, or of the column it is placed in.
 
 On a phone, everything stacks. An application that is already published keeps its previous layout until the next publication.
 

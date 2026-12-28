@@ -39,6 +39,8 @@ Les captures montrent des applications et des personnes inventées.
 
 Dites qui s'en sert, ce qu'on y saisit et qui décide. L'IA travaille en arrière-plan : vous pouvez changer de page, une notification vous prévient quand c'est prêt. Vous pouvez aussi partir d'une page vide.
 
+![L'accueil du studio, avec la zone de saisie et l'état des applications](docs/images/accueil.webp)
+
 ![L'accueil pendant qu'une application est créée](docs/images/ia-en-cours.webp)
 
 ### Partir d'une application prête à l'emploi
@@ -49,7 +51,9 @@ Le catalogue contient 22 applications, rangées par secteur (SaaS, immobilier, c
 
 ### Dessiner les écrans
 
-Huit blocs : titre, texte, formulaire, liste de dossiers, chiffre, graphique, décisions à prendre et bouton. Cliquez sur un élément de l'aperçu, ses réglages s'ouvrent à droite. Glissez un bloc ou un champ au bord d'un autre pour les mettre côte à côte, ou ajoutez une ligne de 2, 3 ou 4 colonnes ; sur un téléphone, tout s'empile. Les panneaux de l'éditeur se replient, et une version téléphone permet de consulter, d'essayer et de publier. Les listes s'affichent aussi en colonnes par statut ou en calendrier ; les formulaires acceptent des calculs, des lignes multiples et une signature.
+Huit blocs : titre, texte, formulaire, liste de dossiers, chiffre, graphique, décisions à prendre et bouton. Cliquez sur un élément de l'aperçu, ses réglages s'ouvrent à droite. Prenez un bloc dans le panneau de droite et déposez-le à sa place : il suit la souris, et une bande montre où il va se poser. Glissez un bloc ou un champ au bord d'un autre pour les mettre côte à côte, ou ajoutez une ligne de 2, 3 ou 4 colonnes ; sur un téléphone, tout s'empile. Les panneaux de l'éditeur se replient, et une version téléphone permet de consulter, d'essayer et de publier. Les listes s'affichent aussi en colonnes par statut ou en calendrier ; les formulaires acceptent des calculs, des lignes multiples et une signature.
+
+![Un bloc glissé du panneau de droite vers l'écran](docs/images/glisser.webp)
 
 ![Un formulaire sélectionné et ses réglages](docs/images/formulaire.webp)
 

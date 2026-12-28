@@ -17,7 +17,9 @@ Ce guide suit l'exemple « Demandes de formation » : un salarié demande une fo
 
 Les pages du studio s'ouvrent depuis la barre de boutons ronds, à gauche ; sur une fenêtre étroite, elle passe en haut. L'accueil montre combien d'applications sont publiées, et combien sont en brouillon, en test, en intégration ou en production. Quatre chemins y mènent à une application.
 
-- **La décrire.** Dites qui s'en sert, ce qu'on y saisit et qui décide. « Modèle visuel » fixe l'apparence, ou la laisse au choix de l'IA. « Dicter » apparaît si votre navigateur le permet. Le bouton rond, au bout de la barre, envoie la demande.
+![L'accueil du studio](images/accueil.webp)
+
+- **La décrire.** Dites qui s'en sert, ce qu'on y saisit et qui décide. « Modèle visuel » fixe l'apparence, ou la laisse au choix de l'IA. « Dicter » apparaît si votre navigateur le permet. Le bouton rond, en bas à droite de la zone de saisie, envoie la demande.
 - **[Choisir une application prête à l'emploi](catalogue.md)**, par secteur ou par domaine.
 - **Partir d'une page vide.**
 - **[Importer un processus existant](importer.md).**
@@ -62,6 +64,8 @@ En mode « Essayer », remplissez un formulaire, le schéma s'allume étape par 
 
 Pour ajouter un bloc, prenez-le dans le panneau de droite et déposez-le à l'endroit voulu de l'écran. Il suit la souris et une bande orange montre où il va se poser. Un clic l'ajoute à la fin de l'écran. Les lignes de 2, 3 ou 4 colonnes se glissent de la même façon.
 
+![Un bloc « Chiffre » glissé vers l'écran, avec la bande qui montre sa place](images/glisser.webp)
+
 Glissez les écrans et les blocs pour changer leur ordre, dans la liste de gauche ou dans l'aperçu. Au clavier : Alt et les flèches haut et bas.
 
 ### Lignes et colonnes
@@ -71,7 +75,7 @@ Glissez les écrans et les blocs pour changer leur ordre, dans la liste de gauch
 - **Côte à côte** : dans l'aperçu, glissez un bloc et déposez-le au bord gauche ou droit d'un autre. Au-dessus ou au-dessous, il prend une ligne entière. Au clavier, dans la liste de gauche : Alt et la flèche droite met le bloc à côté du précédent, Alt et la flèche gauche le remet seul.
 - **Ajouter une ligne** : choisissez l'écran, puis 2, 3 ou 4 colonnes. Des emplacements libres apparaissent. Glissez-y un bloc, ou choisissez un emplacement pour y mettre un nouveau bloc. Un emplacement laissé libre garde sa place vide dans l'application.
 - **Largeur** : dans les réglages d'un bloc ou d'un champ, d'un sixième à toute la ligne. Sans choix, la place se partage. Une ligne contient six éléments au plus.
-- **Dans un formulaire** : choisissez 1, 2 ou 3 colonnes d'un coup, ou glissez les champs un par un. « Comme le modèle » rend la mise en page d'origine.
+- **Dans un formulaire** : choisissez 1, 2 ou 3 colonnes d'un coup, ou glissez les champs un par un. « Comme le modèle » rend la mise en page d'origine. Le formulaire occupe toute la largeur de l'écran, ou de la colonne où il est placé.
 
 Sur un téléphone, tout s'empile. Une application déjà publiée garde son ancienne disposition jusqu'à la prochaine publication.
 

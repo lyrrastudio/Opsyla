@@ -52,6 +52,8 @@ After that, everyone signs in with their usual n8n account, including two-factor
 
 Say who uses it, what they enter and who decides. The AI works in the background, and a notification tells you when it is done. You can also start from a blank page.
 
+![The studio's home page, with the request field and the state of the applications](docs/images/accueil.webp)
+
 ![The home page while an application is being created](docs/images/ia-en-cours.webp)
 
 ### Ready-made applications
@@ -62,9 +64,11 @@ The catalogue holds 22 applications in English and French, sorted by industry (S
 
 ### Screens
 
-Eight blocks: title, text, form, record list, figure, chart, pending decisions and button. In Edit mode, a click in the preview opens the settings of an element; in Try mode, the preview behaves like the application, and nothing is written to n8n. Drag a block or a field to the edge of another to put them side by side, or add a row of 2, 3 or 4 columns; on a phone, everything stacks. The editor's panels fold, and a phone version lets you read, try and publish. Lists can also be shown as columns by status or as a calendar. Forms accept calculated fields such as `{{quantity}} * {{price}}`, repeating rows with a total, and a drawn or typed signature.
+Eight blocks: title, text, form, record list, figure, chart, pending decisions and button. In Edit mode, a click in the preview opens the settings of an element; in Try mode, the preview behaves like the application, and nothing is written to n8n. Take a block from the panel on the right and drop it in place: it follows the mouse, and a band shows where it will land. Drag a block or a field to the edge of another to put them side by side, or add a row of 2, 3 or 4 columns; on a phone, everything stacks. The editor's panels fold, and a phone version lets you read, try and publish. Lists can also be shown as columns by status or as a calendar. Forms accept calculated fields such as `{{quantity}} * {{price}}`, repeating rows with a total, and a drawn or typed signature.
 
 When you ask the AI for a change, it shows each screen before and after. Nothing changes until you accept.
+
+![A block dragged from the panel on the right to the screen](docs/images/glisser.webp)
 
 ![A selected form and its settings](docs/images/formulaire.webp)
 
@@ -96,6 +100,10 @@ Publishing checks the application, creates or updates its tables and workflows i
 | --- | --- |
 | ![Home of the published application](docs/images/app-accueil.webp) | ![A request to accept or refuse](docs/images/app-valider.webp) |
 
+| Record list | Sign-in page |
+| --- | --- |
+| ![Record list with its filters](docs/images/app-suivi.webp) | ![Sign-in page in the application's colors](docs/images/app-connexion.webp) |
+
 ## Data
 
 Each table opens as a grid with sorting, filters, search and direct editing. Rows are read from and written to n8n straight away. You can export to Excel or CSV, and import a file of up to 5,000 rows and 10 MB after matching its columns to your fields.
@@ -111,6 +119,8 @@ An agent reads the record, its attached documents (PDF or image, 8 MB) and up to
 ![The settings of an AI agent in a process](docs/images/agent.webp)
 
 The savings page compares the time spent with and without the application, from the records actually processed and your own assumptions.
+
+![The savings page and its report](docs/images/reglages-gain.webp)
 
 ## Users, versions and environments
 

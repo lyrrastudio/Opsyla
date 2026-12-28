@@ -108,6 +108,9 @@ The server is written in JavaScript for Node.js, without dependencies. The inter
 | `public/catalogue.js`, `public/catalogue-apps.js` | Catalogue and ready-made applications |
 | `public/grille.js`, `public/tableau.js` | Grid, import and export |
 | `public/toile.js`, `public/disposition.js`, `public/simulateur.js` | Diagram, tidying up, trial |
+| `public/glisser.js` | Dragging and dropping blocks, fields and screens |
+| `public/proposition.js` | Changes suggested by the AI, screen before and after |
+| `public/accueil.js`, `public/pages.js`, `public/equipe.js`, `public/suivi.js`, `public/versions.js` | Home and studio pages |
 | `public/panneaux.js`, `public/panneaux.css` | Folding panels, block palette, phone version of the editor |
 | `public/relief.css`, `public/theme.js` | The studio's theme, loaded last: colors, relief, motion; light or dark choice. It leaves the applications alone |
 | `public/en.js`, `public/langue.js` | English texts and translation |

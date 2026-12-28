@@ -108,6 +108,9 @@ Le serveur est en JavaScript pour Node.js, sans dépendance. L'interface est en 
 | `public/catalogue.js`, `public/catalogue-apps.js` | Catalogue et applications prêtes à l'emploi |
 | `public/grille.js`, `public/tableau.js` | Grille, import et export |
 | `public/toile.js`, `public/disposition.js`, `public/simulateur.js` | Schéma, remise en forme, essai |
+| `public/glisser.js` | Glisser-déposer des blocs, des champs et des écrans |
+| `public/proposition.js` | Changements proposés par l'IA, écran avant et après |
+| `public/accueil.js`, `public/pages.js`, `public/equipe.js`, `public/suivi.js`, `public/versions.js` | Accueil et pages du studio |
 | `public/panneaux.js`, `public/panneaux.css` | Panneaux repliables, palette de blocs, version téléphone de l'éditeur |
 | `public/relief.css`, `public/theme.js` | Thème du studio, chargé en dernier : couleurs, reliefs, mouvements ; choix clair ou sombre. Il ne touche pas aux applications |
 | `public/en.js`, `public/langue.js` | Textes anglais et traduction |
